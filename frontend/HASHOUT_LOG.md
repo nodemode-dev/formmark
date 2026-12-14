@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Home is FormDeck's Home: the greeting with actions, the hero card and sections of cards · 0.15.0 (src/ui/project-view.ts, src/styles/project.css)
+
+The start screen takes FormDeck's Start page layout and sizes. The head has the greeting (26px, weight 500) and one line, with Open or Import and Icon Library at the right. The hero is FormDeck's dashed card with the accent's wash in its corner: a 56px tile with the pen, the title, the text, the formats FormMark opens as small mono chips (where FormDeck lists its own), and at the right New Icon Set (the one filled button), New Font and Use your agent, which opens the agent dock. Recent projects and the demos are cards in FormDeck's grid (at least 208px, 16px apart) that lift on hover, except for reduced motion and narrow windows; a demo card shows its picture at its own 8 to 3, a recent project a dashed tile with the glyph icon. The hooks the script uses (`data-start`, `data-demo`, `data-recent-head`, which now hides the whole Recent section, `.ui-start-recent .ui-recent-row`) are unchanged, and the recent list in the Open dialog keeps its rows: the card rules are scoped to `.ui-start`.
+
 ## The side panel is FormDeck's and folds to a minirail · 0.15.0 (src/app.ts, src/ui/sidebar.ts, src/ui/icons.ts, src/styles/panel.css, src/styles/tokens.css, index.html)
 
 The sidebar takes FormDeck's Home side panel sizes and look: 232px (`--panel-w`, was 264px), the darkest surface, the brand in 15px, 34px items with the current one raised (`--surface-raised`, a hairline and `--sheen`, the icon in `--accent-ink`), the group titles under a rule, and Local only (Preferences at Network) above Preferences and Help at the foot. Its content scrolls inside `.ui-side-scroll`, so the panel itself can let the fold handle hang over the main area's edge, as FormDeck's does.
