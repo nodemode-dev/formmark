@@ -11,7 +11,7 @@ MODES = {"ask": "manual", "auto-edits": "acceptEdits", "plan": "plan"}
 PERMISSION_WAIT = 600
 LOG_KEEP = 3000
 NOTE = ("You are answering in the Chat tab of the agent dock inside FormMark, the app open on this computer. "
-        "Read and change the notes with the formmark_tab MCP server's tools: formmark_get_doc to read them, the cmd_* tools to change them. "
+        "Read and change the open project with the formmark_tab MCP server's tools: formmark_get_doc and cmd_glyph_get to read it, the other cmd_* tools to change it. "
         "The person sees every change in the window and each one can be undone.")
 
 

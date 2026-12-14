@@ -21,7 +21,7 @@ commands.add(
   {
     id: 'edit.undo',
     title: 'Undo',
-    summary: 'Undo the last change to the notes.',
+    summary: 'Undo the last change to the project.',
     icon: 'undo',
     group: 'Edit',
     keys: 'Mod+Z',

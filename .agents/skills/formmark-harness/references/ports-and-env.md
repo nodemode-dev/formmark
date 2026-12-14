@@ -39,7 +39,8 @@ Set them in the shell. A `backend/.env` file is read with `setdefault`, so a rea
 
 | File | Purpose |
 | --- | --- |
-| `notes.json` | The document: format `formmark-notes`, its revision, the next id and the notes. Written whole and moved into place, so a crash never leaves half a file. |
+| `open-project.json` | The open project with its path, revision, saved revision and undo and redo steps, written 0.6 s after a change and at exit, whole and moved into place, so a crash or a command-line run never loses unsaved work. |
+| `project-state.json` | The 12 most recently saved or opened project paths. |
 | `agent.token` | The outside agents' key of this start, mode 0600, sent as the header `x-formmark-token` by the stdio bridge and `cli`. It is good only for `/mcp`; the window key is never written to disk. |
 | `engine.lock` | The pid of the engine that holds the folder, so a second engine on the same folder refuses to start. |
 | `engine.port` | The running engine's pid and port; the stdio MCP server and `cli` read it to bridge to that engine. |

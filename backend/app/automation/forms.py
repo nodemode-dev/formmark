@@ -38,7 +38,12 @@ def command_hints(entry) -> dict:
 def command_tools() -> list[dict]:
     out = []
     for entry in registry.commands():
-        note = " Only reads." if entry.read_only else " Changes the notes; one undo step. An outside agent waits for the person to allow it in the window."
+        if entry.read_only:
+            note = " Only reads."
+        elif entry.session:
+            note = " Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window."
+        else:
+            note = " Changes the project; one undo step. An outside agent waits for the person to allow it in the window."
         out.append({
             "name": tool_name(entry.name),
             "title": entry.title,

@@ -1,0 +1,122 @@
+from pathlib import Path
+
+from app.cmd.registry import CommandError, Param, command
+from app.doc import fmark, model
+
+PATH_MAX = 4096
+DISCARD = Param("discard", "boolean", "true to drop unsaved changes in the open project; without it, a project with unsaved changes is kept and the command refuses.", False)
+
+
+def _guard(doc, discard: bool) -> None:
+    if doc.dirty and not discard:
+        raise CommandError("%s has unsaved changes. Save it with project.save, or pass discard: true to drop them." % doc.data["name"])
+
+
+def _where(path: str) -> Path:
+    text = str(path or "").strip()
+    if not text:
+        raise CommandError("Give the path of a file or folder.")
+    return Path(text).expanduser()
+
+
+@command(
+    "project.new", "New Project",
+    "Make a new project and open it: an icon set (kind icons, on a square grid) or a font (kind font, with .notdef and space). The open project must be saved first, or pass discard.",
+    params=(
+        Param("kind", "string", "icons or font.", True, 8),
+        Param("name", "string", "The project's name, which is also the family name.", True, model.NAME_MAX),
+        Param("units_per_em", "integer", "Units per em, 16 to 16384; 1000 when left out.", False),
+        Param("grid", "integer", "For an icon set, the grid's cells across, 4 to 512; 24 when left out.", False),
+        DISCARD,
+    ),
+    destructive=False, idempotent=False, session=True,
+)
+def new(doc, kind: str, name: str, units_per_em: int = 1000, grid: int = 24, discard: bool = False) -> dict:
+    _guard(doc, discard)
+    doc.replace(model.new_project(kind.strip().lower(), name, units_per_em, grid), None, False)
+    return {"name": doc.data["name"], "kind": doc.data["kind"], "glyphs": len(doc.data["glyphOrder"])}
+
+
+@command(
+    "project.open", "Open Project",
+    "Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
+    params=(
+        Param("path", "string", "The path of the .fmark folder or the file to import.", True, PATH_MAX),
+        Param("cubic", "boolean", "For a TrueType font, true turns its quadratic outlines into exact cubic ones; they stay quadratic when left out.", False),
+        DISCARD,
+    ),
+    destructive=False, idempotent=False, session=True,
+)
+def open_(doc, path: str, cubic: bool = False, discard: bool = False) -> dict:
+    _guard(doc, discard)
+    where = _where(path)
+    data, kind = fmark.load(where, cubic)
+    if kind == "fmark":
+        doc.replace(data, str(where.resolve()), True)
+    else:
+        doc.replace(data, None, False)
+    return {"name": data["name"], "kind": data["kind"], "from": kind, "glyphs": len(data["glyphOrder"]), "masters": len(data["masters"]), "saved": kind == "fmark"}
+
+
+@command(
+    "project.save", "Save Project",
+    "Save the open project to its .fmark folder. A project that has never been saved needs project.save_as.",
+    destructive=False, idempotent=True, session=True,
+)
+def save(doc) -> dict:
+    data = doc.need()
+    if not doc.path:
+        raise CommandError("%s has not been saved yet: use project.save_as with a folder path." % data["name"])
+    where = fmark.save(data, Path(doc.path))
+    doc.mark_saved(str(where))
+    return {"path": str(where)}
+
+
+@command(
+    "project.save_as", "Save Project As",
+    "Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project.",
+    params=(Param("path", "string", "Where to save, for example ~/Projects/My Icons.fmark.", True, PATH_MAX),),
+    destructive=False, idempotent=True, session=True,
+)
+def save_as(doc, path: str) -> dict:
+    data = doc.need()
+    where = fmark.save(data, _where(path).resolve())
+    doc.mark_saved(str(where))
+    return {"path": str(where)}
+
+
+@command(
+    "project.close", "Close Project",
+    "Close the open project. One with unsaved changes is kept unless discard is true.",
+    params=(DISCARD,),
+    destructive=False, idempotent=True, session=True,
+)
+def close(doc, discard: bool = False) -> dict:
+    if doc.data is None:
+        return {"closed": False}
+    _guard(doc, discard)
+    doc.replace(None, None, True)
+    return {"closed": True}
+
+
+@command(
+    "project.revert", "Revert to Saved",
+    "Throw away the open project's unsaved changes and open its last save again.",
+    destructive=True, idempotent=True, session=True,
+)
+def revert(doc) -> dict:
+    data = doc.need()
+    if not doc.path:
+        raise CommandError("%s has never been saved, so there is nothing to revert to." % data["name"])
+    saved = fmark.open_fmark(Path(doc.path))
+    doc.replace(saved, doc.path, True)
+    return {"name": saved["name"], "glyphs": len(saved["glyphOrder"])}
+
+
+@command(
+    "project.info", "Project Summary",
+    "Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count.",
+    read_only=True, destructive=False, idempotent=True,
+)
+def info(doc) -> dict:
+    return doc.snapshot()

@@ -4,7 +4,7 @@ FormMark is a Form family desktop app: a Python and FastAPI engine in `backend/`
 
 What it is for, in one line: The icon and font studio: draw icons and glyphs on one grid, keep a searchable library, build icon sets, icon fonts and OpenType fonts.
 
-It began as the Form family's app template, so every law below holds from its first commit. The list of notes it can keep (`backend/app/cmd/commands/notes.py`, `frontend/src/ui/notes-view.ts`) is the template's example: replace it with the app's own work as `docs/NEW_APP.md` says, and do not read it as what the app is for.
+It began as the Form family's app template, so every law below holds from its first commit. From 0.3.0 the template's list of notes is gone: the engine's document is the open project (`backend/app/doc/`), changed only through `doc.set` and `doc.delete` inside a command so the undo journal and the window's updates see every change.
 
 ## Laws for every change
 

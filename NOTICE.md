@@ -24,7 +24,7 @@ FormMark was made from that template on 2026-12-13 with the template's own maker
 
 ### Drawn for FormMark
 
-The app icon (`assets/app-icon/formmark.svg`, its 1024 pixel render, the generated sizes in `src-tauri/icons/`, `frontend/public/favicon.svg`) and the mark on the splash page are drawn for this project.
+The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository.
 
 ### Window (frontend)
 
@@ -42,6 +42,9 @@ The app icon (`assets/app-icon/formmark.svg`, its 1024 pixel render, the generat
 | fastapi 0.141.1 (with starlette and pydantic) | MIT (fastapi, pydantic), BSD-3-Clause (starlette) | `backend/requirements.txt` |
 | uvicorn 0.53.0 with its standard extra (uvloop, httptools, watchfiles, websockets, python-dotenv, PyYAML) | BSD-3-Clause (uvicorn, websockets, python-dotenv), MIT OR Apache-2.0 (uvloop), MIT (httptools, watchfiles, PyYAML) | `backend/requirements.txt` |
 | pytest 9.2.0 and httpx 0.29.0 (with httpcore, iniconfig, pluggy, packaging), for the check workflow's tests only, never in a build | MIT (pytest, iniconfig, pluggy); BSD-3-Clause (httpx, httpcore); Apache-2.0 OR BSD-2-Clause (packaging) | `backend/requirements-dev.txt` |
+| fontTools 4.61.1 with its woff and unicode extras (brotli 1.2.1, unicodedata2 18.0.0) | MIT (fontTools, brotli), Apache-2.0 (unicodedata2) | `backend/requirements.txt` |
+| ufoLib2 0.19.1 (with attrs 26.1.0) | Apache-2.0 (ufoLib2), MIT (attrs) | `backend/requirements.txt` |
+| glyphsLib 6.17.2 (with openstep-plist 0.5.2), including its GlyphData glyph names and categories | Apache-2.0 (glyphsLib), MIT (openstep-plist) | `backend/requirements.txt` |
 | ptyprocess 0.7.0 | ISC; pure Python, the agent dock's pseudo-terminals on macOS and Linux | `backend/requirements.txt` (macOS and Linux only) |
 | pywinpty 3.0.5 | MIT; the agent dock's pseudo-terminals on Windows | `backend/requirements.txt` (Windows only) |
 | PyInstaller 6.22.3 | GPL-2.0-or-later with the bootloader exception | build tool only; the exception covers the bootloader inside the frozen engine |

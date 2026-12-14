@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.2.0" src="https://img.shields.io/badge/status-Live%20--%20v0.2.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.3.0" src="https://img.shields.io/badge/status-Live%20--%20v0.3.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -37,7 +37,9 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 
 ### What works in this version
 
-0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The document it keeps is still the family template's example, a list of notes; the drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.3.0 makes FormMark's own document: icon sets and fonts saved as `.fmark` projects (UFO 3 masters and a designspace inside), imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, a glyph grid that adds glyphs by name or Unicode value, and project and glyph commands for agents, who can draw any outline from SVG path data. Drawing by hand arrives with the canvas in 0.4.0.
 
 0.2.0 brings the family's shared parts: a menu bar (File to Help) whose menus stay under the bar and scroll, Settings for interface size from 50 to 200 percent and the 26 family themes, Grok as the fifth agent program, an Install command for each program, the applications menu entry for the Linux AppImage, and the Windows and Wayland fixes the other Form apps carry.
 
@@ -101,7 +103,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.2.0, the foundation with the family's shared parts. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.3.0: projects, imports and the glyph grid; the drawing canvas is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

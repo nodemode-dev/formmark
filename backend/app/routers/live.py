@@ -2,7 +2,7 @@ import asyncio
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from app.doc.document import document
+from app.doc.project import project as document
 
 router = APIRouter(tags=["live"])
 MAX_CLIENTS = 32

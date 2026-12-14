@@ -1,6 +1,6 @@
 ---
 name: formmark-harness
-description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the notes engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5430, 5431 and 8430, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane. Not for adding or removing notes in a running FormMark through MCP; that is the formmark-driving skill."
+description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the project engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5430, 5431 and 8430, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane. Not for drawing glyphs or editing projects in a running FormMark through MCP; that is the formmark-driving skill."
 license: Apache-2.0
 metadata:
   product: FormMark
@@ -10,7 +10,7 @@ metadata:
 
 # FormMark harness
 
-FormMark is the Form family's icon and font studio: a vanilla TypeScript and Vite window in `frontend/`, a Python and FastAPI engine in `backend/` that owns the document, its command catalogue, undo and redo, and a Tauri 2 shell in `src-tauri/`. Until the project model lands the document is still the template's list of notes; `CLAUDE.md` names FormMark's own decisions (icons are glyphs, `.fmark` projects, geometry in the engine). This pack is the operating manual for an agent that works on the checkout: the order of operations, the checks that prove a change, and the rules every change keeps.
+FormMark is the Form family's icon and font studio: a vanilla TypeScript and Vite window in `frontend/`, a Python and FastAPI engine in `backend/` that owns the document, its command catalogue, undo and redo, and a Tauri 2 shell in `src-tauri/`. The document is the open project (`backend/app/doc/`: the model, the undo journal of touched paths, the `.fmark` format and the importers); `CLAUDE.md` names FormMark's own decisions (icons are glyphs, `.fmark` projects, geometry in the engine). This pack is the operating manual for an agent that works on the checkout: the order of operations, the checks that prove a change, and the rules every change keeps.
 
 The pack never repeats what the code can tell you. Command names come from the catalogue (`backend/app/cmd/commands/`), routes from `backend/app/routers/`, tool names from the MCP server. When this pack and the tree disagree, the tree wins and the pack needs a fix.
 

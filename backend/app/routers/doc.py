@@ -1,11 +1,37 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.cmd import runner
-from app.doc.document import document
+from app.doc import model, outline
+from app.doc.project import project as document
 
 router = APIRouter(tags=["doc"])
+PREVIEW_MAX = 400
+
+
+@router.get("/doc/glyphs")
+def previews(names: str = Query("", max_length=40000), master: str = Query("", max_length=63)) -> dict:
+    doc = document()
+    with doc.lock:
+        if doc.data is None:
+            return {"revision": doc.revision, "glyphs": {}}
+        try:
+            i = model.master_index(doc.data, master or None)
+        except model.ModelError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        glyphs = doc.data["masters"][i]["glyphs"]
+        out = {}
+        for name in [n for n in names.split(",") if n][:PREVIEW_MAX]:
+            g = glyphs.get(name)
+            if g is None:
+                continue
+            try:
+                path = outline.svg_path(g, glyphs)
+            except model.ModelError:
+                path = ""
+            out[name] = {**model.glyph_summary(name, g), "path": path}
+        return {"revision": doc.revision, "glyphs": out}
 
 
 class StepBody(BaseModel):

@@ -1,6 +1,6 @@
 import { socketUrl } from './api';
 
-export interface DocEvent { type: 'doc'; revision: number }
+export interface DocEvent { type: 'doc'; revision: number; changed?: string[]; dirty?: boolean }
 export type LiveEvent = DocEvent;
 export type LinkState = 'idle' | 'connecting' | 'open' | 'closed';
 
@@ -92,10 +92,11 @@ export class LiveChannel {
     let msg: unknown;
     try { msg = JSON.parse(data); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
-    const m = msg as { type?: unknown; revision?: unknown };
+    const m = msg as { type?: unknown; revision?: unknown; changed?: unknown; dirty?: unknown };
     if (typeof m.type === 'string' && m.type !== 'doc') for (const fn of this.typed.get(m.type) ?? []) fn(msg as Record<string, unknown>);
     if (m.type === 'doc' && typeof m.revision === 'number') {
-      const e: DocEvent = { type: 'doc', revision: m.revision };
+      const changed = Array.isArray(m.changed) ? m.changed.filter((c): c is string => typeof c === 'string') : undefined;
+      const e: DocEvent = { type: 'doc', revision: m.revision, changed, dirty: typeof m.dirty === 'boolean' ? m.dirty : undefined };
       for (const fn of this.docListeners) fn(e);
     }
   }

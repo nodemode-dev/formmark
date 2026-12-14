@@ -14,7 +14,13 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
   }
 }
 
+const FONT_FILES = { name: 'Fonts and font sources', extensions: ['ufo', 'designspace', 'glyphs', 'glyphspackage', 'otf', 'ttf', 'woff', 'woff2'] };
+
 export const host = {
   desktopEntryStatus: () => invoke<DesktopEntryStatus>('desktop_entry_status'),
   desktopEntrySet: (on: boolean) => invoke<unknown>('desktop_entry_set', { on }),
+  takeOpenPaths: () => invoke<string[]>('take_open_paths'),
+  pickProject: () => invoke<string | null>('plugin:dialog|open', { options: { title: 'Open a FormMark project (.fmark)', directory: true, multiple: false } }),
+  pickFont: () => invoke<string | null>('plugin:dialog|open', { options: { title: 'Import a font or font source', directory: false, multiple: false, filters: [FONT_FILES] } }),
+  pickSave: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save the project as', defaultPath: `${name}.fmark` } }),
 };

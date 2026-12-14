@@ -2,7 +2,7 @@ import { catalogue } from './io/catalogue';
 import { live } from './io/live';
 import { comboOf, commands } from './ui/commands';
 import { anyDialogOpen } from './ui/dialogs';
-import { docStore } from './ui/doc-store';
+import { projectStore } from './ui/project-store';
 import { q, revealApp } from './ui/dom';
 
 const SHELL = `<div class="ui-app">
@@ -12,7 +12,7 @@ const SHELL = `<div class="ui-app">
 <div class="ui-topbar-tools"></div>
 </header>
 <aside class="ui-panel" aria-label="Commands"></aside>
-<main class="ui-main" aria-label="Notes"></main>
+<main class="ui-main" aria-label="Project"></main>
 <footer class="ui-status"></footer>
 </div>`;
 
@@ -90,7 +90,7 @@ export function startApp(): void {
   for (const fn of mountHooks.splice(0)) fn(context);
   void catalogue.refresh();
   live.onState((s) => { if (s === 'open') void catalogue.refresh(); });
-  docStore.start();
+  projectStore.start();
   live.connect();
   reveal();
 }

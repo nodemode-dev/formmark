@@ -2,6 +2,30 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.3.0
+
+FormMark gets its own document: icon sets and fonts, kept as `.fmark` projects, and its new official icon.
+
+For the person using it:
+
+- The new FormMark icon everywhere: the app, the splash, the browser tab, the side panel and About.
+- Make an icon set (on a square grid) or a font with File, New Icon Set or New Font, and save it as a `.fmark` project. Inside is a UFO for each master and, for a font with axes, a designspace, so other font tools open your work too.
+- File, Open or Import opens a `.fmark` project, or brings in a UFO, designspace, Glyphs file (`.glyphs` or `.glyphspackage`) or an OTF, TTF, WOFF or WOFF2 font as a new project. TrueType outlines can stay quadratic or become cubic.
+- A grid of every glyph, drawn at one scale, that loads as you scroll; a font of 6000 glyphs opens in a few seconds. Add a glyph by name or Unicode value; a known name like Eacute gets its Unicode value by itself. Arrows move between glyphs and Delete removes one.
+- Every change to a glyph or the font info is one undo step. Unsaved work survives FormMark stopping: the project opens again with its changes and its undo history.
+- Opening, making or closing a project never drops unsaved changes without asking.
+- On the desktop, choose files and folders with the system's own dialogs, and open `.fmark`, `.glyphs` and `.designspace` files from your file manager.
+- Agents in the dock can make, open, import and save projects, add, rename, duplicate and delete glyphs, set Unicode values, widths and font info, and draw any outline from SVG path data or points.
+
+For developers:
+
+- `backend/app/doc/`: `model.py` (the project as plain data), `outline.py` (fontTools pens, SVG in and out, exact quadratic to cubic), `project.py` (an undo journal of the paths each command touched, events naming them, the open project kept on disk) and `fmark.py` (the `.fmark` format and every importer).
+- 17 commands replace the template's note commands: `project.*`, `glyph.*` and `font.set_info`. `session=True` marks commands that replace or save the whole project and are not undo steps.
+- `GET /api/doc/glyphs?names=` gives outline previews with each glyph's summary; live `doc` events carry the changed paths.
+- fontTools 4.61.1, ufoLib2 0.19.1 and glyphsLib 6.17.2 are pinned; the freeze collects their submodules and data.
+- `open_paths.rs` hands paths from the command line, a second launch or the Finder to the window; `.fmark`, `.glyphs` and `.designspace` are associated with the app.
+- The driving skill pack covers projects and glyphs; the MCP smoke script makes a project and adds a glyph, and now allows the tools it calls.
+
 ## 0.2.0
 
 FormMark takes on the parts every Form app shares, so it looks, starts and works with agents the way the rest of the family does.

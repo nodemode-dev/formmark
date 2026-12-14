@@ -9,6 +9,7 @@ use tauri_plugin_shell::ShellExt;
 
 #[cfg(target_os = "linux")]
 mod desktop_entry;
+mod open_paths;
 mod packaged;
 mod reveal;
 #[cfg(target_os = "linux")]
@@ -171,8 +172,9 @@ fn data_folder() -> std::path::PathBuf {
 }
 
 fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    let plugin = tauri_plugin_single_instance::Builder::<tauri::Wry>::new().callback(|app, _args, _cwd| {
+    let plugin = tauri_plugin_single_instance::Builder::<tauri::Wry>::new().callback(|app, args, cwd| {
         show_main_window(app);
+        open_paths::remember(app, open_paths::from_args(&args, &cwd));
     });
     #[cfg(target_os = "linux")]
     let plugin = {
@@ -248,7 +250,7 @@ fn main() {
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
     let builder = builder.on_web_content_process_terminate(window_state::on_renderer_stopped);
-    let app = builder.plugin(single_instance()).manage(window_state::Memory::default());
+    let app = builder.plugin(single_instance()).manage(window_state::Memory::default()).manage(open_paths::Pending::default());
     #[cfg(target_os = "linux")]
     let app = app.manage(desktop_entry::DesktopEntry::default());
     let app = app
@@ -260,7 +262,7 @@ fn main() {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![traffic_lights::set_window_title, reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
+        .invoke_handler(tauri::generate_handler![traffic_lights::set_window_title, reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, open_paths::take_open_paths])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
@@ -270,6 +272,7 @@ fn main() {
             #[cfg(target_os = "linux")]
             desktop_entry::sync(&handle, &DESKTOP);
             let launch_args: Vec<String> = std::env::args().collect();
+            open_paths::remember(&handle, open_paths::from_args(&launch_args, ""));
             let engine = match (packaged::engine_folder(), packaged::dev_backend()) {
                 (Some(program), _) => app.shell().command(program),
                 (None, Some((python, script))) => app.shell().command(python).args([script]),
@@ -355,6 +358,11 @@ fn main() {
         .expect("error while building the FormMark app");
 
     app.run(|handle, event| {
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if let RunEvent::Opened { urls } = &event {
+            let files: Vec<std::path::PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
+            open_paths::remember(handle, open_paths::from_files(files));
+        }
         if let RunEvent::Exit = event {
             window_state::flush(handle);
             kill_backend(handle);

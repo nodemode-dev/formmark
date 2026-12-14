@@ -8,9 +8,7 @@
     :root { --bg-primary: #111111; --bg-tertiary: #222127; --border-light: #34333a; --border-soft: rgba(255, 255, 255, 0.08); --text-primary: #f7f7f7; --text-secondary: #a4a4a4; --accent-color: #99e05a; }
     html { height: 100%; background: transparent; }
     body { margin: 0; height: 100%; box-sizing: border-box; background: var(--bg-primary); border: 1px solid var(--border-soft); border-radius: 16px; overflow: hidden; color: var(--text-secondary); font: 13px 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(50vh - 64px); gap: 18px; }
-    svg { display: block; }
-    svg rect { fill: var(--bg-tertiary); stroke: var(--border-light); }
-    svg text { fill: var(--text-primary); }
+    img { display: block; width: 72px; height: 72px; }
     p { margin: 0; height: 16px; line-height: 16px; letter-spacing: 0.2px; }
     .bar { width: 180px; height: 3px; border-radius: 2px; background: var(--bg-tertiary); overflow: hidden; }
     .fill { width: 100%; height: 100%; border-radius: 2px; background: var(--accent-color); transform-origin: 0 50%; transform: scaleX(0.04); animation: load 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
@@ -19,14 +17,7 @@
   </style>
 </head>
 <body>
-<svg width="72" height="72" viewBox="64 64 896 896" role="img" aria-label="FormMark" xmlns="http://www.w3.org/2000/svg">
-<rect x="64" y="64" width="896" height="896" rx="208" stroke-width="16"/>
-<path fill="#99e05a" d="M256 768V256h112l144 208 144-208h112v512H656V448L548 600h-72L368 448v320z"/>
-<path d="M656 256l128-96" stroke="#e8f7d8" stroke-width="16" stroke-linecap="round" fill="none"/>
-<circle cx="784" cy="160" r="28" fill="#121710" stroke="#e8f7d8" stroke-width="16"/>
-<rect x="232" y="232" width="48" height="48" style="fill:#121710;stroke:#e8f7d8" stroke-width="16"/>
-<rect x="632" y="232" width="48" height="48" style="fill:#121710;stroke:#e8f7d8" stroke-width="16"/>
-</svg>
+<img src="formmark-mark.png" width="72" height="72" alt="FormMark">
 <p>Starting FormMark</p>
 <div class="bar" role="progressbar" aria-label="Starting FormMark"><div class="fill"></div></div>
 <script>

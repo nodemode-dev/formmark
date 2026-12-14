@@ -1,0 +1,302 @@
+import json
+import re
+import shutil
+from pathlib import Path
+
+import ufoLib2
+from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor
+from ufoLib2.objects import Anchor, Guideline
+
+from app.doc import model, outline
+from app.doc.model import ModelError
+
+SUFFIX = ".fmark"
+MANIFEST = "formmark.json"
+DESIGNSPACE = "project.designspace"
+MASTERS = "masters"
+FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
+IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "binary")
+
+
+def safe_name(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_") or "Master"
+
+
+def glyph_from_ufo(g) -> dict:
+    collect = outline.Collect()
+    g.drawPoints(collect)
+    return {
+        "unicodes": list(g.unicodes), "width": outline._num(g.width or 0), "contours": collect.contours, "components": collect.components,
+        "anchors": [{"name": a.name or "", "x": outline._num(a.x), "y": outline._num(a.y)} for a in g.anchors],
+        "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
+        "note": g.note or "",
+    }
+
+
+def master_from_ufo(font, name: str, location: dict) -> dict:
+    info = {}
+    for field in model.INFO_FIELDS:
+        value = getattr(font.info, field, None)
+        if value is not None:
+            info[field] = value
+    info.setdefault("unitsPerEm", 1000)
+    kerning: dict = {}
+    for (left, right), value in font.kerning.items():
+        kerning.setdefault(left, {})[right] = outline._num(value)
+    return {"name": name, "location": dict(location), "info": info, "glyphs": {g.name: glyph_from_ufo(g) for g in font}, "kerning": kerning}
+
+
+def ufo_from_master(master: dict, project: dict):
+    font = ufoLib2.Font()
+    for field, value in master["info"].items():
+        if field in model.INFO_FIELDS:
+            setattr(font.info, field, value)
+    for name in project["glyphOrder"]:
+        data = master["glyphs"][name]
+        g = font.newGlyph(name)
+        g.width = data.get("width", 0)
+        g.unicodes = list(data.get("unicodes", []))
+        outline.draw_points(data, g.getPointPen())
+        for a in data.get("anchors", []):
+            g.anchors.append(Anchor(x=a["x"], y=a["y"], name=a.get("name") or None))
+        for gl in data.get("guidelines", []):
+            g.guidelines.append(Guideline(x=gl.get("x", 0), y=gl.get("y", 0), angle=gl.get("angle", 0), name=gl.get("name") or None))
+        if data.get("note"):
+            g.note = data["note"]
+    for left, rights in master.get("kerning", {}).items():
+        for right, value in rights.items():
+            font.kerning[(left, right)] = value
+    for group, members in project.get("groups", {}).items():
+        font.groups[group] = list(members)
+    font.features.text = project.get("features", "")
+    font.lib["public.glyphOrder"] = list(project["glyphOrder"])
+    return font
+
+
+def _fill(masters: list[dict]) -> None:
+    names: list[str] = []
+    for m in masters:
+        for n in m["glyphs"]:
+            if n not in names:
+                names.append(n)
+    for m in masters:
+        for n in names:
+            m["glyphs"].setdefault(n, model.new_glyph())
+
+
+def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | None = None, order=None, icons=None) -> dict:
+    masters = []
+    used: set[str] = set()
+    for font, mname, location in fonts:
+        mname = mname or "Master"
+        while mname in used:
+            mname += " copy"
+        used.add(mname)
+        masters.append(master_from_ufo(font, mname, location))
+    if not masters:
+        raise ModelError("The file holds no font.")
+    _fill(masters)
+    first = fonts[0][0]
+    glyph_order = list(order or first.lib.get("public.glyphOrder") or [])
+    project = {
+        "format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": kind, "name": model.check_name(name[:model.NAME_MAX]),
+        "axes": axes or [], "masters": masters, "glyphOrder": glyph_order,
+        "groups": {k: list(v) for k, v in first.groups.items()}, "features": first.features.text or "",
+        "icons": icons if icons is not None else (model.default_icons(24) if kind == "icons" else {}),
+    }
+    return model.check_project(project)
+
+
+def save(project: dict, folder: Path) -> Path:
+    folder = Path(folder)
+    if folder.suffix != SUFFIX:
+        folder = folder.with_name(folder.name + SUFFIX)
+    model.check_project(project)
+    if folder.exists() and not (folder / MANIFEST).is_file():
+        raise ModelError("%s exists and is not a FormMark project, so it was left alone." % folder)
+    work = folder.with_name(folder.name + ".saving")
+    shutil.rmtree(work, ignore_errors=True)
+    (work / MASTERS).mkdir(parents=True)
+    ds = DesignSpaceDocument()
+    for axis in project["axes"]:
+        ds.addAxis(AxisDescriptor(name=axis["name"], tag=axis["tag"], minimum=axis["minimum"], default=axis["default"], maximum=axis["maximum"]))
+    entries = []
+    used: set[str] = set()
+    for master in project["masters"]:
+        file = safe_name(master["name"])
+        while file in used:
+            file += "_"
+        used.add(file)
+        rel = "%s/%s.ufo" % (MASTERS, file)
+        ufo_from_master(master, project).save(work / rel, overwrite=True)
+        ds.addSource(SourceDescriptor(filename=rel, path=str(work / rel), location=dict(master["location"]),
+                                      styleName=master["info"].get("styleName"), familyName=master["info"].get("familyName"), name=master["name"]))
+        entries.append({"name": master["name"], "file": rel, "location": master["location"]})
+    if project["axes"]:
+        ds.write(str(work / DESIGNSPACE))
+    manifest = {"format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": project["kind"], "name": project["name"],
+                "axes": project["axes"], "masters": entries, "icons": project.get("icons", {})}
+    (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    old = folder.with_name(folder.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if folder.exists():
+        folder.rename(old)
+    work.rename(folder)
+    shutil.rmtree(old, ignore_errors=True)
+    return folder
+
+
+def open_fmark(folder: Path) -> dict:
+    folder = Path(folder)
+    try:
+        manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ModelError("%s has no readable formmark.json, so it is not a FormMark project." % folder.name) from None
+    if not isinstance(manifest, dict) or manifest.get("format") != model.FORMAT:
+        raise ModelError("%s is not a FormMark project." % folder.name)
+    if int(manifest.get("version", 0)) > model.FORMAT_VERSION:
+        raise ModelError("%s was saved by a newer FormMark; update FormMark to open it." % folder.name)
+    fonts = []
+    for entry in manifest.get("masters", []):
+        path = (folder / entry["file"]).resolve()
+        if folder.resolve() not in path.parents:
+            raise ModelError("A master of %s points outside the project." % folder.name)
+        fonts.append((_open_ufo(path), entry.get("name"), entry.get("location") or {}))
+    return project_from_fonts(manifest.get("kind", "font"), manifest.get("name") or folder.stem, fonts, manifest.get("axes") or [],
+                              icons=manifest.get("icons") if isinstance(manifest.get("icons"), dict) else None)
+
+
+def _open_ufo(path: Path):
+    try:
+        return ufoLib2.Font.open(path)
+    except Exception as exc:
+        raise ModelError("%s could not be read as a UFO: %s" % (Path(path).name, exc)) from None
+
+
+def import_ufo(path: Path) -> dict:
+    font = _open_ufo(path)
+    name = font.info.familyName or Path(path).stem
+    return project_from_fonts("font", name, [(font, font.info.styleName or "Regular", {})])
+
+
+def axes_of(ds) -> list[dict]:
+    return [{"name": a.name, "tag": a.tag, "minimum": a.minimum, "default": a.default, "maximum": a.maximum} for a in ds.axes
+            if a.minimum is not None and a.maximum is not None]
+
+
+def _from_designspace(ds, name: str) -> dict:
+    fonts = []
+    for source in ds.sources:
+        if source.layerName:
+            continue
+        font = source.font if getattr(source, "font", None) is not None else _open_ufo(Path(source.path))
+        fonts.append((font, source.styleName or source.name or font.info.styleName, dict(source.location)))
+    return project_from_fonts("font", name, fonts, axes_of(ds))
+
+
+def import_designspace(path: Path) -> dict:
+    try:
+        ds = DesignSpaceDocument.fromfile(str(path))
+    except Exception as exc:
+        raise ModelError("%s could not be read as a designspace: %s" % (Path(path).name, exc)) from None
+    family = next((s.familyName for s in ds.sources if s.familyName), None)
+    return _from_designspace(ds, family or Path(path).stem)
+
+
+def import_glyphs(path: Path) -> dict:
+    import glyphsLib
+    try:
+        gs = glyphsLib.GSFont(str(path))
+        ds = glyphsLib.to_designspace(gs, ufo_module=ufoLib2, minimal=True)
+    except Exception as exc:
+        raise ModelError("%s could not be read as a Glyphs file: %s" % (Path(path).name, exc)) from None
+    return _from_designspace(ds, gs.familyName or Path(path).stem)
+
+
+def import_binary(path: Path, cubic: bool = False) -> dict:
+    from fontTools.pens.pointPen import SegmentToPointPen
+    from fontTools.ttLib import TTFont
+
+    try:
+        tt = TTFont(str(path), lazy=False)
+    except Exception as exc:
+        raise ModelError("%s could not be read as a font: %s" % (Path(path).name, exc)) from None
+    glyph_set = tt.getGlyphSet()
+    cmap: dict[str, list[int]] = {}
+    for code, gname in sorted((tt.getBestCmap() or {}).items()):
+        cmap.setdefault(gname, []).append(code)
+    font = ufoLib2.Font()
+    names = tt["name"]
+
+    def text(*ids):
+        for i in ids:
+            rec = names.getDebugName(i)
+            if rec:
+                return rec
+        return None
+
+    head, hhea = tt["head"], tt["hhea"]
+    os2 = tt["OS/2"] if "OS/2" in tt else None
+    font.info.familyName = text(16, 1) or Path(path).stem
+    font.info.styleName = text(17, 2) or "Regular"
+    font.info.unitsPerEm = head.unitsPerEm
+    font.info.ascender = os2.sTypoAscender if os2 is not None else hhea.ascent
+    font.info.descender = os2.sTypoDescender if os2 is not None else hhea.descent
+    if os2 is not None and getattr(os2, "version", 0) >= 2:
+        font.info.xHeight = os2.sxHeight or None
+        font.info.capHeight = os2.sCapHeight or None
+    font.info.copyright = text(0)
+    font.info.trademark = text(7)
+    font.info.openTypeNameDesigner = text(9)
+    font.info.openTypeNameLicense = text(13)
+    font.info.openTypeNameLicenseURL = text(14)
+    version = float(head.fontRevision)
+    font.info.versionMajor = int(version)
+    font.info.versionMinor = int(round((version - int(version)) * 1000))
+    order = tt.getGlyphOrder()
+    for gname in order:
+        g = font.newGlyph(gname)
+        g.width = tt["hmtx"][gname][0]
+        g.unicodes = cmap.get(gname, [])
+        source = glyph_set[gname]
+        collect = outline.Collect()
+        if cubic:
+            source.draw(outline.QuadToCubic(SegmentToPointPen(collect)))
+        elif hasattr(source, "drawPoints"):
+            source.drawPoints(collect)
+        else:
+            source.draw(SegmentToPointPen(collect))
+        outline.draw_points({"contours": collect.contours, "components": collect.components}, g.getPointPen())
+    font.lib["public.glyphOrder"] = order
+    return project_from_fonts("font", font.info.familyName, [(font, font.info.styleName, {})], order=order)
+
+
+def kind_of(path: Path) -> str:
+    p = Path(path)
+    if p.suffix == SUFFIX or (p.is_dir() and (p / MANIFEST).is_file()):
+        return "fmark"
+    if p.suffix.lower() == ".ufo":
+        return "ufo"
+    if p.suffix.lower() == ".designspace":
+        return "designspace"
+    if p.suffix.lower() in (".glyphs", ".glyphspackage"):
+        return "glyphs"
+    if p.suffix.lower() in FONT_SUFFIXES:
+        return "binary"
+    raise ModelError("FormMark opens .fmark projects and imports .ufo, .designspace, .glyphs, .glyphspackage, .otf, .ttf, .woff and .woff2; %s is none of them." % p.name)
+
+
+def load(path: Path, cubic: bool = False) -> tuple[dict, str]:
+    p = Path(path).expanduser()
+    if not p.exists():
+        raise ModelError("%s does not exist." % p)
+    kind = kind_of(p)
+    if kind == "fmark":
+        return open_fmark(p), kind
+    if kind == "ufo":
+        return import_ufo(p), kind
+    if kind == "designspace":
+        return import_designspace(p), kind
+    if kind == "glyphs":
+        return import_glyphs(p), kind
+    return import_binary(p, cubic), kind

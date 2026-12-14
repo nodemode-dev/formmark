@@ -14,7 +14,7 @@ function fill(node: HTMLElement, c: CatalogueCommand): void {
 
 onShellMounted(({ hosts }) => {
   const panel = hosts.panel;
-  panel.innerHTML = '<div class="ui-home-brand"><img src="/favicon.svg" alt="" width="26" height="26"><span class="ui-home-brand-text" translate="no"><b>FormMark</b><span>by nodemode.ai</span></span></div><div class="ui-panel-head">Commands</div><div class="ui-panel-list"></div><p class="ui-note ui-panel-empty">Waiting for the engine\'s commands.</p>';
+  panel.innerHTML = '<div class="ui-home-brand"><img src="/formmark-mark.png" alt="" width="26" height="26"><span class="ui-home-brand-text" translate="no"><b>FormMark</b><span>by nodemode.ai</span></span></div><div class="ui-panel-head">Commands</div><div class="ui-panel-list"></div><p class="ui-note ui-panel-empty">Waiting for the engine\'s commands.</p>';
   const list = q(panel, '.ui-panel-list');
   const empty = q(panel, '.ui-panel-empty');
   const paint = (all: CatalogueCommand[]): void => {

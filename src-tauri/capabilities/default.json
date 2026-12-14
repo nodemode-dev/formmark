@@ -21,6 +21,9 @@
     "allow-ui-scale-get",
     "allow-ui-scale-set",
     "core:webview:allow-set-webview-zoom",
-    "core:window:allow-set-min-size"
+    "core:window:allow-set-min-size",
+    "allow-take-open-paths",
+    "dialog:allow-open",
+    "dialog:allow-save"
   ]
 }
