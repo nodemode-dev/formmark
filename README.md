@@ -69,16 +69,16 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 git clone https://github.com/nodemode-dev/formmark.git
 cd formmark
 ./formmark_oc_install    # the engine's venv and the window's packages
-./formmark               # the window at http://localhost:5430
+./formmark               # the window at http://localhost:5440
 ```
 
 On Windows use `formmark_oc_install.bat` and `formmark.bat`. `./formmark doctor` checks the toolchain, the installs and the ports.
 
 | Service | Address | Notes |
 | --- | --- | --- |
-| Window | http://localhost:5430 | Vite, this computer only; `./formmark frontend` alone |
-| Window preview | http://localhost:5431 | `npm run preview` in `frontend/` after a build |
-| Engine | http://127.0.0.1:8430 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
+| Window | http://localhost:5440 | Vite, this computer only; `./formmark frontend` alone |
+| Window preview | http://localhost:5441 | `npm run preview` in `frontend/` after a build |
+| Engine | http://127.0.0.1:8440 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
 
 The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
@@ -113,7 +113,7 @@ Nothing. It has no account, no telemetry and no update check, and the engine lis
 | Command | What it does |
 | --- | --- |
 | `./formmark build` | production build of the window into `frontend/dist` |
-| `./formmark serve` | the built window served by the engine on 127.0.0.1:8430 |
+| `./formmark serve` | the built window served by the engine on 127.0.0.1:8440 |
 | `./formmark freeze` | the engine frozen into `src-tauri/engine` |
 | `./formmark desktop build --config <file>` | the desktop bundle, as formcompiler builds it |
 | `./formmark clean [--all]` | remove build output (and the installs) |

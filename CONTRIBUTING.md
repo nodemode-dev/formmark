@@ -10,7 +10,7 @@ Thank you for helping. FormMark is the Form family's icon and font studio, on yo
 
 ## Setting up
 
-Clone the repository and run `./formmark_oc_install`, then `./formmark` (on Windows, `formmark_oc_install.bat`, then `formmark.bat`). The first installs the engine's Python environment and the window's packages; the second starts the engine on 127.0.0.1:8430 and the window at http://localhost:5430. `./formmark doctor` checks the toolchain, the installs and the ports, and `./formmark desktop dev` opens the desktop window after `./formmark install-desktop`.
+Clone the repository and run `./formmark_oc_install`, then `./formmark` (on Windows, `formmark_oc_install.bat`, then `formmark.bat`). The first installs the engine's Python environment and the window's packages; the second starts the engine on 127.0.0.1:8440 and the window at http://localhost:5440. `./formmark doctor` checks the toolchain, the installs and the ports, and `./formmark desktop dev` opens the desktop window after `./formmark install-desktop`.
 
 | Folder | What is there |
 | --- | --- |
