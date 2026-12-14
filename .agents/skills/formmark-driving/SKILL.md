@@ -4,7 +4,7 @@ description: "Operates a running FormMark through its MCP server (./formmark mcp
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.3.0"
+  pack-version: "0.4.0"
   audience: operating agent
 ---
 

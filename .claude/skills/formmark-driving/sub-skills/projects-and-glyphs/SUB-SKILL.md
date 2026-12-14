@@ -31,13 +31,17 @@ Opening, making or closing a project with unsaved changes is refused unless `dis
 | `glyph.set_unicodes` | `name`, `unicodes` (hex, spaces between, empty clears) | A value another glyph holds is refused. |
 | `glyph.set_width` | `name`, `width`, optional `master` | |
 | `glyph.set_outline` | `name`, `svg_path` or `points`, optional `y_down`, `top`, `keep_components`, `master` | Replaces the contours. SVG y grows down and is flipped about `top` (the ascender when left out). |
-| `glyph.get` | `name`, optional `master` | Points, components, anchors, the outline as SVG path data with y up, and bounds. |
+| `glyph.paste_svg` | `name`, `svg` (path data or a whole SVG document), optional `fit`, `master` | Adds contours and keeps what is there. `fit` maps the document's viewBox onto descender to ascender, so a 24 by 24 icon fills a 24-cell grid. |
+| `glyph.decompose` | `name`, optional `all_masters`, `master` | Turns components into the glyph's own outlines. |
+| `glyph.set_guidelines` | `name`, `guidelines` (JSON list of x, y, angle, name), optional `master` | Replaces the glyph's guidelines. |
+| `glyph.get` | `name`, optional `master` | Points, components, anchors, the outline as SVG path data with y up, components alone, and bounds. |
 | `glyph.info` | `name` | Standard Unicode value and category for any glyph name. |
 | `font.set_info` | `field`, `value` (text), optional `master` | Names, licence, version and units per em go to every master. |
 
 ## Recipes
 
-- An icon from SVG: `project.new` with kind icons if none is open, `glyph.add` with a name such as `arrow-right`, then `glyph.set_outline` with the icon's path data and `top` set to the grid's height in units (the ascender of an icon set is the full em).
+- An icon from an SVG file: `project.new` with kind icons if none is open, `glyph.add` with a name such as `arrow-right`, then `glyph.paste_svg` with the whole SVG document and `fit: true`. For bare path data in the icon's own units, use `glyph.set_outline` with `top` set to the grid's height in units (the ascender of an icon set is the full em).
+- The person draws on the canvas in the window; every drag there is one `Set Glyph Outline` step in the shared undo history.
 - A letter: `glyph.add` with `name` A, then `glyph.set_outline` with `points` in font units.
 - Check your work: `glyph.get` and compare the point count and bounds with what you meant.
 

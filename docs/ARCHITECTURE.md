@@ -28,6 +28,8 @@ Icons and glyphs are the same thing in the model: a glyph with contours, compone
 
 In the engine (`backend/app/doc/`) the open project is plain data (`model.py`), changed only through `Project.set` and `Project.delete` inside a command, so the undo journal keeps the before and after of exactly the parts a command touched and each change event names those parts (`project.py`). The open project, with its history, is kept in the data folder between runs, so the command line and a crash lose nothing. `fmark.py` saves and opens `.fmark` folders through ufoLib2 and imports UFO, designspace, `.glyphs` and `.glyphspackage` (glyphsLib) and OTF, TTF, WOFF and WOFF2 (fontTools); `outline.py` draws outlines through fontTools pens. The window keeps a copy of the project's summary and refetches only the glyphs a change names (`frontend/src/ui/project-store.ts`).
 
+The canvas (`frontend/src/ui/canvas/`) edits the engine's own point lists. A tool previews a gesture locally and, on release, sends the whole contour list back with `glyph.set_outline`, so each gesture is one undo step in the engine's journal and an agent's change and the person's share one history. Geometry the canvas needs while dragging (hits, splits, shapes, transforms, G2 and tension) runs in the window on those point lists; geometry that must be exact and shared (decomposing components, reading SVG, from 0.5.0 the path operations) runs in the engine.
+
 ## Where each part of the studio lives
 
 | Part | Engine | Window |

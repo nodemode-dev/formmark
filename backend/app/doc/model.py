@@ -154,6 +154,7 @@ def summary(project: dict | None) -> dict:
     return {
         "open": True, "kind": project["kind"], "name": project["name"], "unitsPerEm": first["info"].get("unitsPerEm", 1000),
         "ascender": first["info"].get("ascender", 0), "descender": first["info"].get("descender", 0),
+        "xHeight": first["info"].get("xHeight"), "capHeight": first["info"].get("capHeight"),
         "masters": [{"name": m["name"], "location": m["location"]} for m in project["masters"]],
         "axes": copy.deepcopy(project["axes"]), "glyphCount": len(project["glyphOrder"]),
         "glyphs": [glyph_summary(n, first["glyphs"][n]) for n in project["glyphOrder"] if n in first["glyphs"]],

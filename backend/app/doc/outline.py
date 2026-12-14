@@ -126,6 +126,61 @@ def bounds(glyph: dict, glyphs: dict):
     return list(pen.bounds) if pen.bounds else None
 
 
+def svg_view_box(text: str):
+    import re
+
+    head = re.search(r"<svg\b[^>]*>", text, re.S)
+    if not head:
+        return None
+    found = re.search(r'viewBox\s*=\s*["\']\s*([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)', head.group(0))
+    if found:
+        x, y, w, h = (float(v) for v in found.groups())
+        return (x, y, w, h) if w > 0 and h > 0 else None
+    size = [re.search(r'\b%s\s*=\s*["\']\s*([\d.]+)' % a, head.group(0)) for a in ("width", "height")]
+    if all(size):
+        return (0.0, 0.0, float(size[0].group(1)), float(size[1].group(1)))
+    return None
+
+
+def from_svg_document(text: str) -> list[list[dict]]:
+    from fontTools.svgLib import SVGPath
+
+    collect = Collect()
+    try:
+        SVGPath.fromstring(text.encode("utf-8")).draw(SegmentToPointPen(collect))
+    except Exception as exc:
+        raise ModelError("The SVG could not be read: %s" % exc) from None
+    if not collect.contours:
+        raise ModelError("The SVG has no paths FormMark can read.")
+    return clean_contours(collect.contours)
+
+
+def flip_and_place(contours: list[list[dict]], top: float, bottom: float, fit: bool, box=None) -> list[list[dict]]:
+    pts = [p for c in contours for p in c]
+    y0, y1 = min(p["y"] for p in pts), max(p["y"] for p in pts)
+    x0 = min(p["x"] for p in pts)
+    if box is None:
+        box = (x0, y0, max(p["x"] for p in pts) - x0, y1 - y0)
+    if fit:
+        k = (top - bottom) / max(1e-9, box[3])
+        out = [[{**p, "x": _num(round((p["x"] - box[0]) * k, 3)), "y": _num(round((box[1] + box[3] - p["y"]) * k + bottom, 3))} for p in c] for c in contours]
+    else:
+        out = [[{**p, "y": _num(round(top - p["y"], 3))} for p in c] for c in contours]
+    return [reversed_direction(c) for c in out]
+
+
+def reversed_direction(points: list[dict]) -> list[dict]:
+    collect = Collect()
+    from fontTools.pens.reverseContourPen import ReverseContourPen
+
+    pen = PointToSegmentPen(ReverseContourPen(SegmentToPointPen(collect)))
+    pen.beginPath()
+    for p in points:
+        pen.addPoint((p["x"], p["y"]), segmentType=p.get("type"), smooth=bool(p.get("smooth")))
+    pen.endPath()
+    return collect.contours[0] if collect.contours else points
+
+
 def from_svg(path: str, top: float | None) -> list[list[dict]]:
     collect = Collect()
     pen = SegmentToPointPen(collect)
