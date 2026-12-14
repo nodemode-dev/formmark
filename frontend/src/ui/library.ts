@@ -23,7 +23,7 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <div class="ui-lib-side-actions"><button class="ui-btn" type="button" data-lib="smart">${glyph('add')}<span>New smart set</span></button>
 <button class="ui-btn" type="button" data-lib="folder">Import folder...</button><button class="ui-btn" type="button" data-lib="font">Import icon font...</button>
 <button class="ui-btn" type="button" data-lib="sprite">Import sprite...</button><button class="ui-btn" type="button" data-lib="project">Add open project</button>
-<button class="ui-btn" type="button" data-lib="backup">Back up library</button></div></aside>
+<button class="ui-btn" type="button" data-lib="backup">Back up library</button><button class="ui-btn" type="button" data-lib="restore">Restore a backup...</button></div></aside>
 <div class="ui-lib-main"><div class="ui-lib-bar">
 <input class="ui-input ui-lib-search" type="search" name="q" placeholder="Search 38,971 icons: arrow left, &quot;exact words&quot;, -exclude, tag:arrow set:lucide" autocomplete="off" spellcheck="false" list="ui-lib-recent" aria-label="Search the library"><datalist id="ui-lib-recent"></datalist>
 <select class="ui-input" name="style" aria-label="Style"><option value="">Any style</option></select>
@@ -36,7 +36,7 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <div class="ui-insp-note" data-d="licence"></div><div class="ui-insp-note ui-lib-credit" data-d="credit"></div>
 <label class="ui-field">Tags<input class="ui-input" name="tags" autocomplete="off" spellcheck="false" placeholder="Words, separated by commas"></label>
 <label class="ui-field">Description<input class="ui-input" name="desc" autocomplete="off" maxlength="500"></label>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="star" aria-pressed="false">Star</button><button class="ui-btn ui-btn-primary" type="button" data-d="place">Place in open set</button></div>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="star" aria-pressed="false">Star</button><button class="ui-btn ui-btn-primary" type="button" data-d="place">Place in open set</button><button class="ui-btn" type="button" data-d="edit">Edit a copy</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-copy="svg">Copy SVG</button><button class="ui-btn" type="button" data-copy="jsx">Copy JSX</button><button class="ui-btn" type="button" data-copy="data_uri">Copy data URI</button><button class="ui-btn" type="button" data-copy="name">Copy name</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="similar">Similar icons</button><button class="ui-btn" type="button" data-d="dups">Duplicates in this set</button></div></aside></section>`;
 
@@ -81,7 +81,7 @@ class Library {
     this.scroll.addEventListener('scroll', () => this.later(), { passive: true });
     new ResizeObserver(() => this.layout()).observe(this.scroll);
     this.root.addEventListener('click', (e) => void this.click(e));
-    this.grid.addEventListener('dblclick', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.ui-lib-cell'); if (c) void this.place(); });
+    this.grid.addEventListener('dblclick', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.ui-lib-cell'); if (c) void this.place(true); });
     this.grid.addEventListener('dragstart', (e) => this.drag(e));
     this.side.addEventListener('dblclick', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('.ui-lib-item');
@@ -283,7 +283,9 @@ class Library {
     const star = q(d, '[data-d="star"]');
     setAttr(star, 'aria-pressed', String(it.starred));
     setText(star, it.starred ? 'Starred' : 'Star');
-    (q<HTMLButtonElement>(d, '[data-d="place"]')).disabled = !(projectStore.doc.open && projectStore.doc.kind === 'icons');
+    const canPlace = projectStore.doc.open && projectStore.doc.kind === 'icons';
+    (q<HTMLButtonElement>(d, '[data-d="place"]')).disabled = !canPlace;
+    (q<HTMLButtonElement>(d, '[data-d="edit"]')).disabled = !canPlace;
   }
 
   private async saveTags(tags: string | null, desc: string | null): Promise<void> {
@@ -304,13 +306,14 @@ class Library {
     this.paintDetail();
   }
 
-  private async place(): Promise<void> {
+  private async place(edit = false): Promise<void> {
     const it = this.selected;
     if (!it) return;
     if (!(projectStore.doc.open && projectStore.doc.kind === 'icons')) { notice('Open an icon set to place icons in it.', 'info'); return; }
     try {
       const r = await api.run('library.add_to_set', { icon: String(it.id) }) as { result: { name: string; credit: string } };
       notice(`Placed ${r.result.name} in ${projectStore.doc.name}.${r.result.credit ? ` Credit: ${r.result.credit}.` : ''}`, 'ok');
+      if (edit) { this.close(); await projectStore.load(); void glyphEditor()?.open(r.result.name); }
     } catch (err) { noticeError(err); }
   }
 
@@ -375,6 +378,7 @@ class Library {
     const it = this.selected;
     if (d === 'star' && it) { try { this.replace((await api.run('library.star', { icon: String(it.id), on: !it.starred }) as { result: LibIcon }).result); void this.loadSets(); } catch (err) { noticeError(err); } return; }
     if (d === 'place') { await this.place(); return; }
+    if (d === 'edit') { await this.place(true); return; }
     if (d === 'similar' && it) {
       try { const r = await api.run('library.similar', { icon: String(it.id), limit: 48 }) as { result: { icons: LibIcon[] } }; this.scope = { special: r.result.icons }; this.paintScope(); this.run(); setText(this.count, `${r.result.icons.length} icons shaped like ${it.name}`); } catch (err) { noticeError(err); }
       return;
@@ -395,6 +399,7 @@ class Library {
     else if (act === 'font') ask('Import an icon font', 'The font file\'s path (OTF, TTF, WOFF or WOFF2)', (path) => this.importing('library.import_font', { path }));
     else if (act === 'sprite') ask('Import a sprite', 'The SVG sprite or PNG sheet\'s path (for a PNG, add a space and the cell size)', (text) => { const [path, cell] = text.split(/\s+(?=\d+$)/); return this.importing('library.import_sprite', { path, cell: cell ? Number(cell) : 0 }); });
     else if (act === 'project') void this.importing('library.add_project', {});
+    else if (act === 'restore') void restoreDialog.show();
     else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(`Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
   }
 
@@ -505,6 +510,33 @@ class SmartDialog extends Dialog {
   }
 }
 
+class RestoreDialog extends Dialog {
+  private readonly list = el('<ol class="ui-check-report"></ol>');
+  constructor() {
+    super('Restore the library');
+    this.body.append(el('<p class="ui-field-note">Put a backup of the library back: sets, tags, stars, smart sets and imported icons as they were. The library as it is now is backed up first.</p>'), this.list);
+    const done = el<HTMLButtonElement>('<button class="ui-btn" type="button">Close</button>');
+    this.foot.append(done);
+    done.addEventListener('click', () => this.close());
+    this.list.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-path]');
+      if (!b) return;
+      void api.run('library.restore', { path: b.dataset.path }).then(async () => { notice('Library restored.', 'ok'); this.close(); await library?.loadSets(); library?.run(); }, noticeError);
+    });
+  }
+  async show(): Promise<void> {
+    let list: Array<{ path: string; bytes: number }> = [];
+    try { list = (await api.run('library.backups', {}) as { result: { backups: typeof list } }).result.backups; } catch (err) { noticeError(err); return; }
+    this.list.replaceChildren(...(list.length ? list.map((b) => {
+      const li = el('<li><button class="ui-btn" type="button">Restore</button> <span class="ui-insp-note"></span></li>');
+      q<HTMLElement>(li, 'button').dataset.path = b.path;
+      setText(q(li, 'span'), `${b.path.split(/[\\/]/).pop()} · ${Math.round(b.bytes / 1024)} KB`);
+      return li;
+    }) : [el('<li class="ui-insp-note">No backups yet.</li>')]));
+    this.open();
+  }
+}
+
 class AskDialog extends Dialog {
   private readonly input = el<HTMLInputElement>('<input class="ui-input" autocomplete="off" spellcheck="false">');
   private readonly label = el('<span></span>');
@@ -539,6 +571,7 @@ let library: Library | null = null;
 let quick: QuickLook;
 let smartDialog: SmartDialog;
 let setDialog: SetDialog;
+let restoreDialog: RestoreDialog;
 let askDialog: AskDialog;
 const ask = (title: string, label: string, then: (v: string) => Promise<void>): void => askDialog.show(title, label, then);
 
@@ -546,6 +579,7 @@ onShellMounted(({ hosts }) => {
   quick = new QuickLook();
   smartDialog = new SmartDialog();
   setDialog = new SetDialog();
+  restoreDialog = new RestoreDialog();
   askDialog = new AskDialog();
   library = new Library(hosts.main);
   commands.add({
