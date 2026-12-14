@@ -88,10 +88,12 @@ Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/P
 ./formmark mcp                       # the MCP server on stdio
 ./formmark cli help                  # the command line over the same catalogue
 ./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity and Grok
-./formmark agents sync | check       # write or check agents/manifest.json, the command reference and the mirrors
+./formmark agents remove [--dry-run]    # take it back out, keeping a .bak of every file changed
+./formmark agents sync | check       # write or check agents/manifest.json, AGENTS.md's tool surface, the command reference and the mirrors
+./formmark cli batch steps.json      # many commands as one undo step
 ```
 
-A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Two skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code, and `formmark-driving`, for using the running app; its `references/command-catalogue.md` lists every tool and command and is written by `agents sync`. The agent dock in the window runs a terminal and five agent programs beside your work (Claude Code, Codex, Cursor, Antigravity and Grok), each tab connected to this engine with its own key. Window, Install an agent program runs a missing program's own installer in a dock tab, where you see every line. Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it.
+A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets. Agents batch hundreds of changes into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock in the window runs a terminal and five agent programs beside your work (Claude Code, Codex, Cursor, Antigravity and Grok), each tab connected to this engine with its own key. Window, Install an agent program runs a missing program's own installer in a dock tab, where you see every line. Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it.
 
 ## What FormMark sends over the network
 
