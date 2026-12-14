@@ -2,6 +2,16 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Menus that do not fit the top bar fold into More · 0.16.0 (src/ui/menubar.ts)
+
+FormMark has eleven menus. With the wordmark and the buttons at the right, the bar needs about 790 pixels, and the window goes down to 720 (and loses about 78 more to the window buttons on a Mac). Below that width the menu buttons ran on under Undo, Redo, Search, the theme button and the agent button: at 720, Window and Help were drawn through them and could not be clicked.
+
+`MenuBar` now keeps one more button after the last menu, More, hidden while everything fits. `fit` measures each button once (again when the fonts have loaded), takes the room from the bar's left edge to the tools less the bar's two column gaps, and keeps as many menus from the left as fit beside More; the rest get `hidden`, and More lists them as submenus built from the same definitions, so their rows, keys and disabled states are the ones the menus themselves show. A `ResizeObserver` on the bar and on the tools calls it, which runs before the frame is painted, so the bar is never seen in the wrong state; it writes `hidden` only on a button whose state changes, and closes an open menu first.
+
+The keyboard skips folded menus: the arrows, Home, End and F10 move over the buttons that show (`near`), and a menu's letter (alone on the bar, or with Alt) opens More when its menu is folded there (`byLetter`). The room is not the bar's own width, because the bar's column is only as wide as the buttons that show, so a bar that had folded would never see room to unfold.
+
+Measured in the built window: all eleven at 900 pixels and wider, nine and More at 800, seven and More at 720, never closer than 47 pixels to the tools; no layout shift at first paint at 1200, 800 and 720 with the processor slowed four times and a slow network.
+
 ## Nothing in the inspector shows while it is marked hidden · 0.16.0 (src/styles/canvas.css)
 
 Two parts of the glyph inspector were on screen though their code had hidden them: the Masters section in an icon set or a font with one master, with its empty master list and "Show the interpolation over the master", and the button "Fix order, starts and directions" for every glyph, whether or not the masters disagree. Both carry the `hidden` attribute, and both have a class that sets `display` (`.ui-insp-section` is a grid, `.ui-btn` an inline flex), which wins over the browser's own rule for `hidden`. The stylesheet answered this one part at a time, and these two were not on the list. The removed line:

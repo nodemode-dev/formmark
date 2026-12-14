@@ -207,11 +207,14 @@ export class MenuBar {
   private typedAt = 0;
   private altLone = false;
   private barBack: HTMLElement | null = null;
+  private widths: number[] = [];
 
-  constructor(host: HTMLElement, defs: MenuDef[]) {
-    for (const def of defs) {
+  constructor(private readonly host: HTMLElement, defs: MenuDef[]) {
+    const more: MenuDef = { label: 'More', items: () => this.bars.slice(0, -1).filter((b) => b.btn.hidden).map((b) => ({ label: b.def.label, items: b.def.items() })) };
+    for (const def of [...defs, more]) {
       const btn = el<HTMLButtonElement>('<button class="ui-menubar-btn" type="button" aria-haspopup="menu"></button>');
       setText(btn, def.label);
+      if (def === more) { btn.hidden = true; btn.title = 'The menus that do not fit in this window'; }
       host.appendChild(btn);
       const menu = new PopupMenu();
       const idx = this.bars.length;
@@ -242,6 +245,51 @@ export class MenuBar {
     document.addEventListener('keydown', (e) => this.key(e), true);
     document.addEventListener('keyup', (e) => this.altUp(e), true);
     document.addEventListener('pointerdown', () => { this.altLone = false; }, true);
+    const bar = host.closest<HTMLElement>('.ui-topbar'), tools = bar?.querySelector<HTMLElement>('.ui-topbar-tools');
+    if (bar && tools) {
+      const watch = new ResizeObserver(() => this.fit(bar, tools));
+      watch.observe(bar);
+      watch.observe(tools);
+      void document.fonts?.ready.then(() => { this.widths = []; this.fit(bar, tools); });
+    }
+  }
+
+  private fit(bar: HTMLElement, tools: HTMLElement): void {
+    const menus = this.bars.slice(0, -1), more = this.bars[this.bars.length - 1].btn;
+    if (this.widths.length !== this.bars.length) {
+      const was = this.bars.map((b) => b.btn.hidden);
+      for (const b of this.bars) if (b.btn.hidden) b.btn.hidden = false;
+      this.widths = this.bars.map((b) => b.btn.offsetWidth);
+      this.bars.forEach((b, i) => { if (b.btn.hidden !== was[i]) b.btn.hidden = was[i]; });
+    }
+    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    const room = tools.getBoundingClientRect().left - gap * 2 - this.host.getBoundingClientRect().left;
+    const total = menus.reduce((sum, _, i) => sum + this.widths[i], 0);
+    let keep = menus.length;
+    if (total > room) {
+      let used = this.widths[menus.length];
+      keep = 0;
+      while (keep < menus.length && used + this.widths[keep] <= room) used += this.widths[keep++];
+    }
+    if (menus.every((b, i) => b.btn.hidden === (i >= keep))) return;
+    this.close();
+    menus.forEach((b, i) => { const fold = i >= keep; if (b.btn.hidden !== fold) b.btn.hidden = fold; });
+    const all = keep === menus.length;
+    if (more.hidden !== all) more.hidden = all;
+  }
+
+  private near(i: number, step: number): number {
+    const n = this.bars.length;
+    let k = ((i % n) + n) % n;
+    for (let c = 0; c < n && this.bars[k].btn.hidden; c++) k = (k + step + n) % n;
+    return k;
+  }
+
+  private byLetter(letter: string): number {
+    const last = this.bars.length - 1;
+    const hit = this.bars.findIndex((b) => (b.btn.textContent ?? '').trim().charAt(0).toLowerCase() === letter);
+    if (hit < 0 || !this.bars[hit].btn.hidden) return hit;
+    return hit === last ? -1 : last;
   }
 
   get isOpen(): boolean { return this.openIndex >= 0; }
@@ -255,7 +303,7 @@ export class MenuBar {
     e.preventDefault();
     const from = document.activeElement;
     this.barBack = from instanceof HTMLElement && !this.bars.some((b) => b.btn === from) ? from : this.barBack;
-    this.bars[0].btn.focus();
+    this.bars[this.near(0, 1)].btn.focus();
   }
 
   private leaveBar(): void {
@@ -275,23 +323,23 @@ export class MenuBar {
       if (anyDialogOpen() || e.ctrlKey || e.metaKey) return;
       const at = this.bars.findIndex((b) => b.btn === document.activeElement);
       if (at >= 0 && !e.altKey && !e.shiftKey) {
-        const focus = (i: number): void => this.bars[(i + this.bars.length) % this.bars.length].btn.focus();
-        if (e.key === 'ArrowRight') { stop(); focus(at + 1); return; }
-        if (e.key === 'ArrowLeft') { stop(); focus(at - 1); return; }
-        if (e.key === 'Home') { stop(); focus(0); return; }
-        if (e.key === 'End') { stop(); focus(-1); return; }
+        const focus = (i: number, step: number): void => this.bars[this.near(i, step)].btn.focus();
+        if (e.key === 'ArrowRight') { stop(); focus(at + 1, 1); return; }
+        if (e.key === 'ArrowLeft') { stop(); focus(at - 1, -1); return; }
+        if (e.key === 'Home') { stop(); focus(0, 1); return; }
+        if (e.key === 'End') { stop(); focus(-1, -1); return; }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { stop(); this.open(at, true); return; }
         if (e.key === 'Escape') { stop(); this.leaveBar(); return; }
         if (e.key.length === 1 && /\S/.test(e.key)) {
-          const hit = this.bars.findIndex((b) => (b.btn.textContent ?? '').trim().charAt(0).toLowerCase() === e.key.toLowerCase());
+          const hit = this.byLetter(e.key.toLowerCase());
           if (hit >= 0) { stop(); this.open(hit, true); }
           return;
         }
       }
-      if (e.key === 'F10' && !e.altKey && !e.shiftKey) { stop(); this.open(0, true); return; }
+      if (e.key === 'F10' && !e.altKey && !e.shiftKey) { stop(); this.open(this.near(0, 1), true); return; }
       if (!e.altKey || e.shiftKey || isMac || !/^Key[A-Z]$/.test(e.code)) return;
       const letter = e.code.slice(3).toLowerCase();
-      const hit = this.bars.findIndex((b) => (b.btn.textContent ?? '').trim().charAt(0).toLowerCase() === letter);
+      const hit = this.byLetter(letter);
       if (hit < 0) return;
       stop();
       this.open(hit, true);
@@ -304,8 +352,8 @@ export class MenuBar {
     else if (e.key === 'ArrowUp') { stop(); go(at < 0 ? -1 : at - 1); }
     else if (e.key === 'Home') { stop(); go(0); }
     else if (e.key === 'End') { stop(); go(-1); }
-    else if (e.key === 'ArrowRight') { stop(); const sub = at >= 0 ? cur.openSubAt(items[at]) : null; if (sub) sub.items()[0]?.focus(); else this.open((this.openIndex + 1) % this.bars.length, true); }
-    else if (e.key === 'ArrowLeft') { stop(); if (!cur.leave()) this.open((this.openIndex + this.bars.length - 1) % this.bars.length, true); }
+    else if (e.key === 'ArrowRight') { stop(); const sub = at >= 0 ? cur.openSubAt(items[at]) : null; if (sub) sub.items()[0]?.focus(); else this.open(this.near(this.openIndex + 1, 1), true); }
+    else if (e.key === 'ArrowLeft') { stop(); if (!cur.leave()) this.open(this.near(this.openIndex - 1, -1), true); }
     else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) { stop(); const sub = cur.openSubAt(items[at]); if (sub) sub.items()[0]?.focus(); else items[at].click(); }
     else if (e.key === 'Escape') { stop(); if (!cur.leave()) this.close(); }
     else if (e.key === 'Tab') { stop(); this.close(); }
