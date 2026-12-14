@@ -6,6 +6,7 @@ import { Dialog } from '../dialogs';
 import { el, q, setAttr, setHidden, setText } from '../dom';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { masterSelect } from './masters';
 
 interface Row { name: string; unicodes: string[]; category: string; subCategory: string; script: string; width: number; lsb?: number | null; rsb?: number | null; components: string[]; mark: string; export: boolean }
 interface Charset { id: string; name: string; count: number }
@@ -69,6 +70,7 @@ onShellMounted(({ hosts }) => {
   const grid = q(project, '.ui-grid');
   const parts = el(`<div>${BAR}</div>`);
   const bar = q(parts, '.ui-fontbar'), listBox = q(parts, '.ui-fontlist');
+  q(bar, '[name="fshow"]').after(masterSelect());
   scroll.before(bar);
   scroll.after(listBox);
   const count = q(bar, '.ui-fontbar-count');
