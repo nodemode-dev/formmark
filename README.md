@@ -35,6 +35,14 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/screenshots/start.png" alt="FormMark's start screen with the three demo projects" width="32%">
+  <img src="docs/screenshots/icon-set.png" alt="The demo icon set on its grid" width="32%">
+  <img src="docs/screenshots/canvas.png" alt="Demo Sans's lowercase a on the canvas, with its masters and metrics" width="32%">
+</p>
+
+Screenshots of FormMark itself, with its demo projects. The demos open from the start screen, and `assets/demo/web/index.html` shows their built fonts in any browser straight from disk.
+
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
