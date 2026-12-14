@@ -69,7 +69,12 @@ class BuildDialog extends Dialog {
         r = await api.run('export.icons', this.v('epreset') ? { preset: this.v('epreset'), source: this.v('esource'), folder: this.v('bfolder'), ...place } : { formats: this.formats(), source: this.v('esource'), folder: this.v('bfolder'), options: JSON.stringify(options), ...place });
       }
       const res = (r as { result: Result }).result;
-      setText(q(this.body, '.ui-build-stage'), [`${res.files.length} files in ${res.folder}`, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].join('. '));
+      let verified = '';
+      if (this.mode !== 'export') {
+        const v = await api.run('build.verify', { paths: res.folder }) as { result: { ok: boolean; fonts: Array<{ ok: boolean }> } };
+        verified = v.result.ok ? `All ${v.result.fonts.length} fonts reopen and round trip through TTX` : `${v.result.fonts.filter((f) => !f.ok).length} fonts failed to round trip`;
+      }
+      setText(q(this.body, '.ui-build-stage'), [`${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
       patchList(q(this.body, '.ui-build-files'), res.files.slice(0, 60), {
         key: (f) => f,
         create: (f) => el(`<div class="ui-build-file" role="listitem"><span>${escapeHtml(f.split(/[\\/]/).pop() ?? f)}</span>${/\.(otf|ttf)$/.test(f) ? `<button class="ui-btn" type="button" data-install="${escapeHtml(f)}">Install for testing</button>` : ''}</div>`),
