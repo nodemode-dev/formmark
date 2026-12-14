@@ -2,6 +2,18 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The side panel folds by itself in a small window, and stays at the smallest · 0.16.0 (index.html, src/ui/sidebar.ts, src/styles/panel.css, src/styles/shell.css)
+
+At 900 pixels and under, the side panel is the minirail without being asked: the first-paint script sets `data-side="rail"` when `window.innerWidth <= 900` or the saved choice is the rail, and `sidebar.ts` follows `matchMedia('(max-width: 900px)')` afterwards, going back to the saved choice when the window is wide again. Nothing is saved by this, so a person who keeps the full panel gets it back; the handle still opens the full panel in a small window. It gives the page 176 more pixels where it has least.
+
+The panel was hidden altogether at 720 pixels and under, and 720 is the smallest the desktop window goes, so at its smallest FormMark had no Home, no Icon Library and none of the project's steps on screen. The two rules were:
+
+`@media (max-width: 720px) {` in `shell.css`, and `@media (max-width: 720px) { .ui-side-fold { display: none; } }` in `panel.css`.
+
+Both are `719px` now, so the smallest window keeps the minirail and only a browser tab narrower than the app can be goes without. The `panel.css` block also gives the folded panel no column there (`:root[data-side="rail"] .ui-app`), because the rail's own rule is more specific than the one that hides the panel and left a blank 56 pixel strip.
+
+`.ui-main` is a size container named `ui-main`, so a page can arrange itself by the room it has, whatever the side panel and the agent dock take. Dialogs, menus and cards are in `#overlay-root`, outside it, so nothing fixed is placed against it.
+
 ## Menus that do not fit the top bar fold into More · 0.16.0 (src/ui/menubar.ts)
 
 FormMark has eleven menus. With the wordmark and the buttons at the right, the bar needs about 790 pixels, and the window goes down to 720 (and loses about 78 more to the window buttons on a Mac). Below that width the menu buttons ran on under Undo, Redo, Search, the theme button and the agent button: at 720, Window and Help were drawn through them and could not be clicked.

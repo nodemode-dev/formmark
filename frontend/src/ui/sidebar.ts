@@ -100,6 +100,14 @@ onShellMounted(({ hosts }) => {
     try { localStorage.setItem(SIDE_KEY, rail ? 'rail' : 'full'); } catch { void 0; }
     paintFold();
   });
+  const narrow = window.matchMedia('(max-width: 900px)');
+  narrow.addEventListener('change', () => {
+    let saved = '';
+    try { saved = localStorage.getItem(SIDE_KEY) ?? ''; } catch { void 0; }
+    if (narrow.matches || saved === 'rail') document.documentElement.dataset.side = 'rail';
+    else delete document.documentElement.dataset.side;
+    paintFold();
+  });
   paintFold();
 
   projectStore.onChange(({ doc }) => {
