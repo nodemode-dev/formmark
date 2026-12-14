@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The shared dock module 2.3.1 from FormVis, byte for byte · 0.2.0 (src/dock/)
+
+`src/dock/` is FormVis's folder at `nodemode-dev/formvis` main of 2026-12-13, copied with `cp` over the template's 2.2.1. All sixteen files are identical to FormVis's, and every hash in `MANIFEST.json` (version 2.3.1) matches with none missing and none extra. 2.3.0 adds Grok as the fifth program, Install buttons when the adapter gives `install`, and Claude Code as the first tab; 2.3.1 gives the Install buttons the base button class. The adapter's new parts land in the commits after this one. The window type-checks with the new module as it is.
+
 ## A browser tab shows the app icon · 0.1.0 (index.html, public/favicon.svg)
 
 `public/favicon.svg` is a copy of `assets/app-icon/formmark.svg`, served from the window's own origin, so the shell's `img-src 'self'` allows it. The empty `data:,` icon stopped the browser asking for `/favicon.ico`; the real icon does the same and labels the tab.
