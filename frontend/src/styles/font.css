@@ -49,6 +49,9 @@
 }
 
 .ui-dialog-fontinfo { --dialog-w: 720px; }
+.ui-dialog-metrics { --dialog-w: 520px; }
+.ui-metrics-form { display: grid; gap: var(--space-3); }
+.ui-metrics-form textarea { resize: vertical; }
 .ui-fontinfo-section { display: grid; gap: var(--space-2); }
 .ui-fontinfo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2); }
 .ui-charset-list { display: flex; flex-wrap: wrap; gap: var(--space-1); max-height: 40vh; overflow-y: auto; }
