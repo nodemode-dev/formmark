@@ -55,7 +55,7 @@ PYTHONPATH="$src/backend${PYTHONPATH:+$sep$PYTHONPATH}" pyinstaller --noconfirm 
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$src/frontend/dist${sep}frontend_dist" --add-data "$src/skills${sep}skills" \
   --paths "$src/backend" --collect-submodules app --collect-submodules uvicorn \
-  --collect-submodules fontTools --collect-data glyphsLib --collect-submodules glyphsLib \
+  --collect-submodules fontTools --collect-data glyphsLib --collect-submodules glyphsLib --collect-submodules pathops \
   ${extra[@]+"${extra[@]}"} \
   "$src/backend/formmark_engine.py"
 out="$FORMMARK_ROOT/src-tauri/engine"
