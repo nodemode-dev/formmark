@@ -330,3 +330,29 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
         if kind == "grok":
             session.on_close.append(lambda: remove_grok(own))
         return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    if kind not in KINDS:
+        raise ValueError(f"There is no agent program called {kind}.")
+    env = terminal.base_env()
+    argv, line = agent_lookup.install_argv(kind, env), agent_lookup.install(kind)
+    if not argv:
+        raise LookupError(f"FormMark has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe() | {"install": line}
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, env, "shell")
+    terminal.announce(session, f"\x1b[1m> {line}\x1b[0m\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": line}

@@ -112,6 +112,28 @@ def agent_status(fresh: bool = False) -> dict:
     return agent_programs.report(fresh) | {"contract": agent_programs.CONTRACT}
 
 
+class InstallBody(BaseModel):
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    cols: int = Field(100, ge=1, le=10000)
+    rows: int = Field(30, ge=1, le=10000)
+
+
+@router.post("/agents/install")
+def install_agent(body: InstallBody) -> dict:
+    _bind()
+    if not terminal.available():
+        raise _no_pty()
+    cols, rows = _size(body.cols, body.rows)
+    try:
+        return agent_programs.install_tab(body.kind, cols, rows)
+    except LookupError as exc:
+        raise HTTPException(status_code=424, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"The install could not start: {exc}")
+
+
 @router.websocket("/terminal/{sid}/stream")
 async def attach(ws: WebSocket, sid: str) -> None:
     _bind()

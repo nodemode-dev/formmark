@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## POST /api/agents/install opens a visible tab running the maker's own install line · 0.2.0 (routers/terminal.py, app/services/agent_programs.py, terminal.py)
+
+Model: FormTools' `install_tab`. The dock's Install buttons call it with `{kind, cols, rows}`; it opens a shell-kind tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)` (PowerShell `-Command` on Windows, the login shell `-l -c` elsewhere), writes the line itself into the tab with `terminal.announce` so the person sees what runs, returns an install already running instead of starting a second, refuses a kind with no line, and clears the finder's and the report's caches when the tab ends so the dock sees the program at once. Like every engine route that changes something it needs the window key. Never exercised with a real installer: the check used `/bin/echo` standing in for the install line, as the family rules ask. The line can land after a very fast command's own output; with real installers it comes first.
+
 ## Restarting an agent tab mints a fresh token and rewrites its settings · 0.2.0 (app/services/terminal.py, agent_programs.py)
 
 A restart used to start the program again with the same environment, so the old tab token lived on. `Session.renew`, set by `open_terminal`, issues a new token before the respawn, puts it in the tab's environment, rewrites the Antigravity or Grok settings file that holds the token, and revokes the old one; the close hooks revoke whichever token is current. Claude Code and Cursor read the token from the environment, so their files need no rewrite. Exercised with `/bin/cat` standing in for Grok: after a restart the environment and the `.mcp.json` hold a new token, and closing removes the folder.

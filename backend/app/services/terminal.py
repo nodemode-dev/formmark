@@ -196,6 +196,11 @@ def restart(sid: str) -> Session:
     return session
 
 
+def announce(session: Session, text: str) -> None:
+    session.keep(text)
+    _send(session, text)
+
+
 def type_when_ready(session: Session, text: str, settle: float = 1.5, limit: float = 30.0) -> None:
     def wait() -> None:
         start = time.monotonic()
