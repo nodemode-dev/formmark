@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Install commands for the five programs in the palette · 0.2.0 (src/dock-adapter.ts)
+
+`agents.install.<kind>` ("Install Claude Code", Codex, Cursor, Antigravity, Grok) in a new Agents group run `dock.install(kind)`, the same path as the dock's Install buttons: one visible tab running the maker's line, one install at a time, the program opened when it ends. They are window commands, not engine tools, so an agent cannot start an installer through MCP.
+
 ## The adapter offers Grok and Install · 0.2.0 (src/dock-adapter.ts, src/io/terminal-api.ts)
 
 `Extra` gains `grok`, so `tabs().builtin` lists it after Antigravity and `agentStatus()` passes the engine's Grok report through. An engine older than contract 2.3 is never offered Grok (and one older than 2.2 never Antigravity), read from `GET /api/terminal/contract` as before. `install(kind, {cols, rows})` posts to `/api/agents/install`; given it, the 2.3 module draws an Install button in each missing program's More agents row and in Claude Code's not-installed note, reopens the program when the install tab ends, and runs one install at a time. The dock toggle's sentence names the five programs.

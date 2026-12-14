@@ -6,7 +6,7 @@ import { ApiError, keyHeaders } from './io/api';
 import { chatApi, chatSocket } from './io/chat-api';
 import { live } from './io/live';
 import { outsideAgents } from './io/outside-agents';
-import { terminalApi, termSocket } from './io/terminal-api';
+import { terminalApi, termSocket, type ProgramKind } from './io/terminal-api';
 import { comboOf, commands, keyLabel } from './ui/commands';
 import { anyDialogOpen } from './ui/dialogs';
 import { holdPageFocus } from './ui/dock-focus';
@@ -193,6 +193,18 @@ onShellMounted(({ hosts }) => {
       },
     },
   );
+  const programs: Array<[ProgramKind, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+  commands.add(...programs.map(([kind, title]) => ({
+    id: `agents.install.${kind}`,
+    title: `Install ${title}`,
+    summary: `Run ${title}'s own install command in a new dock tab, where you see every line it runs. The dock opens ${title} when the install ends.`,
+    icon: 'terminal',
+    group: 'Agents',
+    run: () => {
+      focus.invite();
+      void dock.install(kind);
+    },
+  })));
   const button = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="dock.toggle">${icon('terminal')}</button>`);
   button.title = `Agent Dock · ${keyLabel(DOCK_KEYS)}`;
   button.setAttribute('aria-label', 'Agent Dock');
