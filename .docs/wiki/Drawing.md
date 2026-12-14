@@ -11,7 +11,7 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 | Tool | Key | How |
 | --- | --- | --- |
 | Select | V | Click a point; Shift adds or removes; drag a box to select (Shift adds, Alt removes). Drag points with their handles; Shift keeps to one axis; hold Ctrl or Command to drag without snapping. Click a segment to take its two ends, double-click it for the whole contour. Double-click a point to make it smooth or a corner. Alt-click a segment to add a point. Drag the width line to change the width. |
-| Pen | P | Click for corner points, drag for smooth curve points. Click the first point to close; start on the end of an open contour to continue it. Enter or Escape stops. |
+| Pen | P | Click for corner points, drag for smooth curve points; hold Alt while dragging to set only the next curve's handle, for a corner between two curves. Click the first point to close; start on the end of an open contour to continue it. Enter or Escape stops. |
 | Curvature | C | Click points and FormMark draws a smooth curve through them. Click the first point to close. |
 | Rectangle | R | Drag from a corner; Shift for a square, Alt from the centre. Set Corner in the inspector for a rounded rectangle. |
 | Ellipse | E | Drag from a corner; Shift for a circle, Alt from the centre. |

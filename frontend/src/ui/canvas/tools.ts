@@ -280,6 +280,7 @@ export function penTool(ed: Editor): Tool {
         const pt = c[n];
         const out = { x: round(p.x), y: round(p.y) };
         const mirror = { x: round(2 * pt.x - out.x), y: round(2 * pt.y - out.y) };
+        if (p.alt) { pendingOut = out; c[n].smooth = false; ed.draft = work; ed.invalidate('glyph', 'overlay'); ed.tool.paint?.(ed.layers.tool); return; }
         if (pt.type === 'curve' && c[n - 1] && !isOn(c[n - 1])) { c[n - 1].x = mirror.x; c[n - 1].y = mirror.y; }
         else if (pt.type === 'line' && n > 0) {
           const prev = c[n - 1];

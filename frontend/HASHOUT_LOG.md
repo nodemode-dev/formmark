@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The pen's Alt drag breaks the handles · 0.4.0 (src/ui/canvas/tools.ts, ../.docs/wiki/Drawing.md)
+
+Holding Alt while dragging with the pen sets only the handle that leaves the point (it becomes the next segment's first control point) and leaves the point a corner, so a curve can meet the next curve at an angle, as in the bowl and stem of a lowercase n. Without Alt the handles mirror and the point is smooth.
+
 ## Hover, coordinates, glyph stepping, kept view settings and moving the tracing image · 0.4.0 (src/ui/canvas/editor.ts, src/ui/canvas/index.ts, src/ui/canvas/inspector.ts, src/ui/canvas/tools.ts, src/ui/shortcuts.ts, src/styles/canvas.css)
 
 The point under the pointer is tinted (only its class changes, through the same pooled nodes), and the bar's status shows that point's kind and position, or the pointer's position in units over empty canvas; the status line has a fixed slot so the bar never reflows. Page Up and Page Down open the previous and next glyph in the glyph order. The view mode, node size, grid and snap are kept under `formmark.canvasView`, read when the editor is built so the first paint already uses them. With the tracing image unlocked, the select tool drags it when the press lands on the image and on no point, segment, guide or width line; it is window-only state, like the image.
