@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<designspace format="5.0">
+  <axes>
+    <axis tag="wght" name="Weight" minimum="300" maximum="800" default="300"/>
+  </axes>
+  <sources>
+    <source filename="masters/Regular.ufo" name="Regular" familyname="FormMark Demo Sans" stylename="Regular">
+      <location>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="masters/Bold.ufo" name="Bold" familyname="FormMark Demo Sans" stylename="Bold">
+      <location>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+  </sources>
+  <instances>
+    <instance name="Light" familyname="FormMark Demo Sans" stylename="Light" filename="instances/FormMark_Demo_Sans-Light.ufo">
+      <location>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+      <lib>
+        <dict>
+          <key>ai.formmark.export</key>
+          <dict>
+            <key>static</key>
+            <true/>
+            <key>variable</key>
+            <true/>
+          </dict>
+        </dict>
+      </lib>
+    </instance>
+    <instance name="Regular" familyname="FormMark Demo Sans" stylename="Regular" filename="instances/FormMark_Demo_Sans-Regular.ufo">
+      <location>
+        <dimension name="Weight" xvalue="450"/>
+      </location>
+      <lib>
+        <dict>
+          <key>ai.formmark.export</key>
+          <dict>
+            <key>static</key>
+            <true/>
+            <key>variable</key>
+            <true/>
+          </dict>
+        </dict>
+      </lib>
+    </instance>
+    <instance name="Bold" familyname="FormMark Demo Sans" stylename="Bold" filename="instances/FormMark_Demo_Sans-Bold.ufo">
+      <location>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+      <lib>
+        <dict>
+          <key>ai.formmark.export</key>
+          <dict>
+            <key>static</key>
+            <true/>
+            <key>variable</key>
+            <true/>
+          </dict>
+        </dict>
+      </lib>
+    </instance>
+  </instances>
+</designspace>
