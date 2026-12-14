@@ -112,6 +112,7 @@
       "sub_skills": [
         "agent-dock",
         "connect-and-status",
+        "paths-and-composites",
         "projects-and-glyphs"
       ]
     },
