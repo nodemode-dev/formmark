@@ -1,10 +1,11 @@
 import { onShellMounted } from '../../app';
 import { api } from '../../io/api';
 import { commands } from '../commands';
-import { el, patchList, q, setAttr, setClass, setHidden, setText } from '../dom';
+import { el, escapeHtml, patchList, q, setAttr, setClass, setHidden, setText } from '../dom';
 import { icon as iconOf } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { axesOf, locationText, userOf } from './masters';
 import { openOverlay } from './overlay';
 import { loadShaper, ShapedFont } from './shaper';
 
@@ -27,6 +28,7 @@ const VIEW = `<section class="ui-preview" aria-label="Text preview" hidden>
 <button class="ui-btn" type="button" data-pv="print">Proof as PDF</button><button class="ui-icon-btn" type="button" data-pv="close" title="Close the preview" aria-label="Close the preview">${iconOf('close')}</button></div>
 <textarea class="ui-input ui-preview-text" name="ptext" rows="2" dir="auto" spellcheck="false" aria-label="Preview text">Hamburgefonstiv nnonoo HHOHOO</textarea>
 <div class="ui-preview-feats" role="group" aria-label="Features in the font; click to turn on, again to turn off"></div>
+<div class="ui-preview-bar ui-preview-axes" hidden></div>
 <p class="ui-insp-note ui-preview-note" aria-live="polite"></p>
 <div class="ui-preview-scroll"><svg class="ui-preview-svg" aria-label="Rendered text"><defs></defs><g data-pv="lines"></g></svg></div></section>`;
 
@@ -44,6 +46,47 @@ class Preview {
   private readonly uses: SVGUseElement[] = [];
   private timer = 0;
   private fetching: Promise<void> | null = null;
+  private location: Record<string, number> | null = null;
+  private builtFor = '';
+  private place(): string { return this.location ? locationText(this.location) : ''; }
+  private readonly varPaths = new Map<string, string>();
+  private readonly missing = new Set<string>();
+  private varToken = 0;
+
+  private async fetchVar(): Promise<void> {
+    const names = [...this.missing].slice(0, 400);
+    this.missing.clear();
+    const mine = ++this.varToken;
+    try {
+      const r = await api.run('interp.previews', { names: names.join(' '), location: locationText(this.location ?? {}) }) as { result: { glyphs: Record<string, { path: string }> } };
+      if (mine !== this.varToken) return;
+      for (const [n, g] of Object.entries(r.result.glyphs)) { this.varPaths.set(n, g.path); this.define(n, true); }
+      this.layout();
+    } catch (err) { noticeError(err); }
+  }
+
+  private axes(): void {
+    const box = q(this.root, '.ui-preview-axes');
+    const axes = axesOf();
+    const insts = projectStore.doc.instances ?? [];
+    const key = JSON.stringify([axes, insts.map((i) => i.name)]);
+    setHidden(box, !axes.length);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.replaceChildren(el(`<select class="ui-input" name="pinst" aria-label="Instance"><option value="">Masters</option>${insts.map((i, n) => `<option value="${n}">${escapeHtml(i.name)}</option>`).join('')}</select>`),
+      ...axes.map((a) => el(`<label class="ui-row">${escapeHtml(a.name)}<input type="range" data-paxis="${escapeHtml(a.name)}" min="${a.minimum}" max="${a.maximum}" step="any" value="${a.default}"><span data-pout="${escapeHtml(a.name)}">${a.default}</span></label>`)));
+    this.location = null;
+  }
+
+  private moveTo(loc: Record<string, number> | null): void {
+    this.location = loc;
+    this.varPaths.clear();
+    this.missing.clear();
+    this.defined.clear();
+    this.fontRevision = -1;
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => void this.refresh(), 60);
+  }
   private readonly toggles = new Map<string, boolean>();
 
   private chips(tags: string[]): void {
@@ -70,6 +113,13 @@ class Preview {
     this.note = q(this.root, '.ui-preview-note');
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
+      if (t.dataset.paxis) {
+        const loc: Record<string, number> = {};
+        for (const s of this.root.querySelectorAll<HTMLInputElement>('[data-paxis]')) { loc[s.dataset.paxis!] = Number(s.value); setText(q(this.root, `[data-pout="${CSS.escape(s.dataset.paxis!)}"]`), String(Math.round(Number(s.value)))); }
+        q<HTMLSelectElement>(this.root, '[name="pinst"]').value = '';
+        this.moveTo(loc);
+        return;
+      }
       if (t.name === 'psize') setText(q(this.root, '[data-pv="size"]'), t.value);
       if (t.name === 'ptrack') setText(q(this.root, '[data-pv="track"]'), t.value);
       if (t.name === 'pline') setText(q(this.root, '[data-pv="line"]'), t.value);
@@ -77,6 +127,19 @@ class Preview {
     });
     this.root.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
+      if (t.name === 'pinst') {
+        const inst = (projectStore.doc.instances ?? [])[Number(t.value)];
+        if (!t.value || !inst) { this.moveTo(null); return; }
+        const loc: Record<string, number> = {};
+        for (const a of axesOf()) {
+          const v = userOf(a, inst.location[a.name] ?? a.default);
+          loc[a.name] = v;
+          const s = this.root.querySelector<HTMLInputElement>(`[data-paxis="${CSS.escape(a.name)}"]`);
+          if (s) { s.value = String(v); setText(q(this.root, `[data-pout="${CSS.escape(a.name)}"]`), String(Math.round(v))); }
+        }
+        this.moveTo(loc);
+        return;
+      }
       if (t.name === 'psample' && t.value) { q<HTMLTextAreaElement>(this.root, '[name="ptext"]').value = t.value; t.value = ''; this.layout(); }
       if (t.name === 'psource') { this.source = t.value; this.font = null; this.clearDefs(); void this.refresh(); }
       if (t.name === 'pwater') this.layout();
@@ -102,8 +165,9 @@ class Preview {
     projectStore.onChange(({ kind, names }) => {
       if (!this.isOpen || this.source) return;
       if (kind === 'previews') { for (const n of names) if (this.defined.has(`pv-g-${n}`) || this.order.includes(n)) this.define(n, true); this.layout(); }
-      if (kind === 'glyphs') { for (const n of names) this.define(n, true); this.later(); }
-      if (kind === 'all' || kind === 'type') this.later();
+      if (kind === 'glyphs') { for (const n of names) { this.varPaths.delete(n); this.define(n, true); } this.later(); }
+      if (kind === 'all') { this.axes(); this.later(); }
+      if (kind === 'type') this.later();
     });
   }
 
@@ -113,6 +177,7 @@ class Preview {
     document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'preview' }));
     this.main.dataset.preview = '';
     this.root.hidden = false;
+    this.axes();
     void this.loadSources();
     void this.refresh();
     q<HTMLTextAreaElement>(this.root, '[name="ptext"]').focus();
@@ -145,17 +210,22 @@ class Preview {
             const r = await api.run('font.reference_binary', { font: this.source }) as { result: { data: string; index: number } };
             this.font = new ShapedFont(bytes(r.result.data), r.result.index);
           }
-        } else if (projectStore.doc.revision !== this.fontRevision || !this.font) {
-          const r = await api.run('font.preview_binary', {}) as { result: { data: string; glyphOrder: string[]; revision: number; warning: string; features: string[] } };
+        } else if (projectStore.doc.revision !== this.fontRevision || !this.font || this.builtFor !== this.place()) {
+          const place = this.place();
+          const r = await api.run(this.location ? 'interp.preview_binary' : 'font.preview_binary', this.location ? { location: place } : { master: projectStore.master }) as { result: { data: string; glyphOrder: string[]; revision: number; warning: string; features: string[] } };
           this.font = new ShapedFont(bytes(r.result.data));
           this.order = r.result.glyphOrder;
           this.fontRevision = r.result.revision;
+          this.builtFor = place;
           setText(this.note, r.result.warning);
           this.chips(r.result.features);
         }
       } catch (err) { noticeError(err); }
       this.layout();
-    })().finally(() => { this.fetching = null; });
+    })().finally(() => {
+      this.fetching = null;
+      if (!this.source && this.isOpen && this.builtFor !== this.place()) void this.refresh();
+    });
     return this.fetching;
   }
 
@@ -166,7 +236,11 @@ class Preview {
     if (this.defined.has(id) && !force) return;
     let d = '';
     if (this.source) d = this.font?.glyphPath(Number(key)) ?? '';
-    else {
+    else if (this.location) {
+      const v = this.varPaths.get(key);
+      if (v === undefined) { this.missing.add(key); return; }
+      d = v;
+    } else {
       const p = projectStore.preview(key);
       if (!p) { projectStore.want([key]); return; }
       d = p.path;
@@ -211,7 +285,8 @@ class Preview {
       }
     }
     for (let i = used; i < this.uses.length; i++) if (this.uses[i].style.display !== 'none') this.uses[i].style.display = 'none';
-    if (want.length) projectStore.want([...new Set(want)]);
+    if (want.length && !this.location) projectStore.want([...new Set(want)]);
+    if (this.location && this.missing.size) void this.fetchVar();
     setAttr(this.svg, 'width', String(Math.max(box, widest + 16)));
     setAttr(this.svg, 'height', String(Math.ceil(y + 24)));
   }
