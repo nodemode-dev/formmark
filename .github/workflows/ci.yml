@@ -73,6 +73,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Every z-index reads a layer token
+        run: python3 setup/check_layers.py
       - name: Shell syntax and executable bits
         run: |
           status=0

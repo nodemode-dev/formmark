@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## check_layers.py keeps every z-index on the token scale · 0.1.0 (setup/check_layers.py, .github/workflows/ci.yml)
+
+A raw `z-index` number is how stacking bugs start: someone raises one value to win an overlap, the next overlap needs a bigger one, and a container that made its own stacking context hides the real cause. `check_layers.py` reads every `.css` and `.ts` file under `frontend/src` except `styles/tokens.css` and fails on a `z-index` (or a `style.zIndex` assignment) that is not `var(--z-...)`. It runs in the check workflow's checks job. Checked here: it passes on the tree and fails on a planted `z-index: 9999`.
+
 ## The check workflow runs the window authority tests · kit fix window-authority (.github/workflows/ci.yml)
 
 The backend job installs `backend/requirements-dev.txt` (pytest and httpx, tests only, never in a build) and runs `python -m pytest -q tests` in `backend/`, so a change that hands the window key to anyone but the window, or widens what an outside agent's key opens, fails the check.
