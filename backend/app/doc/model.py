@@ -7,6 +7,9 @@ KINDS = ("icons", "font")
 NAME_MAX = 63
 GLYPH_NAME = re.compile(r"^[A-Za-z0-9_.\-]{1,63}$")
 POINT_TYPES = ("move", "line", "curve", "qcurve", None)
+FEATURE_TAG = re.compile(r"^[a-z0-9]{4}$")
+LANGUAGE = re.compile(r"^[a-z]{4} [A-Z]{3} ?$")
+FEA_LIB = "ai.formmark.features"
 
 INFO_FIELDS = {
     "familyName": str, "styleName": str, "copyright": str, "trademark": str, "note": str,
@@ -84,8 +87,22 @@ def new_project(kind: str, name: str, units_per_em: int = 1000, grid: int = 24) 
     return {
         "format": FORMAT, "version": FORMAT_VERSION, "kind": kind, "name": name,
         "axes": [], "masters": [master], "glyphOrder": list(master["glyphs"]),
-        "groups": {}, "features": "", "icons": default_icons(grid) if kind == "icons" else {},
+        "groups": {}, "features": "", "fea": default_fea(), "icons": default_icons(grid) if kind == "icons" else {},
     }
+
+
+def default_fea() -> dict:
+    return {"off": [], "names": {}, "languages": [], "kernLocks": []}
+
+
+def clean_fea(value) -> dict:
+    out = default_fea()
+    if isinstance(value, dict):
+        out["off"] = sorted({str(t)[:4] for t in value.get("off", []) if isinstance(t, str) and FEATURE_TAG.match(t)})
+        out["names"] = {k: str(v)[:120] for k, v in (value.get("names") or {}).items() if isinstance(k, str) and FEATURE_TAG.match(k) and str(v).strip()}
+        out["languages"] = [str(x)[:12] for x in value.get("languages", []) if isinstance(x, str) and LANGUAGE.match(x)][:64]
+        out["kernLocks"] = sorted({str(x)[:300] for x in value.get("kernLocks", []) if isinstance(x, str) and len(x.split(" ")) == 2})
+    return out
 
 
 def check_name(name) -> str:
@@ -210,4 +227,5 @@ def check_project(project) -> dict:
     if missing:
         order.extend(sorted(missing))
     project["glyphOrder"] = [n for n in order if n in names]
+    project["fea"] = clean_fea(project.get("fea"))
     return project

@@ -101,6 +101,9 @@ def ufo_from_master(master: dict, project: dict):
         font.groups[group] = list(members)
     font.features.text = project.get("features", "")
     font.lib["public.glyphOrder"] = list(project["glyphOrder"])
+    fea = model.clean_fea(project.get("fea"))
+    if fea != model.default_fea():
+        font.lib[model.FEA_LIB] = fea
     return font
 
 
@@ -133,6 +136,7 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
         "format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": kind, "name": model.check_name(name[:model.NAME_MAX]),
         "axes": axes or [], "masters": masters, "glyphOrder": glyph_order,
         "groups": {k: list(v) for k, v in first.groups.items()}, "features": first.features.text or "",
+        "fea": model.clean_fea(first.lib.get(model.FEA_LIB)),
         "icons": icons if icons is not None else (model.default_icons(24) if kind == "icons" else {}),
     }
     return model.check_project(project)
