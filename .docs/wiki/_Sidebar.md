@@ -5,4 +5,5 @@
 - [[Paths-and-Components]]
 - [[Icon-Studio]]
 - [[Library]]
+- [[Font-Basics]]
 - [[Agents]]

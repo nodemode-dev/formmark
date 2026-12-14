@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.7.0" src="https://img.shields.io/badge/status-Live%20--%20v0.7.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.8.0" src="https://img.shields.io/badge/status-Live%20--%20v0.8.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -38,6 +38,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.8.0 adds the font core: a font view with search, category, script and mark filters and a table of widths and sidebearings, Font Info with OS/2 and hhea metrics kept in step, glyph notes, colour marks and export flags, character set reports that add the missing glyphs, a spacing view with control strings, metrics keys, batch sidebearings and tabular figures, and a text preview shaped by HarfBuzz with features, kerning, Arabic and right-to-left text, a waterfall, installed fonts to compare and a PDF proof. See [Font basics](.docs/wiki/Font-Basics.md).
 
 0.7.0 adds the icon library: 38,971 open icons from ten sets built in, your own folders, icon fonts, sprites and projects beside them, instant search with filters and smart sets, tags and stars, licences and credits on every icon, similar and duplicate finding, placing and editing copies, copy and drag out as SVG, JSX or PNG, export, and daily backups. See [Library](.docs/wiki/Library.md).
 
@@ -111,7 +113,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.7.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio and the icon library; the font view, metrics and spacing are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.8.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library and the font core (font view, font info, character sets, spacing, metrics keys and the text preview); kerning and OpenType features are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

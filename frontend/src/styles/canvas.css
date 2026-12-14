@@ -44,7 +44,7 @@
 .ui-keylines { pointer-events: none; }
 .ui-colour-layer { stroke: none; pointer-events: none; }
 .ui-colour-layer.is-fill { fill-opacity: 0.6; }
-.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden] { display: none; }
+.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden], .ui-insp [data-part="ginfo"][hidden] { display: none; }
 .ui-atsize { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); min-height: 76px; padding: var(--space-2); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); overflow: hidden; }
 .ui-atsize.is-light { background: var(--sample-light-bg); color: var(--sample-light-ink); }
 .ui-atsize-mini { flex: none; overflow: visible; }
