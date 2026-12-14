@@ -39,6 +39,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
 
+0.7.0 adds the icon library: 38,971 open icons from ten sets built in, your own folders, icon fonts, sprites and projects beside them, instant search with filters and smart sets, tags and stars, licences and credits on every icon, similar and duplicate finding, placing and editing copies, copy and drag out as SVG, JSX or PNG, export, and daily backups. See [Library](.docs/wiki/Library.md).
+
 0.6.0 adds the icon studio: icon sets with a shared grid, padding and stroke style, live stroke icons edited as centre lines, Apple, Material and Play guide overlays, previews at 12 to 64 pixels and on the pixel grid, SVG import by drag and drop, bitmap tracing in one colour or in colour layers, text to outlines, colour palettes, linked variants, a consistency check for the whole set, corner components, and a 20-icon demo set. See [Icon Studio](.docs/wiki/Icon-Studio.md).
 
 0.5.0 adds path operations and composites: remove overlap, union, subtract, intersect and exclude with curves kept, path direction, extremes, simplify, offset, outline stroke with dashes, rounded corners, ink traps, slant, a knife, align and distribute, live previews before applying, and accented glyphs built from components and anchors that follow every edit to their parts. FormMark's accent is gold. See [Paths and Components](.docs/wiki/Paths-and-Components.md).
