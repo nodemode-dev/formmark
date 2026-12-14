@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A Windows shell tab starts the person's shell · 0.14.0 (app/services/terminal.py)
+
+The FormAI suite rule, the kit's fix windows-shell-tab: on Windows `login_shell()` took `COMSPEC` whatever it named, falling back to `cmd.exe`, so a `COMSPEC` pointing at a removed or moved program gave a tab that started nothing. It now starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) found on the path, else `cmd.exe`, with the tab's folder as the process's working folder and none of FormMark's words on its line.
+
 ## Demos, the window's CSP and the port move · 0.13.0 (app/cmd/commands/project.py, app/core/config.py, app/main.py)
 
 The demo projects live in `assets/demo` from source and in the frozen engine's `demo` folder (`config.DEMOS_DIR`). `project.open_demo` opens one as an unsaved copy with no path, so a save asks where and the bundle or the checkout is never written. The demo ids are a fixed table in the command module, not a folder listing, so a stray folder cannot appear as a demo.
