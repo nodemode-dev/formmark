@@ -139,7 +139,18 @@ export function moveHandle(cs: Contour[], ref: Ref, x: number, y: number): Conto
     if (toward === null || !isOn(c[toward]) || !c[toward].smooth) continue;
     const node = c[toward];
     const other = toward === prevIndex(c, ref.i) ? prevIndex(c, toward) : nextIndex(c, toward);
-    if (other === null || other === ref.i || isOn(c[other])) continue;
+    if (other === null || other === ref.i) continue;
+    if (isOn(c[other])) {
+      const line = { x: node.x - c[other].x, y: node.y - c[other].y };
+      const len = Math.hypot(line.x, line.y);
+      if (len > 0) {
+        const ux = line.x / len, uy = line.y / len;
+        const along = Math.max(0, (h.x - node.x) * ux + (h.y - node.y) * uy);
+        h.x = round(node.x + ux * along);
+        h.y = round(node.y + uy * along);
+      }
+      continue;
+    }
     const o = c[other];
     const len = Math.hypot(o.x - node.x, o.y - node.y);
     const ang = Math.atan2(node.y - h.y, node.x - h.x);
