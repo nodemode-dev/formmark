@@ -1,3 +1,8 @@
+---
+name: icon-sets
+description: An icon set's grid and style, live stroke icons, importing SVG, tracing images, text to outlines, colour layers and palettes, variants, the set check and icon SVG resources in a running FormMark. Use when working in a project of kind icons.
+---
+
 # Icon sets
 
 Working in an icon set (`kind` icons) in a running FormMark: the set's style, live strokes, importing SVG, tracing, text, colour, variants and the set check. All sizes in these commands are in grid cells unless named units; `icon.settings` says how many units one cell is.
