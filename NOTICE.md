@@ -68,6 +68,12 @@ The full text of each set's licence is at its licence link, which the library sh
 | ufoLib2 0.19.1 (with attrs 26.1.0) | Apache-2.0 (ufoLib2), MIT (attrs) | `backend/requirements.txt` |
 | glyphsLib 6.17.2 (with openstep-plist 0.5.2), including its GlyphData glyph names and categories | Apache-2.0 (glyphsLib), MIT (openstep-plist) | `backend/requirements.txt` |
 | skia-pathops 0.9.2, Python bindings to Skia's path operations, with Skia built into its wheel | BSD-3-Clause (skia-pathops and Skia) | `backend/requirements.txt` |
+| ufo2ft 3.11.0 with cffsubr 0.4.0 (which carries AFDKO's tx program), booleanOperations 0.10.0, pyclipper 1.4.0 and fontMath 0.11.0, compiling fonts | MIT (ufo2ft, booleanOperations, pyclipper, fontMath), Apache-2.0 (cffsubr and tx) | `backend/requirements.txt` |
+| afdko 5.0.1 for otfautohint, with defcon, fontParts, fontPens, ufonormalizer, lxml and tqdm, used unedited | Apache-2.0 (afdko), MIT (defcon, fontParts), BSD-3-Clause (fontPens, ufonormalizer, lxml), MPL-2.0 and MIT (tqdm) | `backend/requirements.txt` |
+| Pillow 13.0.0 for PNG, WebP, JPEG, ICO and ICNS exports | MIT-CMU | `backend/requirements.txt` |
+| brotli 1.2.1 for WOFF2, through fontTools' woff extra | MIT | `backend/requirements.txt` |
+
+TrueType hinting uses ttfautohint 1.8.4 (with FreeType and HarfBuzz built in). It is offered under the FreeType License or the GNU GPL version 2; FormMark's builds are distributed under the FreeType License from `nodemode-dev/formai-binaries`, and it links gnulib code under the LGPL 2.1 or later. FormMark does not carry it in this repository or its installer: it downloads it only when a person asks for TrueType hinting, and checks every file against `backend/app/data/ttfautohint-licence.json` before using it. CFF hinting uses otfautohint from afdko, listed above.
 | ptyprocess 0.7.0 | ISC; pure Python, the agent dock's pseudo-terminals on macOS and Linux | `backend/requirements.txt` (macOS and Linux only) |
 | pywinpty 3.0.5 | MIT; the agent dock's pseudo-terminals on Windows | `backend/requirements.txt` (Windows only) |
 | PyInstaller 6.22.3 | GPL-2.0-or-later with the bootloader exception | build tool only; the exception covers the bootloader inside the frozen engine |
