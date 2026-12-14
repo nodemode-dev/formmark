@@ -1,0 +1,40 @@
+import { TOOLS } from './canvas/index';
+import { commands, keyLabel } from './commands';
+import { Dialog } from './dialogs';
+import { el, escapeHtml, isMac } from './dom';
+
+const MOD = isMac ? 'Cmd' : 'Ctrl';
+const ALT = isMac ? 'Option' : 'Alt';
+
+const CANVAS: Array<[string, string]> = [
+  ['Nudge selected points by 1, 10 or 100 units', 'Arrows, Shift, Shift and ' + MOD],
+  ['Select every point', `${MOD} A`],
+  ['Delete selected points', 'Delete'],
+  ['Smooth or corner point', 'Double-click the point'],
+  ['Add a point on a segment', `${ALT} click the segment`],
+  ['Move without snapping', `Hold ${MOD} while dragging`],
+  ['Constrain to horizontal or vertical', 'Hold Shift while dragging'],
+  ['Pan', 'Space and drag, middle button, or scroll'],
+  ['Zoom at the pointer', `${MOD} and scroll`],
+  ['Zoom in, out', `${MOD} =, ${MOD} -`],
+  ['Fit glyph, zoom to selection, 100 percent', `${MOD} 0, ${MOD} ${ALT} 0, ${MOD} 1`],
+  ['Finish the pen or curvature contour', 'Enter or Escape'],
+  ['Clear the selection, then leave the canvas', 'Escape'],
+  ['Copy, cut and paste as SVG', `${MOD} C, ${MOD} X, ${MOD} V`],
+  ['New guide', 'Drag from a ruler; drag it off the canvas to remove'],
+];
+
+let sheet: Dialog | null = null;
+
+function open(): void {
+  if (!sheet) {
+    sheet = new Dialog('Keyboard Shortcuts', 'keys');
+    const own = commands.all().filter((c) => c.keys).map((c) => `<tr><td>${escapeHtml(c.title)}</td><td>${escapeHtml(keyLabel(c.keys))}</td></tr>`).join('');
+    const tools = TOOLS.map((t) => `<tr><td>${escapeHtml(t.title)}</td><td>${t.key}</td></tr>`).join('');
+    const canvas = CANVAS.map(([what, keys]) => `<tr><td>${escapeHtml(what)}</td><td>${escapeHtml(keys)}</td></tr>`).join('');
+    sheet.body.append(el(`<table class="ui-keys-table"><tbody><tr><th colspan="2">Commands</th></tr>${own}<tr><th colspan="2">Canvas tools</th></tr>${tools}<tr><th colspan="2">On the canvas</th></tr>${canvas}</tbody></table>`));
+  }
+  sheet.open();
+}
+
+commands.add({ id: 'help.shortcuts', title: 'Keyboard Shortcuts', summary: 'Every command with a key, the canvas tools and the canvas keys.', icon: 'keyboard', group: 'Help', keys: 'Mod+/', run: open });
