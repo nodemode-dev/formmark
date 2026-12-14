@@ -17,6 +17,10 @@
     "core:event:default",
     "shell:allow-open",
     "allow-app-ready",
-    "allow-set-window-title"
+    "allow-set-window-title",
+    "allow-ui-scale-get",
+    "allow-ui-scale-set",
+    "core:webview:allow-set-webview-zoom",
+    "core:window:allow-set-min-size"
   ]
 }

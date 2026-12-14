@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## Interface size is the web view's own zoom, saved by the shell and applied as each page loads · 0.2.0 (src/ui_scale.rs, src/main.rs, build.rs, capabilities/default.json)
+
+`ui_scale.rs` is FormTools' file unchanged: the scale lives in `ui-scale.json` in the app config folder, `ui_scale::apply` runs first in the builder's `on_page_load` so a reload or a second window never paints at the wrong size, and `ui_scale_set` sets every web view's zoom through `webview_windows()` (not `webviews()`, which needs Tauri's unstable feature). Page zoom keeps text sharp, and each monitor's own scaling still applies on top. The default capability allows `ui_scale_get`, `ui_scale_set`, `core:webview:allow-set-webview-zoom`, and `core:window:allow-set-min-size` for the window side's minimum size. Not built here (no webkit2gtk).
+
 ## An AppImage adds itself to the applications menu, once, and can be taken out · 0.2.0 (src/desktop_entry.rs, src/main.rs, build.rs, capabilities/menus.json)
 
 `desktop_entry.rs` is FormTools' file, unchanged. On Linux, `desktop_entry::sync` runs in `setup` after the Wayland restart and writes `~/.local/share/applications/ai.nodemode.formmark.desktop` with `Exec` and `TryExec` at the AppImage, the hicolor icons copied out of it, `Categories=Graphics;VectorGraphics;Development;` and `StartupWMClass`; a moved AppImage gets its entry rewritten on the next start; the file `desktop-entry-off` in the config folder turns it off. `desktop_entry_status` and `desktop_entry_set(on)` are the window's two commands, allowed for the main window only in `capabilities/menus.json` and listed in `build.rs`; on macOS and Windows they are stand-ins answering `{outcome: "none", appimage: false}`. deb and rpm get their entry from the package. Not built here (no webkit2gtk); the window's notice and Settings switch come with the Settings dialog.
