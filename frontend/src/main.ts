@@ -11,6 +11,7 @@ import './ui/side-panel';
 import './ui/project-dialogs';
 import './ui/project-view';
 import './ui/icon-studio';
+import './ui/library';
 import './ui/canvas/index';
 import './ui/shortcuts';
 import './ui/open-from-system';
