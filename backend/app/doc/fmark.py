@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 import ufoLib2
-from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor
+from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor, Guideline
 
 from app.doc import model, outline
@@ -154,19 +154,44 @@ def save(project: dict, folder: Path) -> Path:
     (work / MASTERS).mkdir(parents=True)
     ds = DesignSpaceDocument()
     for axis in project["axes"]:
-        ds.addAxis(AxisDescriptor(name=axis["name"], tag=axis["tag"], minimum=axis["minimum"], default=axis["default"], maximum=axis["maximum"]))
+        ds.addAxis(AxisDescriptor(name=axis["name"], tag=axis["tag"], minimum=axis["minimum"], default=axis["default"], maximum=axis["maximum"],
+                                  map=[tuple(p) for p in axis.get("map", [])], hidden=bool(axis.get("hidden"))))
     entries = []
     used: set[str] = set()
-    for master in project["masters"]:
+    default = _default_index(project)
+    default_rel = ""
+    for index, master in enumerate(project["masters"]):
         file = safe_name(master["name"])
         while file in used:
             file += "_"
         used.add(file)
         rel = "%s/%s.ufo" % (MASTERS, file)
-        ufo_from_master(master, project).save(work / rel, overwrite=True)
+        font = ufo_from_master(master, project)
+        if index == default:
+            default_rel = rel
+            for n, sparse in enumerate(project.get("sparse") or []):
+                layer = font.layers.newLayer(sparse.get("name") or "sparse.%d" % (n + 1))
+                for gname, data in sparse["glyphs"].items():
+                    g = layer.newGlyph(gname)
+                    g.width = data.get("width", 0)
+                    outline.draw_points(data, g.getPointPen())
+                    for a in data.get("anchors", []):
+                        g.anchors.append(Anchor(x=a["x"], y=a["y"], name=a.get("name") or None))
+        font.save(work / rel, overwrite=True)
         ds.addSource(SourceDescriptor(filename=rel, path=str(work / rel), location=dict(master["location"]),
                                       styleName=master["info"].get("styleName"), familyName=master["info"].get("familyName"), name=master["name"]))
         entries.append({"name": master["name"], "file": rel, "location": master["location"]})
+    family = project["masters"][default]["info"].get("familyName") or project["name"]
+    for n, sparse in enumerate(project.get("sparse") or []):
+        ds.addSource(SourceDescriptor(filename=default_rel, path=str(work / default_rel), layerName=sparse.get("name") or "sparse.%d" % (n + 1),
+                                      location=dict(sparse["location"]), familyName=family, name="sparse.%d" % (n + 1)))
+    for inst in project.get("instances") or []:
+        ds.addInstance(InstanceDescriptor(name=inst["name"], familyName=family, styleName=inst["name"], designLocation=dict(inst["location"]),
+                                          filename="instances/%s-%s.ufo" % (safe_name(family), safe_name(inst["name"])),
+                                          lib={"ai.formmark.export": {"static": inst.get("static", True), "variable": inst.get("variable", True)}}))
+    for rule in project.get("rules") or []:
+        ds.addRule(RuleDescriptor(name=rule["name"], conditionSets=[[{"name": c["axis"], "minimum": c["minimum"], "maximum": c["maximum"]} for c in rule["conditions"]]],
+                                  subs=[tuple(s) for s in rule["subs"]]))
     if project["axes"]:
         ds.write(str(work / DESIGNSPACE))
     manifest = {"format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": project["kind"], "name": project["name"],
@@ -197,8 +222,16 @@ def open_fmark(folder: Path) -> dict:
         if folder.resolve() not in path.parents:
             raise ModelError("A master of %s points outside the project." % folder.name)
         fonts.append((_open_ufo(path), entry.get("name"), entry.get("location") or {}))
-    return project_from_fonts(manifest.get("kind", "font"), manifest.get("name") or folder.stem, fonts, manifest.get("axes") or [],
-                              icons=manifest.get("icons") if isinstance(manifest.get("icons"), dict) else None)
+    project = project_from_fonts(manifest.get("kind", "font"), manifest.get("name") or folder.stem, fonts, manifest.get("axes") or [],
+                                 icons=manifest.get("icons") if isinstance(manifest.get("icons"), dict) else None)
+    if (folder / DESIGNSPACE).is_file():
+        try:
+            ds = DesignSpaceDocument.fromfile(str(folder / DESIGNSPACE))
+        except Exception as exc:
+            raise ModelError("%s has a designspace that could not be read: %s" % (folder.name, exc)) from None
+        project["axes"] = axes_of(ds) or project["axes"]
+        project = _extras(ds, project)
+    return project
 
 
 def _open_ufo(path: Path):
@@ -215,8 +248,64 @@ def import_ufo(path: Path) -> dict:
 
 
 def axes_of(ds) -> list[dict]:
-    return [{"name": a.name, "tag": a.tag, "minimum": a.minimum, "default": a.default, "maximum": a.maximum} for a in ds.axes
-            if a.minimum is not None and a.maximum is not None]
+    out = []
+    for a in ds.axes:
+        if a.minimum is None or a.maximum is None:
+            continue
+        axis = {"name": a.name, "tag": a.tag, "minimum": a.minimum, "default": a.default, "maximum": a.maximum}
+        if a.map:
+            axis["map"] = [[float(u), float(d)] for u, d in a.map]
+        if a.hidden:
+            axis["hidden"] = True
+        out.append(axis)
+    return out
+
+
+def _extras(ds, project: dict, folder: Path | None = None) -> dict:
+    names = {a["name"] for a in project["axes"]}
+    project["instances"] = []
+    for inst in ds.instances:
+        loc = dict(inst.getFullDesignLocation(ds)) if hasattr(inst, "getFullDesignLocation") else dict(inst.location or {})
+        flags = (inst.lib or {}).get("ai.formmark.export", {})
+        project["instances"].append({"name": inst.styleName or inst.name or "Instance", "location": {k: v for k, v in loc.items() if k in names},
+                                     "static": flags.get("static", True), "variable": flags.get("variable", True)})
+    project["rules"] = []
+    for rule in ds.rules:
+        conds = [{"axis": c["name"], "minimum": c.get("minimum", -1e9), "maximum": c.get("maximum", 1e9)} for cs in rule.conditionSets for c in cs]
+        project["rules"].append({"name": rule.name or "alternate", "conditions": conds, "subs": [list(s) for s in rule.subs]})
+    project["sparse"] = []
+    for source in ds.sources:
+        if not source.layerName:
+            continue
+        font = source.font if getattr(source, "font", None) is not None else _open_ufo(Path(source.path))
+        if source.layerName not in font.layers:
+            continue
+        layer = font.layers[source.layerName]
+        glyphs = {g.name: glyph_from_ufo(g) for g in layer if g.name in project["masters"][0]["glyphs"]}
+        if glyphs:
+            project["sparse"].append({"name": source.layerName, "location": {k: v for k, v in dict(source.location).items() if k in names}, "glyphs": glyphs})
+    return model.check_project(project)
+
+
+def _default_index(project: dict) -> int:
+    defaults = {a["name"]: a["default"] for a in project["axes"]}
+    for i, m in enumerate(project["masters"]):
+        if all(abs(m["location"].get(k, v) - _design(project, k, v)) < 1e-6 for k, v in defaults.items()):
+            return i
+    return 0
+
+
+def _design(project: dict, axis_name: str, user: float) -> float:
+    axis = next((a for a in project["axes"] if a["name"] == axis_name), None)
+    if not axis or not axis.get("map"):
+        return user
+    pts = axis["map"]
+    if user <= pts[0][0]:
+        return pts[0][1]
+    for (u0, d0), (u1, d1) in zip(pts, pts[1:]):
+        if u0 <= user <= u1:
+            return d0 + (d1 - d0) * (user - u0) / ((u1 - u0) or 1)
+    return pts[-1][1]
 
 
 def _from_designspace(ds, name: str) -> dict:
@@ -226,7 +315,7 @@ def _from_designspace(ds, name: str) -> dict:
             continue
         font = source.font if getattr(source, "font", None) is not None else _open_ufo(Path(source.path))
         fonts.append((font, source.styleName or source.name or font.info.styleName, dict(source.location)))
-    return project_from_fonts("font", name, fonts, axes_of(ds))
+    return _extras(ds, project_from_fonts("font", name, fonts, axes_of(ds)))
 
 
 def import_designspace(path: Path) -> dict:
