@@ -2,7 +2,7 @@ import { onShellMounted } from '../app';
 import { api } from '../io/api';
 import { live, type LinkState } from '../io/live';
 import { VERSION } from '../version';
-import { docStore } from './doc-store';
+import { projectStore } from './project-store';
 import { q, setAttr, setText } from './dom';
 import { onNotice, type Tone } from './notice';
 
@@ -27,7 +27,7 @@ onShellMounted(({ hosts }) => {
   paintLink(live.state);
   live.onState(paintLink);
 
-  docStore.onChange(({ doc }) => setText(rev, `Revision ${doc.revision}`));
+  projectStore.onChange(({ doc }) => setText(rev, `Revision ${doc.revision}`));
 
   let timer = 0;
   let stale = false;
@@ -42,7 +42,7 @@ onShellMounted(({ hosts }) => {
     if (tone !== 'error') timer = window.setTimeout(rest, CLEAR_AFTER_MS);
   };
   onNotice(({ text, tone }) => say(text, tone));
-  docStore.onFailure(() => say('The notes could not be read from the engine.', 'error'));
+  projectStore.onFailure(() => say('The project could not be read from the engine.', 'error'));
   live.onState((s) => { if (s === 'open' && message.dataset.tone === 'error') rest(); });
 
   const look = (): void => {
