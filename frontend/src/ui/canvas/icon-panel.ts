@@ -1,6 +1,6 @@
 import { api } from '../../io/api';
 import { el, q, setAttr, setHidden } from '../dom';
-import { noticeError } from '../notice';
+import { notice, noticeError } from '../notice';
 import { attrs, type Editor, svg } from './editor';
 import { pathD } from './geometry';
 import { GUIDES } from './guides';
@@ -15,6 +15,10 @@ const SECTION = `<section class="ui-insp-section" data-part="icon"><h3 class="ui
 <div class="ui-insp-grid" data-live><label class="ui-insp-field"><span>Width (cells)</span><input class="ui-input" name="iwidth" inputmode="decimal" autocomplete="off"></label>
 <label class="ui-insp-field"><span>Caps</span><select class="ui-input" name="icap"><option value="">Set's</option><option>butt</option><option>round</option><option>square</option></select></label>
 <label class="ui-insp-field"><span>Joins</span><select class="ui-input" name="ijoin"><option value="">Set's</option><option>miter</option><option>round</option><option>bevel</option></select></label></div>
+<h3 class="ui-insp-head">Colour</h3>
+<div class="ui-swatches" data-palette></div>
+<div class="ui-parts-list" data-layers></div>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-colour-do="layer">Make colour layer</button><button class="ui-btn" type="button" data-colour-do="pick" aria-pressed="false">Pick from canvas</button></div>
 <h3 class="ui-insp-head">At size</h3>
 <div class="ui-atsize" data-bg="dark"></div><div class="ui-atsize is-light" data-bg="light"></div>
 <div class="ui-seg ui-chips" data-group="ink"></div>
@@ -43,6 +47,94 @@ export function mountIconPanel(ed: Editor): void {
   for (const [id, label] of INKS) inkSeg.append(el(`<button class="ui-btn" type="button" data-ink="${id}" aria-pressed="${id === ink}">${label}</button>`));
   const pxSeg = q(section, '[data-group="px"]');
   for (const s of PIXEL_SIZES) pxSeg.append(el(`<button class="ui-btn" type="button" data-px="${s}" aria-pressed="${s === px}">${s}</button>`));
+
+  const paletteBox = q(section, '[data-palette]');
+  const layerList = q(section, '[data-layers]');
+  const pickBtn = q<HTMLButtonElement>(section, '[data-colour-do="pick"]');
+  const swatches: HTMLInputElement[] = [];
+  const layerRows: Array<{ box: HTMLElement; name: HTMLElement; select: HTMLSelectElement }> = [];
+  let current = 0;
+  let picking = false;
+
+  const paintColour = (): void => {
+    const g = ed.glyph, style = ed.doc.iconStyle;
+    if (!g || !style) return;
+    const pal = style.palettes[0] ?? [];
+    while (swatches.length < pal.length + 1) {
+      const s = el<HTMLInputElement>('<input type="color" class="ui-swatch" aria-label="Palette colour">');
+      paletteBox.append(s);
+      swatches.push(s);
+    }
+    swatches.forEach((s, i) => {
+      const c = pal[i];
+      setHidden(s, i > pal.length);
+      s.dataset.index = String(i);
+      s.classList.toggle('is-add', i === pal.length);
+      s.classList.toggle('is-current', i === current);
+      s.title = i === pal.length ? 'Add a colour' : `Colour ${i}: ${c}`;
+      if (c && document.activeElement !== s && s.value !== c) s.value = c;
+    });
+    while (layerRows.length < g.layers.length) {
+      const box = el('<div class="ui-parts-row is-component"><span class="ui-insp-note"></span><select class="ui-input" aria-label="Layer colour"></select></div>');
+      const row = { box, name: q(box, 'span'), select: q<HTMLSelectElement>(box, 'select') };
+      layerList.append(box);
+      layerRows.push(row);
+    }
+    layerRows.forEach((r, i) => {
+      const l = g.layers[i];
+      setHidden(r.box, !l);
+      if (!l) return;
+      r.name.textContent = `Layer ${i}`;
+      r.box.style.setProperty('--layer-colour', l.colour);
+      const want = pal.map((c, k) => `${k}:${c}`).join(',');
+      if (r.select.dataset.opts !== want) {
+        r.select.dataset.opts = want;
+        r.select.replaceChildren(...pal.map((c, k) => el<HTMLOptionElement>(`<option value="${k}">${k} ${c}</option>`)));
+      }
+      if (document.activeElement !== r.select) r.select.value = String(l.palette);
+      r.select.dataset.layer = String(i);
+    });
+    setAttr(pickBtn, 'aria-pressed', String(picking));
+  };
+
+  paletteBox.addEventListener('click', (e) => {
+    const s = (e.target as HTMLElement).closest<HTMLInputElement>('.ui-swatch');
+    if (!s || s.classList.contains('is-add')) return;
+    current = Number(s.dataset.index);
+    paintColour();
+  });
+  paletteBox.addEventListener('change', (e) => {
+    const s = e.target as HTMLInputElement;
+    const style = ed.doc.iconStyle;
+    if (!style) return;
+    const pal = [...(style.palettes[0] ?? [])];
+    const i = Number(s.dataset.index);
+    if (i === pal.length) pal.push(s.value); else pal[i] = s.value;
+    current = i;
+    run('icon.set_palette', { colours: JSON.stringify(pal), palette: 0 });
+  });
+  layerList.addEventListener('change', (e) => {
+    const s = e.target as HTMLSelectElement;
+    const g = ed.glyph;
+    if (g && s.dataset.layer) run('icon.set_layer_colour', { name: g.name, layer: Number(s.dataset.layer), colour: s.value });
+  });
+  ed.canvas.addEventListener('pointerdown', (e) => {
+    if (!picking || !ed.glyph) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const r = ed.canvas.getBoundingClientRect();
+    const f = ed.camera.toFont(e.clientX - r.left, e.clientY - r.top);
+    const hit = [...ed.glyph.layers].reverse().find((l) => {
+      const p = svg('path', { d: l.svgPath || 'M0 0' });
+      ed.fontLayer.appendChild(p);
+      const inside = p.isPointInFill(new DOMPoint(f.x, f.y));
+      p.remove();
+      return inside;
+    });
+    picking = false;
+    if (hit) { current = hit.palette; notice(`Picked colour ${hit.palette}, ${hit.colour}.`, 'ok'); } else notice('No colour layer there.', 'info');
+    paintColour();
+  }, true);
 
   const minis: Array<{ path: SVGPathElement; svg: SVGSVGElement }> = [];
   for (const row of section.querySelectorAll<HTMLElement>('.ui-atsize')) {
@@ -129,7 +221,7 @@ export function mountIconPanel(ed: Editor): void {
 
   ed.onRender((what) => {
     if (what.has('glyph') || what.has('overlay')) paintGlyph();
-    if (what.has('glyph') || what.has('grid')) paintMeta();
+    if (what.has('glyph') || what.has('grid')) { paintMeta(); paintColour(); }
   });
 
   const run = (name: string, params: Record<string, unknown>): void => {
@@ -154,6 +246,14 @@ export function mountIconPanel(ed: Editor): void {
     }
   });
   section.addEventListener('click', (e) => {
+    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-colour-do]');
+    if (act && ed.glyph) {
+      if (act.dataset.colourDo === 'pick') { picking = !picking; paintColour(); return; }
+      const which = [...new Set([...ed.sel].map((k) => Number(k.split(':')[0])))].sort((a, b) => a - b);
+      run('icon.add_layer', { name: ed.glyph.name, contours: which.join(','), colour: String(current), master: ed.glyph.master });
+      ed.sel.clear();
+      return;
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ink], [data-px]');
     if (!b) return;
     if (b.dataset.ink) ink = b.dataset.ink;

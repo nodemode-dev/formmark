@@ -55,6 +55,12 @@
 .ui-chips { flex-wrap: wrap; }
 .ui-pixels { width: 192px; height: 192px; border-radius: var(--radius-md); background: var(--bg-primary); image-rendering: pixelated; }
 .ui-guide-list { display: grid; gap: var(--space-hair); }
+.ui-swatches { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--ctl-sm); }
+.ui-swatch { width: var(--ctl-sm); height: var(--ctl-sm); padding: 0; border: var(--line-w) solid var(--line-2); border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.ui-swatch.is-current { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.ui-swatch.is-add { opacity: 0.5; }
+.ui-swatch[hidden] { display: none; }
+.ui-parts-row.is-component > span { border-left: 10px solid var(--layer-colour, transparent); padding-left: var(--space-1); }
 .ui-keyline { fill: none; stroke: var(--accent-color); stroke-opacity: 0.45; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ui-keyline.is-soft { stroke-opacity: 0.2; }
 .ui-keyline-mask { fill: var(--bg-primary); fill-opacity: 0.55; stroke: none; }
