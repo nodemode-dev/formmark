@@ -36,7 +36,7 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <div class="ui-insp-note" data-d="licence"></div><div class="ui-insp-note ui-lib-credit" data-d="credit"></div>
 <label class="ui-field">Tags<input class="ui-input" name="tags" autocomplete="off" spellcheck="false" placeholder="Words, separated by commas"></label>
 <label class="ui-field">Description<input class="ui-input" name="desc" autocomplete="off" maxlength="500"></label>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="star" aria-pressed="false">Star</button><button class="ui-btn ui-btn-primary" type="button" data-d="place">Place in open set</button><button class="ui-btn" type="button" data-d="edit">Edit a copy</button></div>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="star" aria-pressed="false">Star</button><button class="ui-btn ui-btn-primary" type="button" data-d="place">Place in open set</button><button class="ui-btn" type="button" data-d="edit">Edit a copy</button><button class="ui-btn" type="button" data-d="basket" title="Collect icons from many sets for one export">Add to basket</button></div>
 <div class="ui-seg" data-group="out"><button class="ui-btn" type="button" data-out="svg" aria-pressed="true">Drag as SVG</button><button class="ui-btn" type="button" data-out="png" aria-pressed="false">Drag as PNG</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-copy="png">Copy PNG</button><button class="ui-btn" type="button" data-copy="svg">Copy SVG</button><button class="ui-btn" type="button" data-copy="jsx">Copy JSX</button><button class="ui-btn" type="button" data-copy="data_uri">Copy data URI</button><button class="ui-btn" type="button" data-copy="name">Copy name</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="similar">Similar icons</button><button class="ui-btn" type="button" data-d="dups">Duplicates in this set</button></div></aside></section>`;
@@ -417,6 +417,10 @@ class Library {
     if (d === 'star' && it) { try { this.replace((await api.run('library.star', { icon: String(it.id), on: !it.starred }) as { result: LibIcon }).result); void this.loadSets(); } catch (err) { noticeError(err); } return; }
     if (d === 'place') { await this.place(); return; }
     if (d === 'edit') { await this.place(true); return; }
+    if (d === 'basket' && it) {
+      try { const r = await api.run('export.basket', { add: String(it.id) }) as { result: { count: number } }; notice(`In the export basket: ${r.result.count}. Export it from File, Export Icons.`); } catch (err) { noticeError(err); }
+      return;
+    }
     if (d === 'similar' && it) {
       try { const r = await api.run('library.similar', { icon: String(it.id), limit: 48 }) as { result: { icons: LibIcon[] } }; this.scope = { special: r.result.icons }; this.paintScope(); this.run(); setText(this.count, `${r.result.icons.length} icons shaped like ${it.name}`); } catch (err) { noticeError(err); }
       return;

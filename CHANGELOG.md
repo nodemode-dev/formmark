@@ -2,6 +2,24 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.11.0
+
+Build and export.
+
+For the person using it:
+
+- File, Build Font (Ctrl+B, Command+B): OTF and TTF per master or named instance, variable TTF and CFF2, WOFF and WOFF2, after a check of the project; automatic hinting (otfautohint for CFF, ttfautohint fetched on request for TrueType); COLR v0 or v1 colour tables; Install for testing.
+- File, Build Icon Font (Ctrl+Alt+B, Command+Option+B): an icon font whose code points never change between builds, with ligature words, colour, CSS, a code point JSON and a searchable HTML cheatsheet.
+- File, Export Icons (Ctrl+Shift+E, Command+Shift+E): SVG, PNG, WebP, JPEG, PDF, ICO, ICNS, an Xcode asset catalogue, Android vectors and adaptive icons, SF Symbols templates, TypeScript, React, Vue and Svelte components, an SVG sprite and web favicons; sizes, scales, naming, colour, a place on the axes, zipping and presets.
+- The export basket: Add to basket in the icon library, then export icons from many sets at once, with credits.
+
+For developers:
+
+- `app/build/` (validation, fonts, hinting, colour, icon fonts, jobs, test installs) and `app/export/` (records, rasterizing, every format).
+- 11 new commands: `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets`, `export.preset`. 155 commands and 161 MCP tools in all.
+- New pins: ufo2ft 3.11.0, afdko 5.0.1, Pillow 13.0.0; the freeze collects them. `app/data/ttfautohint-licence.json` is the record downloads are checked against.
+- The driving pack gains a build-and-export sub-skill.
+
 ## 0.10.0
 
 Masters, axes and variable fonts.

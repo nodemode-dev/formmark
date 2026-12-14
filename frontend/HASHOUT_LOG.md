@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Build and export dialogs · 0.11.0 (src/ui/font/build-dialog.ts, src/ui/library.ts, src/styles/font.css)
+
+One dialog class serves Build Font, Build Icon Font and Export Icons, each made once and kept. The progress line follows the engine's `build` events while the dialog is open; the file list is patched by path. The Build button is disabled while a job runs and takes focus back afterwards, because a disabled button drops focus to the page and the dialog's Escape only listens inside the dialog. Font builds use Ctrl or Command B and icon fonts Ctrl or Command Alt B, so the two never share a key. The library's detail pane adds the selected icon to the export basket by its library id.
+
 ## Masters, the axes panel, the variable preview and the axes dialog · 0.10.0 (src/ui/project-store.ts, src/ui/font/masters.ts, axes-dialog.ts, icon-axes.ts, preview.ts, kerning.ts, kern-table.ts, src/ui/canvas/axes-panel.ts, editor.ts)
 
 The chosen master lives in the project store, so the grid, the canvas, the kerning views and the preview all follow one choice; changing it clears the preview cache and emits a full change, which every view already handles by asking again. The first master is stored as the empty choice, so commands that leave `master` out keep meaning the first.

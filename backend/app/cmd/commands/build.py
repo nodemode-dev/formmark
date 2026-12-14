@@ -1,0 +1,284 @@
+import json
+import re
+import time
+from pathlib import Path
+
+from app.build import fonts, hinting, iconfont, install, jobs, validate
+from app.cmd.commands.glyph import MASTER
+from app.cmd.registry import CommandError, Param, command
+from app.core import config
+from app.doc import model
+from app.export import icons as exporter
+
+FOLDER = Param("folder", "string", "Where to write; a new folder under FormMark's data folder when left out.", False, 1000)
+BASKET = "export-basket.json"
+
+
+def _folder(folder: str, label: str) -> Path:
+    if folder:
+        out = Path(folder).expanduser()
+    else:
+        out = Path(config.data_dir()) / "builds" / ("%s-%s" % (re.sub(r"[^A-Za-z0-9]+", "-", label).strip("-") or "build", time.strftime("%Y%m%d-%H%M%S")))
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def _job(kind: str, work):
+    try:
+        return jobs.run(kind, work)
+    except jobs.Busy as exc:
+        raise CommandError(str(exc)) from None
+    except model.ModelError as exc:
+        raise CommandError(str(exc)) from None
+
+
+@command("build.validate", "Check Before Building",
+         "Check a project before building: family name, metrics, duplicate code points, open contours, missing components, empty mapped glyphs and overlaps. Errors stop a build; warnings say what the build fixes.",
+         params=(MASTER,), read_only=True, destructive=False, idempotent=True)
+def build_validate(doc, master: str = "") -> dict:
+    data = doc.need()
+    return validate.check(data, model.master_index(data, master or None))
+
+
+@command("build.hinters", "Hinting Tools", "Say which hinting tools are ready: otfautohint for CFF fonts, and ttfautohint for TrueType, which FormMark downloads on request and checks against its record.",
+         params=(), read_only=True, destructive=False, idempotent=True)
+def build_hinters(doc) -> dict:
+    return {**hinting.status(), "jobs": jobs.state()}
+
+
+@command("build.font", "Build Font",
+         "Build the font: static OTF and TTF for each master, or each named instance marked static, a variable TTF or CFF2 OTF from the axes, with WOFF and WOFF2 beside them, optional automatic hinting and colour tables. Answers the files and notes; one build runs at a time.",
+         params=(Param("formats", "string", "Any of otf, ttf, variable, cff2, woff, woff2, separated by commas; otf, ttf, woff2 when left out.", False, 200), FOLDER,
+                 Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, ttfautohint for TTF.", False),
+                 Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
+                 Param("colour", "string", "none, colr0 or colr1 for colour layers; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False)),
+         read_only=False, destructive=False, idempotent=False)
+def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False) -> dict:
+    data = doc.need()
+    want = {f.strip().lower() for f in formats.split(",") if f.strip()}
+    bad = want - {"otf", "ttf", "variable", "cff2", "woff", "woff2"}
+    if bad:
+        raise CommandError("Unknown formats: %s." % ", ".join(sorted(bad)))
+    report = validate.check(data)
+    if report["errors"]:
+        raise CommandError("Fix these first: %s" % "; ".join(e["text"] for e in report["errors"][:6]))
+    cv = {"none": None, "colr0": 0, "colr1": 1}.get(colour)
+    if colour not in ("none", "colr0", "colr1"):
+        raise CommandError("colour is none, colr0 or colr1.")
+    out = _folder(folder, fonts.family(data))
+
+    def work(progress):
+        files, notes = [], []
+        woff, woff2 = "woff" in want, "woff2" in want
+        for fmt in ("otf", "ttf"):
+            if fmt in want:
+                web = fmt == "ttf" or "ttf" not in want
+                r = fonts.build_static(data, out, fmt, hint, woff and web, woff2 and web, download, progress, cv, svg)
+                files += r["files"]
+                notes += r["notes"]
+        for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):
+            if fmt in want:
+                r = fonts.build_variable(data, out, kind, woff, woff2, progress)
+                files += r["files"]
+        return {"folder": str(out), "files": files, "notes": notes, "warnings": [w["text"] for w in report["warnings"][:40]]}
+
+    return _job("font build", work)
+
+
+@command("build.iconfont", "Build Icon Font",
+         "Build the icon set as an icon font (TTF, WOFF2, WOFF) with Private Use Area code points that stay the same from build to build, ligature words, colour layers, a CSS file, a code point JSON and an HTML cheatsheet.",
+         params=(FOLDER, Param("prefix", "string", "The CSS class prefix; icon when left out.", False, 40),
+                 Param("colour", "string", "none, colr0 or colr1; colr0 when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour icons.", False)),
+         destructive=False, idempotent=False)
+def build_iconfont(doc, folder: str = "", prefix: str = "icon", colour: str = "colr0", svg: bool = False) -> dict:
+    data = doc.need()
+    if not re.match(r"^[a-z][a-z0-9-]{0,39}$", prefix or ""):
+        raise CommandError("The prefix is lowercase letters, digits and hyphens, starting with a letter.")
+    cv = {"none": None, "colr0": 0, "colr1": 1}.get(colour, 0)
+    out = _folder(folder, fonts.family(data) + " icon font")
+    result = _job("icon font build", lambda progress: iconfont.build(data, out, prefix, cv, svg, progress))
+    points = result.pop("codepoints")
+    if points != (data.get("icons") or {}).get("codepoints"):
+        doc.set(("icons",), dict(data.get("icons") or {}, codepoints=points))
+    result["folder"] = str(out)
+    return result
+
+
+def _basket_path() -> Path:
+    return Path(config.data_dir()) / BASKET
+
+
+def _basket() -> list:
+    try:
+        items = json.loads(_basket_path().read_text(encoding="utf-8"))
+        return [i for i in items if isinstance(i, str)]
+    except (OSError, ValueError):
+        return []
+
+
+@command("export.basket", "Export Basket",
+         "Collect icons from many library sets and the open project into one basket for a single export: add or remove items like lucide:arrow-left or project:home, or clear it. Answers what the basket holds.",
+         params=(Param("add", "string", "Items to add, separated by commas.", False, 20000), Param("remove", "string", "Items to remove.", False, 20000),
+                 Param("clear", "boolean", "true empties the basket.", False)), session=True, destructive=False, idempotent=False)
+def export_basket(doc, add: str = "", remove: str = "", clear: bool = False) -> dict:
+    items = [] if clear else _basket()
+    for x in [s.strip() for s in add.split(",") if s.strip()]:
+        if ":" not in x:
+            raise CommandError("Write items as set:name or project:name: %s" % x)
+        if x not in items:
+            items.append(x)
+    drop = {s.strip() for s in remove.split(",") if s.strip()}
+    items = [i for i in items if i not in drop][:5000]
+    _basket_path().write_text(json.dumps(items, indent=1), encoding="utf-8")
+    return {"items": items, "count": len(items)}
+
+
+def _records(doc, source: str, names: str, master: str, location: str) -> tuple:
+    data = doc.data
+    sf = {}
+    if source == "basket":
+        items = _basket()
+        lib = [i for i in items if not i.startswith("project:")]
+        own = [i.split(":", 1)[1] for i in items if i.startswith("project:")]
+        recs = (exporter.library_records(lib) if lib else []) + (exporter.project_records(data, [n for n in own if data and n in data["masters"][0]["glyphs"]]) if data and own else [])
+        return recs, sf
+    if source == "library":
+        return exporter.library_records([s.strip() for s in names.split(",") if s.strip()]), sf
+    data = doc.need()
+    targets = [n for n in re.split(r"[\s,]+", names) if n]
+    if not targets:
+        targets = iconfont.icon_names(data) if data.get("kind") == "icons" else [n for n in data["glyphOrder"] if n != ".notdef"]
+    for n in targets:
+        if n not in data["masters"][0]["glyphs"]:
+            raise CommandError("There is no glyph %s." % n)
+    loc = None
+    if location:
+        from app.cmd.commands.variable import _location
+
+        loc = _location(doc, location, user=False)
+    recs = exporter.project_records(data, targets, model.master_index(data, master or None), loc)
+    wght = next((a for a in data["axes"] if a["tag"] == "wght"), None)
+    if wght:
+        for wid, v in (("Ultralight-S", 100), ("Regular-S", 400), ("Black-S", 900)):
+            v = min(max(v, wght["minimum"]), wght["maximum"])
+            for r in exporter.project_records(data, targets, 0, {wght["name"]: v}):
+                sf.setdefault(r["name"], {})[wid] = r
+    return recs, sf
+
+
+@command("export.icons", "Export Icons",
+         "Export icons as files and code: svg, png, webp, jpg, pdf, ico, icns, xcode, android, adaptive, sfsymbols, ts, react, vue, svelte, sprite and web. From the open project (all icons, or names), the export basket, or library icons. Options set sizes, scales, precision, colour, names and zipping; a saved preset gives them all.",
+         params=(Param("formats", "string", "Formats separated by commas; svg when left out.", False, 400), FOLDER,
+                 Param("names", "string", "Glyph names, or library icons like lucide:x with source library; every icon when left out.", False, 40000),
+                 Param("source", "string", "project, basket or library; project when left out.", False, 10),
+                 Param("options", "string", "JSON: sizes, scales, precision, currentColour, colour, background, prefix, suffix, case (kebab, snake, camel, pascal, keep), appName, zip.", False, 4000),
+                 Param("preset", "string", "A saved preset's name; its formats and options are used.", False, 60), MASTER,
+                 Param("location", "string", "Export at a place on the axes, like Weight=600.", False, 2000)),
+         read_only=True, destructive=False, idempotent=False)
+def export_icons(doc, formats: str = "svg", folder: str = "", names: str = "", source: str = "project", options: str = "", preset: str = "", master: str = "", location: str = "") -> dict:
+    opts = {}
+    fmts = [f.strip() for f in formats.split(",") if f.strip()]
+    if preset:
+        p = _presets(doc).get(preset)
+        if not p:
+            raise CommandError("There is no preset %s." % preset)
+        fmts, opts = list(p["formats"]), dict(p["options"])
+    if options:
+        try:
+            opts.update(json.loads(options))
+        except ValueError:
+            raise CommandError("options is not JSON.") from None
+    if opts.get("case", "kebab") not in exporter.CASES:
+        raise CommandError("case is one of %s." % ", ".join(exporter.CASES))
+    recs, sf = _records(doc, source, names, master, location)
+    if not recs:
+        raise CommandError("Nothing to export.")
+    label = (doc.data or {}).get("name", "icons") if source == "project" else source
+    out = _folder(folder, label + " export")
+    try:
+        result = _job("export", lambda progress: exporter.export(recs, out, fmts, opts, sf))
+    except model.ModelError as exc:
+        raise CommandError(str(exc)) from None
+    result["folder"] = str(out)
+    result["files"] = result["files"][:500]
+    return result
+
+
+def _presets(doc) -> dict:
+    data = doc.need()
+    return dict(data.get("exportPresets") or {})
+
+
+@command("export.presets", "Export Presets", "List the export presets saved with the project.", params=(), read_only=True, destructive=False, idempotent=True)
+def export_presets(doc) -> dict:
+    return {"presets": _presets(doc)}
+
+
+@command("export.preset", "Save Export Preset", "Save formats and options under a name with the project, or remove a preset with remove true.",
+         params=(Param("name", "string", "The preset's name.", True, 60), Param("formats", "string", "Formats separated by commas.", False, 400),
+                 Param("options", "string", "Options as JSON, like export.icons takes.", False, 4000), Param("remove", "boolean", "true removes the preset.", False)),
+         destructive=False, idempotent=True)
+def export_preset(doc, name: str, formats: str = "svg", options: str = "", remove: bool = False) -> dict:
+    presets = _presets(doc)
+    if remove:
+        presets.pop(name, None)
+    else:
+        fmts = [f.strip() for f in formats.split(",") if f.strip()]
+        bad = [f for f in fmts if f not in exporter.FORMATS]
+        if bad:
+            raise CommandError("Unknown formats: %s." % ", ".join(bad))
+        try:
+            opts = json.loads(options) if options else {}
+        except ValueError:
+            raise CommandError("options is not JSON.") from None
+        presets[name] = {"formats": fmts, "options": opts}
+    doc.set(("exportPresets",), presets)
+    return {"presets": presets}
+
+
+@command("build.verify", "Verify Built Fonts",
+         "Open built fonts again and round trip each through fontTools' TTX XML and back, reporting the tables, glyph count, axes and any table that fails. Takes files or a build folder.",
+         params=(Param("paths", "string", "Font files or a folder, separated by new lines.", True, 20000),), read_only=True, destructive=False, idempotent=True)
+def build_verify(doc, paths: str) -> dict:
+    import io
+
+    from fontTools.ttLib import TTFont
+
+    files = []
+    for line in [p.strip() for p in paths.splitlines() if p.strip()]:
+        p = Path(line).expanduser()
+        files += sorted(f for f in p.iterdir() if f.suffix.lower() in (".otf", ".ttf", ".woff", ".woff2")) if p.is_dir() else [p]
+    out = []
+    for f in files[:200]:
+        row = {"file": str(f), "ok": False}
+        try:
+            font = TTFont(f)
+            xml = io.StringIO()
+            font.saveXML(xml)
+            back = TTFont()
+            back.importXML(io.StringIO(xml.getvalue()))
+            back.save(io.BytesIO())
+            row.update(ok=True, tables=sorted(font.keys()), glyphs=len(font.getGlyphOrder()),
+                       axes=[a.axisTag for a in font["fvar"].axes] if "fvar" in font else [], flavor=font.flavor or "")
+        except Exception as exc:
+            row["error"] = str(exc)[:300]
+        out.append(row)
+    return {"fonts": out, "ok": all(r["ok"] for r in out) and bool(out)}
+
+
+@command("build.install", "Install Font for Testing", "Install a built OTF or TTF for the person's account so other apps can use it; FormMark marks it so build.uninstall can remove it again.",
+         params=(Param("path", "string", "The built font file.", True, 1000),), session=True, destructive=False, idempotent=False)
+def build_install(doc, path: str) -> dict:
+    p = Path(path).expanduser()
+    if not p.is_file():
+        raise CommandError("There is no file %s." % path)
+    try:
+        return install.install(p)
+    except (ValueError, OSError) as exc:
+        raise CommandError(str(exc)) from None
+
+
+@command("build.uninstall", "Remove Test Font", "Remove fonts FormMark installed for testing: one by its file name, or all of them.",
+         params=(Param("path", "string", "A file name or path; every FormMark test font when left out.", False, 1000),), session=True, destructive=True, idempotent=True)
+def build_uninstall(doc, path: str = "") -> dict:
+    return {**install.remove(path), "left": install.installed()}

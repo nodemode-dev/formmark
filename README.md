@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.10.0" src="https://img.shields.io/badge/status-Live%20--%20v0.10.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.11.0" src="https://img.shields.io/badge/status-Live%20--%20v0.11.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -38,6 +38,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.11.0 adds building and exporting: OTF, TTF, variable TTF and CFF2, WOFF and WOFF2 through ufo2ft with checks before the build, CFF hinting with otfautohint and TrueType hinting with a separately fetched ttfautohint, COLR and SVG colour tables, icon fonts with stable code points, CSS, JSON and a cheatsheet, and icon exports to SVG, PNG, WebP, JPEG, PDF, ICO, ICNS, Xcode, Android, SF Symbols, TypeScript, React, Vue, Svelte, sprites and web favicons, with presets, an export basket and test installs. See [Build and export](.docs/wiki/Build-and-Export.md).
 
 0.10.0 adds variable fonts: axes with avar curves, masters you switch between and extrapolate, named instances with STAT names, a compatibility check that fixes order, start points and directions and marks kinks, interpolation drawn over the master as you move a slider and a text preview at any place on the axes, alternate and intermediate layers, kerning per master, weight and optical size axes for stroke icons, and a designspace that fontmake builds as FormMark saves it. See [Variable fonts](.docs/wiki/Variable-Fonts.md).
 
@@ -117,7 +119,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.10.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, and masters, axes and variable fonts; building and exporting fonts, icon fonts and icon files is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.11.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, and building and exporting fonts, icon fonts and icon files; deeper agent tools and skill packs are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

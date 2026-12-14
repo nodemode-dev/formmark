@@ -195,7 +195,7 @@ def save(project: dict, folder: Path) -> Path:
     if project["axes"]:
         ds.write(str(work / DESIGNSPACE))
     manifest = {"format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": project["kind"], "name": project["name"],
-                "axes": project["axes"], "masters": entries, "icons": project.get("icons", {})}
+                "axes": project["axes"], "masters": entries, "icons": project.get("icons", {}), "exportPresets": project.get("exportPresets") or {}}
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     old = folder.with_name(folder.name + ".old")
     shutil.rmtree(old, ignore_errors=True)
@@ -224,6 +224,8 @@ def open_fmark(folder: Path) -> dict:
         fonts.append((_open_ufo(path), entry.get("name"), entry.get("location") or {}))
     project = project_from_fonts(manifest.get("kind", "font"), manifest.get("name") or folder.stem, fonts, manifest.get("axes") or [],
                                  icons=manifest.get("icons") if isinstance(manifest.get("icons"), dict) else None)
+    if isinstance(manifest.get("exportPresets"), dict):
+        project["exportPresets"] = manifest["exportPresets"]
     if (folder / DESIGNSPACE).is_file():
         try:
             ds = DesignSpaceDocument.fromfile(str(folder / DESIGNSPACE))

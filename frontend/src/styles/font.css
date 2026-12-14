@@ -80,3 +80,9 @@
 .ui-ax-report { display: grid; gap: var(--space-1); max-height: 220px; overflow: auto; }
 .ui-ax-issue { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-2); font-size: var(--fs-12); color: var(--text-secondary); }
 .ui-ax-issue code { font-family: var(--font-mono); color: var(--text-primary); }
+
+.ui-dialog-build, .ui-dialog-export { --dialog-w: 620px; }
+.ui-build-formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
+.ui-build-stage { min-height: 1.4em; word-break: break-all; }
+.ui-build-files { display: grid; gap: var(--space-1); max-height: 220px; overflow: auto; }
+.ui-build-file { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-secondary); }

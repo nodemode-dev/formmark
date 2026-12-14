@@ -19,6 +19,7 @@ import './ui/font/spacing';
 import './ui/font/metrics-dialog';
 import './ui/font/axes-dialog';
 import './ui/font/icon-axes';
+import './ui/font/build-dialog';
 import './ui/font/kerning';
 import './ui/font/features-view';
 import './ui/canvas/index';

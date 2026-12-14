@@ -4,4 +4,4 @@ The agent dock in the window runs a terminal and the agent programs, each tab co
 
 The two skill packs in `skills/` tell an agent how to change FormMark's code (`formmark-harness`) and how to use the running app (`formmark-driving`).
 
-The driving pack has a chapter for each part of the app: connecting and the first call, projects and glyphs, paths and composites, icon sets, the icon library, font basics, kerning and features, variable fonts, and working from a tab of the agent dock. Every command in the catalogue is also an MCP tool named `cmd_` and the command with dots as underscores, such as `cmd_interp_check`.
+The driving pack has a chapter for each part of the app: connecting and the first call, projects and glyphs, paths and composites, icon sets, the icon library, font basics, kerning and features, variable fonts, build and export, and working from a tab of the agent dock. Every command in the catalogue is also an MCP tool named `cmd_` and the command with dots as underscores, such as `cmd_interp_check`.
