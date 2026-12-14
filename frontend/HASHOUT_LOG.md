@@ -2,6 +2,24 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The Icon Library fits the room it has, and its detail panel waits for an icon · 0.16.0 (src/ui/library.ts, src/styles/library.css)
+
+The library's three columns were 220, the rest and 280 pixels at every size. In an 820 pixel window the middle had 88 pixels: the search box and the filters ran under the detail panel, and the icons were drawn through it. The columns now follow the main area's width (`@container ui-main`): 184 and 236 at 900 and under, 164 and 212 at 720 and under, where the search box takes a row and the three filters share the next. These rules are at the end of the file because they have the same weight as the rules they change, and the later one wins.
+
+The bar was five rows tall at the window's starting size. The filters now share rows (`flex: 1 1 92px`, no wider than 170), the count takes what is left beside the swatches and shortens with an ellipsis, and the six background swatches are 28 pixels wide: `.ui-lib-bg` asked for 24, but `.ui-seg > button { min-width: 52px }` won, so they took twice the room. Removed:
+
+`.ui-lib-bar select.ui-input { width: auto; max-width: 170px; }`
+`.ui-lib-count { min-width: 150px; ... }`
+`.ui-lib-bg { width: var(--ctl-sm); padding: 0; }`
+
+Bar height in the built window, before and after: 117 and 81 pixels at 1440, 189 and 117 at 1200, 257 and 153 at 1000, and at 720 it is 189 where the bar could not be used before.
+
+The set list keeps at least half of its column (`minmax(50%, 1fr) minmax(0, auto)`), and the eight buttons under it scroll when the window is too short for both; before, a 480 pixel window left the list about four rows. A first version let the list and the buttons scroll as one, which moved the buttons when the sets arrived (a layout shift of 0.07); they stay pinned.
+
+The detail panel starts hidden, as it is after a selection is cleared. It was shown from the start with an empty picture, empty fields and live buttons (Star, Place in open set, Copy SVG and the rest), which did nothing or reported an error with no icon chosen. The template's `aside` lacked the `hidden` that `paintDetail` sets.
+
+Checked at 1440, 1200, 1000, 900, 800 and 720 wide: no column over another, nothing in the bar cut off, no layout shift on opening the library or choosing an icon with the processor slowed four times and a slow network.
+
 ## The side panel folds by itself in a small window, and stays at the smallest · 0.16.0 (index.html, src/ui/sidebar.ts, src/styles/panel.css, src/styles/shell.css)
 
 At 900 pixels and under, the side panel is the minirail without being asked: the first-paint script sets `data-side="rail"` when `window.innerWidth <= 900` or the saved choice is the rail, and `sidebar.ts` follows `matchMedia('(max-width: 900px)')` afterwards, going back to the saved choice when the window is wide again. Nothing is saved by this, so a person who keeps the full panel gets it back; the handle still opens the full panel in a small window. It gives the page 176 more pixels where it has least.

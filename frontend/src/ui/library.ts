@@ -32,7 +32,7 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <div class="ui-seg" data-group="size"></div><div class="ui-seg ui-lib-bgs" data-group="bg"></div>
 <span class="ui-lib-count" aria-live="polite"></span><button class="ui-icon-btn" type="button" data-lib="close" title="Close the library (Escape)" aria-label="Close the library">${glyph('close')}</button></div>
 <div class="ui-lib-scroll" tabindex="0"><div class="ui-lib-grid" role="listbox" aria-label="Icons"></div><p class="ui-lib-empty" hidden>No icons match.</p></div></div>
-<aside class="ui-lib-detail" aria-label="Icon"><div class="ui-lib-big" data-bg="dark"></div><div class="ui-lib-name"></div><div class="ui-insp-note" data-d="set"></div>
+<aside class="ui-lib-detail" aria-label="Icon" hidden><div class="ui-lib-big" data-bg="dark"></div><div class="ui-lib-name"></div><div class="ui-insp-note" data-d="set"></div>
 <div class="ui-insp-note" data-d="licence"></div><div class="ui-insp-note ui-lib-credit" data-d="credit"></div>
 <label class="ui-field">Tags<input class="ui-input" name="tags" autocomplete="off" spellcheck="false" placeholder="Words, separated by commas"></label>
 <label class="ui-field">Description<input class="ui-input" name="desc" autocomplete="off" maxlength="500"></label>
