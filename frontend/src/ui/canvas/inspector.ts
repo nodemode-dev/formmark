@@ -60,6 +60,8 @@ export function mountInspector(ed: Editor): void {
     host.querySelectorAll<HTMLElement>('[data-mode]').forEach((m) => setAttr(m, 'aria-pressed', String(m.dataset.mode === ed.mode)));
     host.querySelectorAll<HTMLElement>('[data-nodes]').forEach((m) => setAttr(m, 'aria-pressed', String(m.dataset.nodes === ed.nodeSize)));
     for (const r of traceRows) setHidden(r, !ed.background);
+    if (input('grid').checked !== ed.showGrid) input('grid').checked = ed.showGrid;
+    if (input('snap').checked !== ed.snapOn) input('snap').checked = ed.snapOn;
   };
   ed.onRender((what) => { if (what.has('glyph') || what.has('overlay') || what.has('metrics') || what.has('view')) paint(); });
 
@@ -105,8 +107,8 @@ export function mountInspector(ed: Editor): void {
     next[c][i].smooth = input('smooth').checked;
     void ed.commit(next);
   });
-  input('grid').addEventListener('change', () => { ed.showGrid = input('grid').checked; ed.invalidate('grid'); });
-  input('snap').addEventListener('change', () => { ed.snapOn = input('snap').checked; });
+  input('grid').addEventListener('change', () => { ed.showGrid = input('grid').checked; ed.saveView(); ed.invalidate('grid'); });
+  input('snap').addEventListener('change', () => { ed.snapOn = input('snap').checked; ed.saveView(); });
   input('opacity').addEventListener('input', () => { if (ed.background) { ed.background.opacity = Number(input('opacity').value); ed.invalidate('bg'); } });
   input('bgscale').addEventListener('input', () => { if (ed.background) { ed.background.scale = Number(input('bgscale').value); ed.invalidate('bg'); } });
   input('lock').addEventListener('change', () => { if (ed.background) ed.background.locked = input('lock').checked; });
@@ -128,8 +130,8 @@ export function mountInspector(ed: Editor): void {
   host.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-do], [data-mode], [data-nodes]');
     if (!t) return;
-    if (t.dataset.mode) { ed.mode = t.dataset.mode as ViewMode; ed.invalidate('glyph', 'overlay'); paint(); return; }
-    if (t.dataset.nodes) { ed.nodeSize = t.dataset.nodes as NodeSize; ed.invalidate('overlay'); paint(); return; }
+    if (t.dataset.mode) { ed.mode = t.dataset.mode as ViewMode; ed.saveView(); ed.invalidate('glyph', 'overlay'); paint(); return; }
+    if (t.dataset.nodes) { ed.nodeSize = t.dataset.nodes as NodeSize; ed.saveView(); ed.invalidate('overlay'); paint(); return; }
     const v = (n: string): number => num(input(n).value) ?? 0;
     switch (t.dataset.do) {
       case 'rotate': commitTransform(rotate(v('rotate'))); break;

@@ -1,5 +1,5 @@
 import { api } from '../../io/api';
-import { el, q, setText } from '../dom';
+import { el, q, setText, store, stored } from '../dom';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { Camera } from './camera';
@@ -25,6 +25,7 @@ export interface Tool {
 export interface Background { url: string; opacity: number; locked: boolean; x: number; y: number; scale: number; ratio: number }
 
 const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
+const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
 <svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><path data-layer="glyph"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
@@ -107,7 +108,18 @@ export class Editor {
     this.pointPool = new Pool(q<SVGGElement>(overlay, '[data-part="points"]'), 'path');
     this.labelPool = new Pool(q<SVGGElement>(overlay, '[data-part="labels"]'), 'text', 'ui-metric-label');
     new ResizeObserver(() => this.sized()).observe(this.stage);
+    try {
+      const v = JSON.parse(stored(VIEW_KEY) ?? 'null') as Partial<{ mode: ViewMode; nodeSize: NodeSize; showGrid: boolean; snapOn: boolean }> | null;
+      if (v?.mode && ['outline', 'fill', 'preview'].includes(v.mode)) this.mode = v.mode;
+      if (v?.nodeSize && v.nodeSize in NODE_PX) this.nodeSize = v.nodeSize;
+      if (typeof v?.showGrid === 'boolean') this.showGrid = v.showGrid;
+      if (typeof v?.snapOn === 'boolean') this.snapOn = v.snapOn;
+    } catch {
+      return;
+    }
   }
+
+  saveView(): void { store(VIEW_KEY, JSON.stringify({ mode: this.mode, nodeSize: this.nodeSize, showGrid: this.showGrid, snapOn: this.snapOn })); }
 
   get isOpen(): boolean { return !this.section.hidden; }
   get contours(): Contour[] { return this.draft ?? this.glyph?.contours ?? []; }
