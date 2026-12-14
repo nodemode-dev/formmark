@@ -2,6 +2,7 @@ import copy
 import json
 
 from fontTools import agl
+from fontTools.pens.pointPen import SegmentToPointPen
 
 from app.cmd.registry import CommandError, Param, command
 from app.doc import model, outline
@@ -267,6 +268,31 @@ def get(doc, name: str, master: str = "") -> dict:
                svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs),
                componentsPath=outline.svg_path({"contours": [], "components": g.get("components", [])}, glyphs))
     return out
+
+
+@command(
+    "glyph.decompose", "Decompose Components",
+    "Replace a glyph's components with their outlines, in one master or every master, so they can be edited; nested components are drawn through.",
+    params=(NAME, Param("all_masters", "boolean", "true decomposes in every master; the given or first master only when left out.", False), MASTER),
+    destructive=False, idempotent=True,
+)
+def decompose(doc, name: str, all_masters: bool = False, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    targets = range(len(data["masters"])) if all_masters else [model.master_index(data, master or None)]
+    added = 0
+    for i in targets:
+        glyphs = data["masters"][i]["glyphs"]
+        g = copy.deepcopy(glyphs[name])
+        if not g.get("components"):
+            continue
+        collect = outline.Collect()
+        outline.draw({"contours": [], "components": g["components"]}, glyphs, SegmentToPointPen(collect))
+        g["contours"] = g.get("contours", []) + collect.contours
+        g["components"] = []
+        added += len(collect.contours)
+        doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "contours_added": added}
 
 
 @command(

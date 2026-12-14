@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 25 tools an agent sees, each with whether it only reads.
-- Commands: the 19 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 26 tools an agent sees, each with whether it only reads.
+- Commands: the 20 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -19,6 +19,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `formmark_undo` | no | Undo the last changes, one step per command. Returns {revision, labels, label}: the new revision and the titles of the commands taken back, newest first. Nothing to undo answers an empty labels list. |
 | `cmd_font_set_info` | no | Set one font info field. Names, the licence, the version and units per em apply to every master; style name, metrics and italic angle to one master. Fields: familyName, styleName, copyright, trademark, note, openTypeNameDesigner, openTypeNameDesignerURL, openTypeNameManufacturer, openTypeNameManufacturerURL, openTypeNameLicense, openTypeNameLicenseURL, openTypeNameDescription, unitsPerEm, ascender, descender, xHeight, capHeight, versionMajor, versionMinor, italicAngle. An empty value clears a text field. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_add` | no | Add an empty glyph to every master, at the end of the glyph order or after a given glyph. Give a name, Unicode values, or both: a known name like A or aacute gets its Unicode value, and a Unicode value alone gets the standard name. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_decompose` | no | Replace a glyph's components with their outlines, in one master or every master, so they can be edited; nested components are drawn through. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_delete` | no | Delete a glyph from every master. A glyph other glyphs use as a component is kept, and the command names them. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_duplicate` | no | Copy a glyph in every master under a new name, without its Unicode values, right after the original. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_get` | yes | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. Only reads. |
@@ -43,6 +44,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | --- | --- | --- | --- | --- |
 | `font.set_info` | Set Font Info | no | `field` (string), `value` (string), `master` (string, optional) | Set one font info field. Names, the licence, the version and units per em apply to every master; style name, metrics and italic angle to one master. Fields: familyName, styleName, copyright, trademark, note, openTypeNameDesigner, openTypeNameDesignerURL, openTypeNameManufacturer, openTypeNameManufacturerURL, openTypeNameLicense, openTypeNameLicenseURL, openTypeNameDescription, unitsPerEm, ascender, descender, xHeight, capHeight, versionMajor, versionMinor, italicAngle. An empty value clears a text field. |
 | `glyph.add` | Add Glyph | no | `name` (string, optional), `unicodes` (string, optional), `width` (integer, optional), `after` (string, optional) | Add an empty glyph to every master, at the end of the glyph order or after a given glyph. Give a name, Unicode values, or both: a known name like A or aacute gets its Unicode value, and a Unicode value alone gets the standard name. |
+| `glyph.decompose` | Decompose Components | no | `name` (string), `all_masters` (boolean, optional), `master` (string, optional) | Replace a glyph's components with their outlines, in one master or every master, so they can be edited; nested components are drawn through. |
 | `glyph.delete` | Delete Glyph | no | `name` (string) | Delete a glyph from every master. A glyph other glyphs use as a component is kept, and the command names them. |
 | `glyph.duplicate` | Duplicate Glyph | no | `name` (string), `new_name` (string, optional) | Copy a glyph in every master under a new name, without its Unicode values, right after the original. |
 | `glyph.get` | Read Glyph | yes | `name` (string), `master` (string, optional) | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. |
