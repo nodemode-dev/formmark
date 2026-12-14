@@ -1,0 +1,281 @@
+import copy
+import json
+
+from fontTools import agl
+
+from app.cmd.registry import CommandError, Param, command
+from app.doc import model, outline
+
+NAME = Param("name", "string", "The glyph's name, as project.info lists it.", True, 63)
+MASTER = Param("master", "string", "The master's name; the first master when left out.", False, 63)
+UNICODES_MAX = 400
+OUTLINE_MAX = 400000
+
+
+def _glyph_names(doc) -> list[str]:
+    return doc.need()["glyphOrder"]
+
+
+def _have(doc, name: str) -> str:
+    if name not in doc.need()["masters"][0]["glyphs"]:
+        raise CommandError("There is no glyph %s." % name)
+    return name
+
+
+def _owner_of(doc, code: int, but: str = "") -> str | None:
+    for gname, g in doc.data["masters"][0]["glyphs"].items():
+        if gname != but and code in g.get("unicodes", []):
+            return gname
+    return None
+
+
+def glyph_data(name: str) -> dict:
+    try:
+        from glyphsLib import glyphdata
+        info = glyphdata.get_glyph(name)
+    except Exception:
+        return {}
+    return {"unicode": info.unicode, "category": info.category, "subCategory": info.subCategory, "productionName": info.production_name}
+
+
+def name_for(code: int) -> str:
+    return agl.UV2AGL.get(code) or ("uni%04X" % code if code <= 0xFFFF else "u%05X" % code)
+
+
+def _each_master(doc):
+    return range(len(doc.data["masters"]))
+
+
+@command(
+    "glyph.add", "Add Glyph",
+    "Add an empty glyph to every master, at the end of the glyph order or after a given glyph. Give a name, Unicode values, or both: a known name like A or aacute gets its Unicode value, and a Unicode value alone gets the standard name.",
+    params=(
+        Param("name", "string", "The new glyph's name.", False, 63),
+        Param("unicodes", "string", "Unicode values in hex, separated by spaces, like 0041 or U+1F600.", False, UNICODES_MAX),
+        Param("width", "integer", "The advance width in units; half the em for a font, the full em for an icon set, when left out.", False),
+        Param("after", "string", "Put the glyph after this one in the glyph order.", False, 63),
+    ),
+    destructive=False, idempotent=False,
+)
+def add(doc, name: str = "", unicodes: str = "", width: int | None = None, after: str = "") -> dict:
+    data = doc.need()
+    codes = model.parse_unicodes(unicodes)
+    if not name and not codes:
+        raise CommandError("glyph.add needs a name, Unicode values, or both.")
+    gname = model.check_glyph_name(name or name_for(codes[0]))
+    if gname in data["masters"][0]["glyphs"]:
+        raise CommandError("There is already a glyph %s." % gname)
+    if not codes:
+        found = glyph_data(gname).get("unicode")
+        if found and not _owner_of(doc, int(found, 16)):
+            codes = [int(found, 16)]
+    for code in codes:
+        other = _owner_of(doc, code)
+        if other:
+            raise CommandError("U+%04X already belongs to %s." % (code, other))
+    order = list(data["glyphOrder"])
+    if after:
+        _have(doc, after)
+        order.insert(order.index(after) + 1, gname)
+    else:
+        order.append(gname)
+    for i in _each_master(doc):
+        upm = data["masters"][i]["info"].get("unitsPerEm", 1000)
+        w = width if width is not None else (upm if data["kind"] == "icons" else upm // 2)
+        doc.set(("masters", i, "glyphs", gname), model.new_glyph(w, codes))
+    doc.set(("glyphOrder",), order)
+    return {"name": gname, "unicodes": ["%04X" % c for c in codes]}
+
+
+@command(
+    "glyph.rename", "Rename Glyph",
+    "Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it.",
+    params=(NAME, Param("new_name", "string", "The glyph's new name.", True, 63)),
+    destructive=False, idempotent=False,
+)
+def rename(doc, name: str, new_name: str) -> dict:
+    data = doc.need()
+    _have(doc, name)
+    new = model.check_glyph_name(new_name)
+    if new == name:
+        return {"name": new}
+    if new in data["masters"][0]["glyphs"]:
+        raise CommandError("There is already a glyph %s." % new)
+    for i in _each_master(doc):
+        master = data["masters"][i]
+        doc.set(("masters", i, "glyphs", new), copy.deepcopy(master["glyphs"][name]))
+        doc.delete(("masters", i, "glyphs", name))
+        for gname, g in list(master["glyphs"].items()):
+            if any(c["base"] == name for c in g.get("components", [])):
+                fixed = copy.deepcopy(g)
+                for c in fixed["components"]:
+                    if c["base"] == name:
+                        c["base"] = new
+                doc.set(("masters", i, "glyphs", gname), fixed)
+        kerning = master.get("kerning", {})
+        if name in kerning or any(name in r for r in kerning.values()):
+            fixed = {(new if l == name else l): {(new if r == name else r): v for r, v in rights.items()} for l, rights in kerning.items()}
+            doc.set(("masters", i, "kerning"), fixed)
+    doc.set(("glyphOrder",), [new if n == name else n for n in data["glyphOrder"]])
+    if any(name in members for members in data.get("groups", {}).values()):
+        doc.set(("groups",), {k: [new if n == name else n for n in v] for k, v in data["groups"].items()})
+    return {"name": new}
+
+
+@command(
+    "glyph.delete", "Delete Glyph",
+    "Delete a glyph from every master. A glyph other glyphs use as a component is kept, and the command names them.",
+    params=(NAME,),
+    destructive=True, idempotent=False,
+)
+def delete(doc, name: str) -> dict:
+    data = doc.need()
+    _have(doc, name)
+    users = sorted({g for m in data["masters"] for g, gl in m["glyphs"].items() if any(c["base"] == name for c in gl.get("components", []))})
+    if users:
+        raise CommandError("%s is a component of %s; change those glyphs first." % (name, ", ".join(users[:12])))
+    for i in _each_master(doc):
+        doc.delete(("masters", i, "glyphs", name))
+        kerning = data["masters"][i].get("kerning", {})
+        if name in kerning or any(name in r for r in kerning.values()):
+            doc.set(("masters", i, "kerning"), {l: {r: v for r, v in rights.items() if r != name} for l, rights in kerning.items() if l != name})
+    doc.set(("glyphOrder",), [n for n in data["glyphOrder"] if n != name])
+    if any(name in members for members in data.get("groups", {}).values()):
+        doc.set(("groups",), {k: [n for n in v if n != name] for k, v in data["groups"].items()})
+    return {"deleted": name}
+
+
+@command(
+    "glyph.duplicate", "Duplicate Glyph",
+    "Copy a glyph in every master under a new name, without its Unicode values, right after the original.",
+    params=(NAME, Param("new_name", "string", "The copy's name; the name with .001, .002 and so on when left out.", False, 63)),
+    destructive=False, idempotent=False,
+)
+def duplicate(doc, name: str, new_name: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    if new_name:
+        new = model.check_glyph_name(new_name)
+    else:
+        n = 1
+        while "%s.%03d" % (name, n) in data["masters"][0]["glyphs"]:
+            n += 1
+        new = "%s.%03d" % (name, n)
+    if new in data["masters"][0]["glyphs"]:
+        raise CommandError("There is already a glyph %s." % new)
+    for i in _each_master(doc):
+        g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+        g["unicodes"] = []
+        doc.set(("masters", i, "glyphs", new), g)
+    order = list(data["glyphOrder"])
+    order.insert(order.index(name) + 1, new)
+    doc.set(("glyphOrder",), order)
+    return {"name": new}
+
+
+@command(
+    "glyph.set_unicodes", "Set Unicode Values",
+    "Set a glyph's Unicode values in every master. An empty value clears them; a value another glyph has is refused.",
+    params=(NAME, Param("unicodes", "string", "Unicode values in hex, separated by spaces; empty to clear.", True, UNICODES_MAX)),
+    destructive=False, idempotent=True,
+)
+def set_unicodes(doc, name: str, unicodes: str) -> dict:
+    data = doc.need()
+    _have(doc, name)
+    codes = model.parse_unicodes(unicodes)
+    for code in codes:
+        other = _owner_of(doc, code, but=name)
+        if other:
+            raise CommandError("U+%04X already belongs to %s." % (code, other))
+    for i in _each_master(doc):
+        g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+        g["unicodes"] = codes
+        doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "unicodes": ["%04X" % c for c in codes]}
+
+
+@command(
+    "glyph.set_width", "Set Advance Width",
+    "Set a glyph's advance width in units, in one master.",
+    params=(NAME, Param("width", "integer", "The advance width, 0 to 100000.", True), MASTER),
+    destructive=False, idempotent=True,
+)
+def set_width(doc, name: str, width: int, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    if not 0 <= width <= 100000:
+        raise CommandError("A width is 0 to 100000 units.")
+    i = model.master_index(data, master or None)
+    g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    g["width"] = width
+    doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "width": width, "master": data["masters"][i]["name"]}
+
+
+@command(
+    "glyph.set_outline", "Set Glyph Outline",
+    "Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false.",
+    params=(
+        NAME,
+        Param("svg_path", "string", "SVG path data, like M100 0 L500 0 L300 700 Z.", False, OUTLINE_MAX),
+        Param("points", "string", "Contours as JSON: [[[x, y, type, smooth], ...], ...], in font units with y up.", False, OUTLINE_MAX),
+        Param("y_down", "boolean", "For svg_path: true (the default) reads y growing downward, as SVG does, and flips it about top.", False),
+        Param("top", "number", "For svg_path with y_down: the font height that SVG's y 0 lands on; the ascender when left out.", False),
+        Param("keep_components", "boolean", "false removes the glyph's components too; they are kept when left out.", False),
+        MASTER,
+    ),
+    destructive=False, idempotent=True,
+)
+def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bool = True, top: float | None = None,
+                keep_components: bool = True, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    if bool(svg_path) == bool(points):
+        raise CommandError("glyph.set_outline takes svg_path or points, one of the two.")
+    i = model.master_index(data, master or None)
+    info = data["masters"][i]["info"]
+    if svg_path:
+        contours = outline.from_svg(svg_path, (info.get("ascender", 0) if top is None else top) if y_down else None)
+    else:
+        try:
+            given = json.loads(points)
+        except ValueError:
+            raise CommandError("points is not valid JSON.") from None
+        contours = model.clean_contours(given)
+    g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    g["contours"] = contours
+    if not keep_components:
+        g["components"] = []
+    doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "master": data["masters"][i]["name"], "contours": len(contours), "points": sum(len(c) for c in contours)}
+
+
+@command(
+    "glyph.get", "Read Glyph",
+    "Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds.",
+    params=(NAME, MASTER),
+    read_only=True, destructive=False, idempotent=True,
+)
+def get(doc, name: str, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    i = model.master_index(data, master or None)
+    glyphs = data["masters"][i]["glyphs"]
+    g = glyphs[name]
+    out = copy.deepcopy(g)
+    out.update(name=name, master=data["masters"][i]["name"], unicodes=["%04X" % u for u in g.get("unicodes", [])],
+               svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs))
+    return out
+
+
+@command(
+    "glyph.info", "Glyph Name Data",
+    "Look up a glyph name in the Glyphs glyph data: its standard Unicode value, category, subcategory and production name. Works for names not in the project too.",
+    params=(NAME,),
+    read_only=True, destructive=False, idempotent=True,
+)
+def info(doc, name: str) -> dict:
+    found = glyph_data(name)
+    if not found:
+        raise CommandError("Nothing is known about the name %s." % name)
+    return {"name": name, **found}
