@@ -1,72 +1,47 @@
 import io
 import re
-import unicodedata
 
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.feaLib.error import FeatureLibError
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 
-from app.doc import outline
-
-POSITIONAL = ("isol", "init", "medi", "fina")
+from app.doc import features, outline
 
 
-def _presentation_forms(cmap: dict) -> dict:
-    forms = {tag: [] for tag in POSITIONAL}
-    names = {"<isolated>": "isol", "<initial>": "init", "<medial>": "medi", "<final>": "fina"}
-    for u, form_glyph in cmap.items():
-        if not (0xFB50 <= u <= 0xFDFF or 0xFE70 <= u <= 0xFEFF):
-            continue
-        parts = unicodedata.decomposition(chr(u)).split()
-        if len(parts) == 2 and parts[0] in names and int(parts[1], 16) in cmap:
-            forms[names[parts[0]]].append((cmap[int(parts[1], 16)], form_glyph))
-    return forms
+def _where(exc: Exception) -> tuple:
+    loc = getattr(exc, "location", None)
+    line = getattr(loc, "line", None)
+    column = getattr(loc, "column", None)
+    if line is None:
+        m = re.search(r":(\d+):(\d+)", str(exc))
+        if m:
+            line, column = int(m.group(1)), int(m.group(2))
+    lines = [x.strip() for x in str(exc).splitlines() if x.strip()]
+    message = re.sub(r"^[^:]*:\d+:\d+:\s*", "", " ".join(lines)) if lines else exc.__class__.__name__
+    message = re.sub(r"\s+at\s+\S+:\d+:\d+", "", message)
+    return line, column, message[:400]
 
 
-def _auto_features(order: list, features: str, cmap: dict | None = None) -> str:
-    have = set(order)
-    out = []
-    forms = _presentation_forms(cmap or {})
-    for tag in POSITIONAL:
-        if re.search(r"\bfeature\s+%s\b" % tag, features or ""):
-            continue
-        pairs = {n[: -len(tag) - 1]: n for n in order if n.endswith("." + tag) and n[: -len(tag) - 1] in have}
-        for base, form_glyph in forms[tag]:
-            pairs.setdefault(base, form_glyph)
-        subs = ["  sub %s by %s;" % (base, form_glyph) for base, form_glyph in pairs.items() if base != form_glyph]
-        if subs:
-            out.append("feature %s {\n  lookupflag IgnoreMarks;\n%s\n} %s;" % (tag, "\n".join(subs), tag))
-    return "\n".join(out)
+def metrics_font(project: dict, master_index: int = 0, outlines: bool = False, text: str | None = None):
+    built = build_font(project, master_index, outlines, text)
+    return built["data"], built["order"], built["warning"]
 
 
-def _kern(master: dict, order: list, groups: dict) -> str:
-    have = set(order)
-    lines = []
-    for left, rights in sorted((master.get("kerning") or {}).items()):
-        for right, value in sorted(rights.items()):
-            l_ok = left in have or (left.startswith("public.kern1.") and left in groups)
-            r_ok = right in have or (right.startswith("public.kern2.") and right in groups)
-            if l_ok and r_ok and value:
-                lines.append("  pos %s %s %d;" % ("@" + _cls(left) if left in groups else left, "@" + _cls(right) if right in groups else right, round(value)))
-    if not lines:
-        return ""
-    classes = "\n".join("@%s = [%s];" % (_cls(g), " ".join(m for m in members if m in have)) for g, members in groups.items() if g.startswith("public.kern") and any(m in have for m in members))
-    return "%s\nfeature kern {\n%s\n} kern;" % (classes, "\n".join(lines))
-
-
-def _cls(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_]", "_", name)
-
-
-def metrics_font(project: dict, master_index: int = 0, outlines: bool = False):
+def build_font(project: dict, master_index: int = 0, outlines: bool = False, text: str | None = None) -> dict:
     master = project["masters"][master_index]
-    glyphs = master["glyphs"]
+    glyphs = dict(master["glyphs"])
     info = master["info"]
     upm = int(info.get("unitsPerEm", 1000))
     order = [n for n in project["glyphOrder"] if n in glyphs]
     if ".notdef" in order:
         order.remove(".notdef")
     order = [".notdef"] + order
+    if project.get("kind") == "icons":
+        for name, code in features.icon_letters(project, master_index).items():
+            if name not in glyphs:
+                glyphs[name] = {"width": upm // 2, "unicodes": [code], "contours": [], "components": []}
+                order.append(name)
     fb = FontBuilder(upm, isTTF=False)
     fb.setupGlyphOrder(order)
     cmap = {}
@@ -92,16 +67,33 @@ def metrics_font(project: dict, master_index: int = 0, outlines: bool = False):
     fb.setupNameTable({"familyName": str(info.get("familyName", project["name"])), "styleName": str(info.get("styleName", "Regular"))})
     fb.setupOS2(sTypoAscender=asc, sTypoDescender=desc, usWinAscent=max(asc, 0), usWinDescent=max(-desc, 0))
     fb.setupPost()
-    fea = "\n".join(t for t in (project.get("features") or "", _auto_features(order, project.get("features") or "", cmap), _kern(master, order, project.get("groups") or {})) if t.strip())
+    fea, head, mine, used, _ = features.build(project, master_index, text)
     warning = ""
+    error = None
     if fea.strip():
         try:
             addOpenTypeFeaturesFromString(fb.font, fea)
-        except Exception as exc:
-            warning = "The features could not be built for the preview: %s" % str(exc).splitlines()[0][:300]
+        except (FeatureLibError, Exception) as exc:
+            line, column, message = _where(exc)
+            if line is not None and head < line <= head + mine:
+                error = {"line": line - head, "column": column, "message": message, "in": "features"}
+            else:
+                error = {"line": None, "column": column, "message": message, "in": "generated"}
+            warning = "The features could not be built for the preview: %s" % message[:300]
     buf = io.BytesIO()
     fb.font.recalcBBoxes = outlines
     if not outlines:
         fb.font["hhea"].advanceWidthMax = max((m[0] for m in fb.font["hmtx"].metrics.values()), default=0)
     fb.font.save(buf)
-    return buf.getvalue(), order, warning
+    return {"data": buf.getvalue(), "order": order, "warning": warning, "error": error, "generated": used, "font": fb.font}
+
+
+def check_features(project: dict, master_index: int = 0, text: str | None = None) -> dict:
+    last = build_font(project, master_index, text=text)
+    font = last["font"]
+    tags = set()
+    for table in ("GSUB", "GPOS"):
+        if table in font:
+            fl = font[table].table.FeatureList
+            tags.update(r.FeatureTag for r in (fl.FeatureRecord if fl else []))
+    return {"ok": last["error"] is None, "error": last["error"], "generated": last["generated"], "features": sorted(tags)}
