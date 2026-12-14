@@ -3,6 +3,9 @@ const s = (body: string): string => `<svg viewBox="0 0 24 24" fill="none" stroke
 export const ICONS: Record<string, string> = {
   menu: s('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   chevronRight: s('<path d="M10 7l5 5-5 5"/>'),
+  open: s('<path d="M3.5 7V5.5a1 1 0 0 1 1-1h4.2l2 2.2h8.8a1 1 0 0 1 1 1V9"/><path d="M3.5 19.5l2.6-9.2a1 1 0 0 1 1-.8h13.4a1 1 0 0 1 1 1.3l-2.4 8a1 1 0 0 1-1 .7z"/>'),
+  save: s('<path d="M5 4h11.5L20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M7.5 20v-6h9v6"/>'),
+  glyph: s('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8 17l4-10 4 10M9.5 13.5h5"/>'),
   search: s('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
   command: s('<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 10l2.5 2-2.5 2M12 14h4.5"/>'),
   undo: s('<path d="M9 5L4 10l5 5"/><path d="M4 10h10.5a5.5 5.5 0 0 1 0 11H11"/>'),

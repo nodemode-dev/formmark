@@ -4,6 +4,7 @@ import { commands, keyLabel } from './commands';
 import { anyDialogOpen } from './dialogs';
 import { el, isMac, q, setClass, setText, setTitle } from './dom';
 import { icon } from './icons';
+import { SHADOWED_ENGINE } from './project-dialogs';
 import { invoke } from './run';
 
 export type MenuItem = string | '-' | SubMenu;
@@ -349,12 +350,12 @@ export class MenuBar {
   }
 }
 
-const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', note: 'Edit', edit: 'Edit', view: 'View', glyph: 'Glyph', font: 'Font', icon: 'Icon', help: 'Help' };
+const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', project: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', font: 'Font', icon: 'Icon', help: 'Help' };
 const engineMenu = (c: CatalogueCommand): string => ENGINE_MENU[c.name.split('.')[0]] ?? 'Edit';
 
 function groupItems(name: string): MenuItem[] {
   const own = commands.all().filter((c) => c.group === name).map((c) => `window:${c.id}`);
-  const engine = catalogue.all().filter((c) => engineMenu(c) === name).map((c) => `engine:${c.name}`);
+  const engine = catalogue.all().filter((c) => engineMenu(c) === name && !SHADOWED_ENGINE.has(c.name)).map((c) => `engine:${c.name}`);
   return own.length && engine.length ? [...own, '-', ...engine] : [...own, ...engine];
 }
 
