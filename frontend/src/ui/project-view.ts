@@ -8,12 +8,19 @@ import { openNew, openOpen, openRecent } from './project-dialogs';
 import { projectStore } from './project-store';
 import { runCommand } from './run';
 
+const DEMOS = [
+  { id: 'FormMark-Demo-Icons', title: 'Demo icon set', about: '20 icons on the 24 grid' },
+  { id: 'FormMark-Demo-Sans', title: 'Demo Sans', about: 'Two masters on a weight axis' },
+  { id: 'FormMark-Demo-Duo', title: 'Demo Duo', about: 'The smallest variable font' },
+];
+
 const VIEW = `<section class="ui-start" aria-label="Start">
 <div class="ui-start-inner"><img class="ui-start-mark" src="/formmark-mark.png" alt="" width="72" height="72">
 <h1 class="ui-start-title">Make icons and type</h1>
 <p class="ui-start-lead">Start an icon set or a font, or open a .fmark project. UFO, designspace, Glyphs files and OTF, TTF and WOFF fonts import as new projects.</p>
 <div class="ui-start-actions"><button class="ui-btn ui-btn-primary" type="button" data-start="icons">${icon('add')}<span>New Icon Set</span></button><button class="ui-btn" type="button" data-start="font">${icon('add')}<span>New Font</span></button><button class="ui-btn" type="button" data-start="open">${icon('open')}<span>Open or Import</span></button></div>
-<h2 class="ui-start-sub" data-recent-head>Recent</h2><ol class="ui-recent ui-start-recent" aria-label="Recent projects"></ol></div></section>
+<h2 class="ui-start-sub" id="ui-demos-head">Demos</h2><ul class="ui-demos" aria-labelledby="ui-demos-head">${DEMOS.map((d) => `<li><button class="ui-demo" type="button" data-demo="${d.id}"><img src="/demos/${d.id}.png" alt="" width="320" height="120"><span class="ui-demo-title">${d.title}</span><span class="ui-demo-about">${d.about}</span></button></li>`).join('')}</ul>
+<h2 class="ui-start-sub" data-recent-head hidden>Recent</h2><ol class="ui-recent ui-start-recent" aria-label="Recent projects" hidden></ol></div></section>
 <section class="ui-project" aria-label="Project" hidden>
 <div class="ui-project-head"><h1 class="ui-project-name"></h1><span class="ui-project-kind"></span><span class="ui-project-count"></span><span class="ui-project-dirty" title="Unsaved changes" hidden></span><span class="ui-project-path"></span>
 <button class="ui-btn" type="button" data-save>${icon('save')}<span>Save</span></button></div>
@@ -156,6 +163,8 @@ onShellMounted(({ hosts }) => {
       if (what === 'open') openOpen(); else openNew(what === 'font' ? 'font' : 'icons');
       return;
     }
+    const demo = target.closest<HTMLElement>('[data-demo]');
+    if (demo?.dataset.demo) { void runCommand('project.open_demo', { id: demo.dataset.demo }); return; }
     const row = target.closest<HTMLElement>('.ui-start-recent .ui-recent-row');
     if (row?.dataset.key) { openRecent(row.dataset.key); return; }
     const cell = target.closest<HTMLElement>('.ui-cell');
