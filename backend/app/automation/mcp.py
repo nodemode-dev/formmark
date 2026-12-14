@@ -147,6 +147,24 @@ def read_only_names() -> list[str]:
     return [t["name"] for t in tool_list() if t["annotations"]["readOnlyHint"]]
 
 
+DISK = ("build.", "export.icons", "project.save", "project.save_as", "library.export", "library.backup", "library.restore")
+
+
+def writes_disk(name: str) -> bool:
+    return any(name == d or (d.endswith(".") and name.startswith(d)) for d in DISK) and name not in ("build.validate", "build.hinters", "build.verify")
+
+
+def follow(command: str, params: dict) -> None:
+    from app.doc import events
+
+    names = []
+    for key in ("name", "names", "glyph"):
+        v = (params or {}).get(key)
+        if isinstance(v, str):
+            names += [n for n in re.split(r"[\s,]+", v) if n]
+    events.publish({"type": "agent", "command": command, "glyphs": names[:50]})
+
+
 class Server:
     def __init__(self, who: str = OUTSIDE, client: str = ""):
         self.who = who
@@ -154,7 +172,10 @@ class Server:
         self.legacy = False
         self.handlers = {n: h for n, _, _, _, h in FIXED}
 
-    def gate(self, tool: str, what: str = "", lines: tuple = ()) -> None:
+    def gate(self, tool: str, what: str = "", lines: tuple = (), disk: bool = False) -> None:
+        if disk and self.who == TAB:
+            consent.ask(self.client or "an agent tab", tool, what, lines)
+            return
         if self.who == TAB:
             if consent.allowed_without_asking(tool) is False:
                 raise consent.Refused("The person has blocked agents in FormMark. Nothing was changed.")
@@ -174,10 +195,13 @@ class Server:
             return _result({"ok": False, "error": "There is no command %s. formmark_list_commands lists them." % name}, True)
         if entry.window_only:
             return _result({"ok": False, "error": entry.window_only_refusal(), "refused": True, "window_only": True}, True)
-        if not entry.read_only:
+        disk = writes_disk(entry.name)
+        if not entry.read_only or disk:
             clean = entry.clean(params)
-            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE else ())
+            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE or disk else (), disk)
         r = runner.run(name, params)
+        if r["ok"] and not entry.read_only:
+            follow(entry.name, params)
         return _result(r, not r["ok"])
 
     def capabilities(self) -> dict:
