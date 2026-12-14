@@ -1,9 +1,9 @@
 <h1 align="center">FormMark</h1>
 
 <p align="center">
-  <b>The smallest real Form app.</b><br>
-  An engine, a window and a list of notes, on your own computer with no account.<br>
-  Agents use it over MCP. Copy it, rename it, and it becomes a new app.
+  <b>The icon and font studio of the Form family.</b><br>
+  Draw icons, symbols and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.<br>
+  On your own computer, with no account. Agents drive it over MCP.
 </p>
 
 <p align="center">
@@ -26,15 +26,19 @@
 
 ## What it is
 
-FormMark keeps a list of notes. You add a note, remove one or clear the list, from the window, from the command line or through an agent; all three reach the same engine, so they always see the same list. That is all it does, on purpose: it is a whole Form app (launcher, engine, window, desktop shell, MCP server, skill packs, agent dock, check workflow and registry entry) with as little work of its own as an app can have, so a new app can start from something that already boots, builds and passes its checks.
+FormMark is where icons and type are made in the Form family. An icon is a glyph and a glyph is an icon: both are drawn on the same grid with the same tools, kept in the same library, and built into the same kinds of files, from a single SVG or PNG to an icon font or a variable OpenType font. Projects are `.fmark` folders that hold a UFO 3 font and a designspace file, open formats other font tools read too.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h3>One engine</h3>The engine owns the notes and every command. The window only shows what the engine says and sends it commands.</td>
-    <td width="33%" valign="top"><h3>One catalogue</h3>Each command is declared once; the MCP tools, the command line and the skill packs' reference are made from that list.</td>
-    <td width="33%" valign="top"><h3>Ready to rename</h3>One name, <code>formmark</code>, in every file and identifier, so a new app is a plain substitution away.</td>
+    <td width="33%" valign="top"><h3>One grid</h3>Icons on their keyline grids and glyphs on their metrics lines, drawn with one set of tools.</td>
+    <td width="33%" valign="top"><h3>One library</h3>Every icon you own, searchable by name, tag and set, with its licence beside it.</td>
+    <td width="33%" valign="top"><h3>One engine</h3>The window, the command line and every agent use the same commands, so an agent's work is yours to see and undo.</td>
   </tr>
 </table>
+
+### What works in this version
+
+0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The document it keeps is still the family template's example, a list of notes; the drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
 
 ## Quick start
 
@@ -55,7 +59,9 @@ On Windows use `formmark_oc_install.bat` and `formmark.bat`. `./formmark doctor`
 | Window preview | http://localhost:5431 | `npm run preview` in `frontend/` after a build |
 | Engine | http://127.0.0.1:8430 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
 
-The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it. The bundle needs the app's icons in `src-tauri/icons`, which this version does not carry yet.
+The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
+
+Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/PORTS.md) records the check.
 
 ## Built for agents
 
@@ -66,7 +72,7 @@ The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to 
 ./formmark agents sync | check       # write or check agents/manifest.json, the command reference and the mirrors
 ```
 
-A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Two skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code, and `formmark-driving`, for using the running app; its `references/command-catalogue.md` lists every tool and command and is written by `agents sync`. The agent dock in the window runs a terminal and the agent programs beside the notes, each tab connected to this engine.
+A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Two skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code, and `formmark-driving`, for using the running app; its `references/command-catalogue.md` lists every tool and command and is written by `agents sync`. The agent dock in the window runs a terminal and the agent programs beside your work, each tab connected to this engine.
 
 ## What FormMark sends over the network
 
@@ -94,7 +100,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.1.0, pre-release. It is made to run from source on macOS, Linux and Windows, and has been run from source on Linux; desktop builds come from formcompiler once the app has its icons. Releases are made by the family's compiler from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.1.0, the foundation. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 
