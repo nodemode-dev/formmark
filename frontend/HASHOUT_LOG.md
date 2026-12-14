@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## One layer scale for FormMark, declared before the canvas exists · 0.1.0 (src/styles/tokens.css)
+
+The glyph canvas (Phase 4) stacks five layers inside its own stacking context: the grid, the artwork, guides and metrics lines, point and handle markers, and the readouts drawn over them. They get `--z-canvas-grid` to `--z-canvas-hud` (1 to 5), below `--z-raised` (8), so nothing on the canvas can rise over a panel. Panels that sit over the canvas edges take `--z-panel` (50), under the chrome (100) and the menus (200). A dragged icon or glyph follows the pointer above dialogs and under toasts at `--z-drag` (2000). Every `z-index` in the window reads one of these tokens; `setup/check_layers.py` fails on a raw number anywhere else.
+
 ## Text on the accent is dark ink on dark, white on light · 0.1.0 (src/styles/tokens.css)
 
 White on `#99e05a` reads at 1.6:1, so a primary button's label vanished. `--text-on-accent` is `#0d1208` in the dark theme (11.9:1) and stays white in the light theme, where the accent is `#3d6f14` (6.0:1). The light block sets it itself, because the dark block's selector also matches the root in the light theme.

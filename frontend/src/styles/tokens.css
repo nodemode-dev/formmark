@@ -128,10 +128,17 @@
 
   --z-under: -1;
   --z-base: 0;
+  --z-canvas-grid: 1;
+  --z-canvas-art: 2;
+  --z-canvas-guides: 3;
+  --z-canvas-handles: 4;
+  --z-canvas-hud: 5;
   --z-raised: 8;
+  --z-panel: 50;
   --z-chrome: 100;
   --z-menu: 200;
   --z-modal: 1000;
+  --z-drag: 2000;
   --z-toast: 3000;
   --z-overlay: 50000;
 }
