@@ -120,6 +120,9 @@
   --panel-w: 264px;
   --main-max-w: 960px;
   --row-h: 36px;
+  --cell-w: 96px;
+  --cell-art: 72px;
+  --cell-h: 116px;
   --dialog-w: 440px;
   --palette-w: 560px;
   --menu-w: 280px;
