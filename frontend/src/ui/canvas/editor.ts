@@ -28,7 +28,7 @@ const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
-<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><path data-layer="glyph"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
+<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
@@ -64,6 +64,7 @@ export class Editor {
   readonly layers: Record<'bg' | 'grid' | 'metrics' | 'context' | 'guides' | 'tool', SVGGElement>;
   readonly glyphPath: SVGPathElement;
   readonly componentsPath: SVGPathElement;
+  readonly previewPath: SVGPathElement;
   readonly rulerTop: SVGSVGElement;
   readonly rulerLeft: SVGSVGElement;
   private readonly handlePool: Pool<'line'>;
@@ -101,6 +102,7 @@ export class Editor {
     this.layers = { bg: layer('bg'), grid: layer('grid'), metrics: layer('metrics'), context: layer('context'), guides: layer('guides'), tool: layer('tool') };
     this.glyphPath = q<SVGPathElement>(this.canvas, '[data-layer="glyph"]');
     this.componentsPath = q<SVGPathElement>(this.canvas, '[data-layer="components"]');
+    this.previewPath = q<SVGPathElement>(this.canvas, '[data-layer="preview"]');
     this.rulerTop = q<SVGSVGElement>(this.section, '.ui-ruler-top');
     this.rulerLeft = q<SVGSVGElement>(this.section, '.ui-ruler-left');
     const overlay = q<SVGGElement>(this.canvas, '[data-layer="overlay"]');
@@ -131,6 +133,8 @@ export class Editor {
   get tol(): number { return (NODE_PX[this.nodeSize] + 3) / this.camera.scale; }
 
   onRender(fn: (what: Set<Layer>) => void): void { this.listeners.add(fn); }
+
+  preview(d: string | null): void { attrs(this.previewPath, d ? { d, visibility: 'visible' } : { visibility: 'hidden' }); }
 
   addTool(t: Tool): void { this.tools.set(t.id, t); if (!this.tool) this.tool = t; }
 

@@ -41,6 +41,7 @@
 .ui-glyph-path.is-preview { fill: var(--text-primary); stroke: none; }
 .ui-components-path { fill: var(--text-muted); fill-opacity: 0.35; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ui-components-path.is-preview { fill-opacity: 1; stroke: none; fill: var(--text-primary); }
+.ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 .ui-handle { stroke: var(--text-muted); stroke-width: 1; }
 .ui-node { fill: var(--bg-primary); stroke: var(--text-primary); stroke-width: 1.2; }
