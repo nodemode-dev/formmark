@@ -1,0 +1,19 @@
+.ui-project:has(> .ui-fontbar:not([hidden])) { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.ui-fontbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 0 var(--space-2); }
+.ui-fontbar[hidden] { display: none; }
+.ui-fontbar .ui-input[type="search"] { width: 180px; }
+.ui-fontbar select.ui-input { width: auto; max-width: 180px; }
+.ui-fontbar-size { min-width: 160px; }
+.ui-fontbar-count { min-width: 120px; font-variant-numeric: tabular-nums; }
+.ui-grid > .ui-cell[hidden] { display: none; }
+
+.ui-fontlist { min-height: 0; overflow: auto; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); }
+.ui-fontlist[hidden] { display: none; }
+.ui-fontlist-table { width: 100%; border-collapse: collapse; font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+.ui-fontlist-table th { position: sticky; top: 0; z-index: var(--z-raised); padding: var(--space-1) var(--space-2); background: var(--bg-secondary); color: var(--text-muted); font-weight: var(--fw-bold); text-align: left; }
+.ui-fontlist-table td { padding: var(--space-hair) var(--space-2); border-top: var(--line-w) solid var(--line-1); color: var(--text-secondary); white-space: nowrap; }
+.ui-fontlist-table td.ui-fontlist-name { color: var(--text-primary); border-left: 4px solid var(--mark, transparent); }
+.ui-fontlist-table tr:hover td { background: var(--surface-2); }
+
+.ui-charset-list { display: flex; flex-wrap: wrap; gap: var(--space-1); max-height: 40vh; overflow-y: auto; }
+.ui-charset-item { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 var(--space-1); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-sm); color: var(--text-primary); font-size: var(--fs-14); }
