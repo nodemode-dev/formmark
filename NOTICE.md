@@ -1,5 +1,56 @@
-# Third-party notices
+# Notices
 
-FormMark is licensed under the Apache License 2.0 (see `LICENSE`). Copyright 2026 NodeAgentc, Inc.
+FormMark
+Copyright 2026 NodeAgentc, Inc.
+https://github.com/nodemode-dev/formmark
 
-This repository does not yet include or depend on any third-party work. Each work added later gets a row here, with its licence and the reason it is there, in the same change that adds it.
+This product is licensed under the Apache License 2.0 (see `LICENSE`).
+
+## Third-party works
+
+Every dependency, binary, font or asset gets a row here before it lands, with its licence and where it is used.
+
+### Adapted from the Form family
+
+FormMark was made from FormAnything's app template, which is FormCAD's skeleton with everything about drafting and modelling taken out. Every file it adapts comes from an Apache-2.0 family app.
+
+| Work | Licence | Where |
+| --- | --- | --- |
+| FormCAD 0.31.0 (nodemode-dev/formCAD): the launcher, the setup scripts and their batch twins, the agents kit (`setup/agents.py`), the check workflow, the engine's entry, core layout and command registry, the root documents | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `formmark`, `formmark.bat`, `formmark_oc_install`, `build_app`, `setup/`, `.github/workflows/ci.yml`, `backend/`, the root `.md` files |
+| FormVis (nodemode-dev/formvis): the design tokens, theme boot, shell, splash and window state | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/`, `src-tauri/` |
+| The family's shared agent dock module, copied unchanged and listed file by file in its `MANIFEST.json` | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/src/dock/` |
+
+FormMark was made from that template on 2026-12-13 with the template's own maker (`formapp.py new`, Form App Contract kit 1), whose `kit/` folder is Apache-2.0. Nothing outside `kit/` of the FormAnything repository, which is GPL-3.0-only, was copied.
+
+### Drawn for FormMark
+
+The app icon (`assets/app-icon/formmark.svg`, its 1024 pixel render, the generated sizes in `src-tauri/icons/`, `frontend/public/favicon.svg`) and the mark on the splash page are drawn for this project.
+
+### Window (frontend)
+
+| Work | Licence | Where |
+| --- | --- | --- |
+| @fontsource/inter 5.3.0, @fontsource/jetbrains-mono 5.3.0 | OFL-1.1 (fonts), MIT (package) | `frontend/package.json` |
+| @tauri-apps/api 2.12.5 | Apache-2.0 OR MIT | `frontend/package.json` |
+| @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0 | MIT, Copyright (c) 2017-2019 The xterm.js authors and others; the agent dock's terminal, loaded only when a tab opens | `frontend/package.json` |
+| @tauri-apps/cli 2.12.5, typescript 7.0.2, vite 8.3.5 | Apache-2.0 OR MIT, Apache-2.0, MIT | build tools, not shipped |
+
+### Engine (backend)
+
+| Work | Licence | Where |
+| --- | --- | --- |
+| fastapi 0.141.1 (with starlette and pydantic) | MIT (fastapi, pydantic), BSD-3-Clause (starlette) | `backend/requirements.txt` |
+| uvicorn 0.53.0 with its standard extra (uvloop, httptools, watchfiles, websockets, python-dotenv, PyYAML) | BSD-3-Clause (uvicorn, websockets, python-dotenv), MIT OR Apache-2.0 (uvloop), MIT (httptools, watchfiles, PyYAML) | `backend/requirements.txt` |
+| pytest 9.2.0 and httpx 0.29.0 (with httpcore, iniconfig, pluggy, packaging), for the check workflow's tests only, never in a build | MIT (pytest, iniconfig, pluggy); BSD-3-Clause (httpx, httpcore); Apache-2.0 OR BSD-2-Clause (packaging) | `backend/requirements-dev.txt` |
+| ptyprocess 0.7.0 | ISC; pure Python, the agent dock's pseudo-terminals on macOS and Linux | `backend/requirements.txt` (macOS and Linux only) |
+| pywinpty 3.0.5 | MIT; the agent dock's pseudo-terminals on Windows | `backend/requirements.txt` (Windows only) |
+| PyInstaller 6.22.3 | GPL-2.0-or-later with the bootloader exception | build tool only; the exception covers the bootloader inside the frozen engine |
+
+### Desktop shell
+
+| Work | Licence | Where |
+| --- | --- | --- |
+| tauri 2, tauri-plugin-shell, tauri-plugin-dialog, tauri-plugin-single-instance, regex, serde, serde_json | MIT OR Apache-2.0 | `src-tauri/Cargo.toml`, exact versions in `src-tauri/Cargo.lock` |
+| tauri-build 2 | MIT OR Apache-2.0; build tool only, run by `src-tauri/build.rs` | `src-tauri/Cargo.toml` (`build-dependencies`), exact version in `src-tauri/Cargo.lock` |
+| windows-sys 0.61.2 (Windows) | MIT OR Apache-2.0 | `src-tauri/Cargo.toml` |
+| objc2, objc2-app-kit (macOS) | MIT OR Apache-2.0 OR Zlib | `src-tauri/Cargo.toml` |

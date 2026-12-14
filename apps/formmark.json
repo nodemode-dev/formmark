@@ -1,0 +1,70 @@
+{
+  "app": "formmark",
+  "repository": "nodemode-dev/formmark",
+  "title": "FormMark",
+  "enabled": true,
+  "release": "draft",
+  "version": {
+    "file": "src-tauri/tauri.conf.json",
+    "pattern": ""
+  },
+  "checks": ["ci.yml"],
+  "platforms": ["macos-arm64", "macos-x64", "linux-x64", "windows-x64"],
+  "toolchain": {
+    "node": "22",
+    "python": "3.12",
+    "rust": true,
+    "rust_targets": "",
+    "rust_cache": ["src-tauri"],
+    "go": "",
+    "linux_packages": "",
+    "windows_msvc": false
+  },
+  "build": {
+    "mode": "contract",
+    "cli": "formmark",
+    "install": true,
+    "install_args": "--lite",
+    "install_desktop": true,
+    "windows_shell": "bash",
+    "macos": "",
+    "linux": "",
+    "windows": "",
+    "tauri_config": ""
+  },
+  "setup": {"macos": "", "linux": "", "windows": ""},
+  "post_build": {"macos": "", "linux": "", "windows": ""},
+  "artifacts": [],
+  "extras": [],
+  "assets": "",
+  "notes": "",
+  "updater": {
+    "tauri": false,
+    "tag_json": false,
+    "files": []
+  },
+  "signing": {
+    "macos": "apple",
+    "windows": "certificate"
+  },
+  "agents": {
+    "skills": "skills",
+    "mcp": true
+  },
+  "catalog": {
+    "id": "formmark",
+    "name": "FormMark",
+    "kind": "studio",
+    "summary": "The icon and font studio: draw icons and glyphs on one grid, keep a searchable library, build icon sets, icon fonts and OpenType fonts.",
+    "identifier": "ai.nodemode.formmark",
+    "licence": "Apache-2.0",
+    "state": "prelaunch",
+    "project_extensions": [],
+    "minimum_os": {
+      "macos": "macOS 14",
+      "windows": "",
+      "linux": "glibc 2.35"
+    }
+  },
+  "notes_for_owner": "Made from FormAnything's template. Windows runs ./formmark in Git Bash; if that fails on its first run, set windows_shell to cmd (formmark.bat passes --config on). install_args --lite installs everything, as the app has no optional part. The app's icons are in src-tauri/icons from 0.1.0. minimum_os repeats FormCAD's, built by the same pipeline. TrueType hinting (from 0.11.0) uses ttfautohint, which is never bundled: the app downloads it from formai-binaries (tag ttfautohint-<release>) on first use."
+}

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+fail=0
+ok() { printf '  ok     %s\n' "$1"; }
+bad() { printf '  FAIL   %s · %s\n' "$1" "$2"; fail=1; }
+warn() { printf '  warn   %s · %s\n' "$1" "$2"; }
+app_say "doctor · $(app_version) · $(app_os)"
+if app_node_ok; then ok "node $(node -v)"; else bad "node" "Node 22.12 or newer is required"; fi
+if command -v npm >/dev/null 2>&1; then ok "npm"; else bad "npm" "install npm"; fi
+if py="$(app_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required"; fi
+if [ -f "$FORMMARK_ROOT/backend/venv/bin/activate" ] || [ -f "$FORMMARK_ROOT/backend/venv/Scripts/activate" ]; then ok "engine venv"; else warn "engine venv" "run ./formmark install"; fi
+if [ -d "$FORMMARK_ROOT/frontend/node_modules" ]; then ok "frontend node_modules"; else warn "frontend deps" "run ./formmark install"; fi
+app_rust_env
+if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{print $2}') for desktop builds"; else warn "rust" "desktop builds need https://rustup.rs"; fi
+if [ "$(app_os)" = linux ]; then
+  if command -v cc >/dev/null 2>&1; then ok "c compiler for desktop builds"; else warn "c compiler" "desktop builds need one: sudo apt install build-essential"; fi
+  if ! command -v pkg-config >/dev/null; then
+    warn "pkg-config" "the desktop shell locates WebKitGTK and D-Bus through it: sudo apt install pkg-config"
+  else
+    while read -r module package; do
+      if found="$(pkg-config --modversion "$module" 2>/dev/null)"; then ok "$module $found"; else warn "$module" "the desktop shell links against it: sudo apt install $package"; fi
+    done <<'NEEDS'
+webkit2gtk-4.1 libwebkit2gtk-4.1-dev
+javascriptcoregtk-4.1 libwebkit2gtk-4.1-dev
+libsoup-3.0 libwebkit2gtk-4.1-dev
+gtk+-3.0 libwebkit2gtk-4.1-dev
+dbus-1 libdbus-1-dev
+NEEDS
+  fi
+  for tool in patchelf file; do
+    if command -v "$tool" >/dev/null 2>&1; then ok "$tool"; else warn "$tool" "only an AppImage bundle needs it: sudo apt install $tool"; fi
+  done
+fi
+if [ -x "$FORMMARK_ROOT/frontend/node_modules/.bin/tauri" ]; then ok "tauri command line"; else warn "tauri command line" "desktop builds need ./formmark install-desktop"; fi
+venv_py="$FORMMARK_ROOT/backend/venv/bin/python"
+[ -x "$venv_py" ] || venv_py="$FORMMARK_ROOT/backend/venv/Scripts/python.exe"
+if [ -x "$venv_py" ] && "$venv_py" -c "import PyInstaller" 2>/dev/null; then ok "pyinstaller in the engine venv"; else warn "pyinstaller" "freezing the engine for a desktop build needs ./formmark install-desktop"; fi
+if [ -n "$(ls "$FORMMARK_ROOT/src-tauri/icons" 2>/dev/null)" ]; then ok "desktop icons"; else warn "desktop icons" "src-tauri/icons is empty; the desktop bundle needs the app's icons"; fi
+for port in "$FORMMARK_WINDOW_PORT" "$FORMMARK_PREVIEW_PORT" "$FORMMARK_PORT"; do
+  if ! app_port_busy "$port"; then ok "port $port free"; else warn "port $port" "already in use"; fi
+done
+if [ -x "$venv_py" ] && app_port_busy "$FORMMARK_PORT"; then
+  said="$("$venv_py" -I -c "import json,sys,urllib.request as u;h=json.load(u.urlopen('http://127.0.0.1:%s/api/health' % sys.argv[1],timeout=2));print('restart' if h.get('app')=='formmark' and h.get('restart') else 'current')" "$FORMMARK_PORT" 2>/dev/null)" || said=""
+  if [ "$said" = restart ]; then warn "running engine" "it started before its code last changed, so it runs the old code: restart it (stop the app, then ./formmark) to use the new code"; elif [ "$said" = current ]; then ok "running engine runs the code on disk"; fi
+fi
+clash="$(app_engine_port_clash)"
+if [ -n "$clash" ]; then bad "engine port" "$clash"; fi
+if [ "$fail" = 0 ]; then app_say "ready"; else app_say "fix the FAIL lines above"; fi
+exit "$fail"

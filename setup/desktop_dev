@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+app_rust_env
+command -v cargo >/dev/null 2>&1 || app_die "Rust not found; run ./formmark install-desktop"
+[ -x "$FORMMARK_ROOT/frontend/node_modules/.bin/tauri" ] || app_die "the Tauri command line is missing; run ./formmark install-desktop"
+[ -x "$FORMMARK_ROOT/src-tauri/engine/formmark-engine$(app_exe)" ] || "$FORMMARK_ROOT/setup/freeze_backend"
+cd "$FORMMARK_ROOT"
+exec frontend/node_modules/.bin/tauri dev "$@"

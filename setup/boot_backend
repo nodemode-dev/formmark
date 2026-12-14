@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+app_engine_port_ok
+app_port_free "$FORMMARK_PORT"
+app_venv
+cd "$FORMMARK_ROOT/backend"
+watch=()
+if [ "${FORMMARK_RELOAD:-}" = 1 ] || [ "${1:-}" = --reload ]; then watch=(--reload --reload-dir app); fi
+exec python -m uvicorn app.main:app "${watch[@]}" --host 127.0.0.1 --port "$FORMMARK_PORT"

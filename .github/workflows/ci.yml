@@ -1,0 +1,122 @@
+name: ci
+
+on:
+  push:
+    branches: [main, 'compile_v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          python -m pip install pip==26.3
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Compile every module
+        run: python -m compileall -q app formmark_engine.py
+      - name: Self check
+        run: python formmark_engine.py --selfcheck
+      - name: Window authority and MCP tests
+        env:
+          PYTHON_KEYRING_BACKEND: keyring.backends.fail.Keyring
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: Boot the engine and probe it
+        run: |
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8430 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8430/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8430/api/health
+
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every z-index reads a layer token
+        run: python3 setup/check_layers.py
+      - name: Shell syntax and executable bits
+        run: |
+          status=0
+          for f in $(git ls-files); do
+            case "$f" in *.bat|*.py|*.md|*.yml|*.json|*.ts|*.css|*.html|*.rs|*.toml|*.txt|*.png|*.ico|*.icns|*.svg|*.woff2|*.lock) continue ;; esac
+            [ -f "$f" ] || continue
+            head -n 1 "$f" | grep -q '^#!.*sh' || continue
+            bash -n "$f" || status=1
+            if [ "$(git ls-files -s "$f" | cut -c1-6)" != "100755" ]; then echo "not executable: $f"; status=1; fi
+          done
+          exit $status
+      - name: No long dash in tracked markdown, no pictograph in tracked text
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          bad = []
+          for path in subprocess.check_output(['git', 'ls-files'], text=True).split():
+              try:
+                  text = open(path, encoding='utf-8').read()
+              except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+                  continue
+              markdown = path.endswith('.md')
+              for ch in text:
+                  cp = ord(ch)
+                  if (markdown and cp in (0x2013, 0x2014)) or 0x1F000 <= cp <= 0x1FAFF or 0x2600 <= cp <= 0x27BF:
+                      bad.append(f'{path}: U+{cp:04X}')
+                      break
+          print('\n'.join(bad) or 'clean')
+          sys.exit(1 if bad else 0)
+          PY
+
+  agents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the engine
+        run: setup/install_backend
+      - name: Check the catalogue, the manifest, the references and the mirrors
+        run: ./formmark agents check

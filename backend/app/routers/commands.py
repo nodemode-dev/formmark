@@ -1,0 +1,27 @@
+from fastapi import APIRouter, HTTPException
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
+
+from app.cmd import registry, runner
+
+router = APIRouter(tags=["commands"])
+
+
+class RunBody(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    params: dict = Field(default_factory=dict)
+
+
+@router.get("")
+def catalogue() -> dict:
+    return {"commands": registry.catalogue()}
+
+
+@router.post("/run")
+async def run(body: RunBody) -> dict:
+    try:
+        return await run_in_threadpool(runner.run, body.name, body.params)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except registry.CommandError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

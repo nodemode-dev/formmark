@@ -1,0 +1,7 @@
+.ui-topbar { position: relative; z-index: var(--z-chrome); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-width: 0; padding: 0 var(--space-2); border-bottom: var(--line-w) solid var(--line-0); background: var(--surface-1); }
+:root[data-shell="mac"] .ui-topbar { padding-left: var(--mac-buttons-w); }
+.ui-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-13); font-weight: var(--fw-bold); }
+.ui-topbar-tools { display: flex; align-items: center; gap: var(--space-1); }
+.ui-topbar-gap { width: var(--space-2); }
+.ui-menu-wrap { position: relative; display: flex; }
+.ui-menu-btn[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-primary); }

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+app_rust_env
+command -v cargo >/dev/null 2>&1 || app_die "Rust not found; run ./formmark install-desktop"
+[ -x "$FORMMARK_ROOT/frontend/node_modules/.bin/tauri" ] || app_die "the Tauri command line is missing; run ./formmark install-desktop"
+"$FORMMARK_ROOT/setup/build_frontend"
+"$FORMMARK_ROOT/setup/freeze_backend"
+cd "$FORMMARK_ROOT"
+[ -n "$(ls src-tauri/icons 2>/dev/null)" ] || app_say "src-tauri/icons is empty: the bundle needs the app's icons, see src-tauri/HASHOUT_LOG.md"
+frontend/node_modules/.bin/tauri build "$@"
+app_say "bundles are in ${CARGO_TARGET_DIR:-$FORMMARK_ROOT/src-tauri/target}/release/bundle"

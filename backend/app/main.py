@@ -1,0 +1,89 @@
+import asyncio
+import importlib
+import mimetypes
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.core import config, guard, runtime
+from app.routers.live import hub
+from app.services import consent, terminal
+
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+
+ROUTERS = [
+    ("app.routers.system", "/api"),
+    ("app.routers.live", "/api"),
+    ("app.routers.commands", "/api/commands"),
+    ("app.routers.doc", "/api"),
+    ("app.routers.terminal", "/api"),
+    ("app.routers.agents", "/api"),
+    ("app.routers.chat", "/api/agent/claude"),
+    ("app.routers.mcp", ""),
+]
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    data = config.data_dir()
+    runtime.start_logging(data)
+    guard.write_token(data)
+    loop = asyncio.get_running_loop()
+    hub.bind(loop)
+    terminal.bind(loop)
+    yield
+    consent.withdraw_all()
+    terminal.close_all()
+    runtime.stop_logging()
+    runtime.release(data)
+
+
+def register(app: FastAPI) -> None:
+    for path, prefix in ROUTERS:
+        try:
+            module = importlib.import_module(path)
+        except ModuleNotFoundError as err:
+            if err.name == path:
+                continue
+            raise
+        app.include_router(module.router, prefix=prefix)
+
+
+class Frontend(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        target = getattr(response, "path", None)
+        if target and os.path.basename(str(target)) == "index.html":
+            html = Path(target).read_text(encoding="utf-8")
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+        return response
+
+
+def create_app() -> FastAPI:
+    open_docs = os.environ.get("FORMMARK_API_DOCS") == "1"
+    app = FastAPI(
+        title=config.APP_NAME,
+        version=config.VERSION,
+        lifespan=lifespan,
+        docs_url="/docs" if open_docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if open_docs else None,
+    )
+    app.add_middleware(importlib.import_module("app.services.agent_feed").AgentFeed)
+    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(guard.Guard, origins=config.allowed_origins())
+    register(app)
+    dist = config.dist_dir()
+    if dist is not None:
+        app.mount("/", Frontend(directory=str(dist), html=True), name="frontend")
+    return app
+
+
+app = create_app()
