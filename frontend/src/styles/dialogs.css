@@ -40,12 +40,12 @@
 .ui-row > input[type="range"] { flex: 1; accent-color: var(--accent-color); }
 .ui-row > input[type="color"] { width: var(--ctl-md); height: var(--ctl-sm); padding: 0; border: var(--line-w) solid var(--line-2); border-radius: var(--radius-md); background: none; }
 .ui-row > output { min-width: 44px; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.ui-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-1); }
-.ui-swatch { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-2); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: none; color: var(--text-secondary); font: inherit; font-size: var(--fs-11); text-align: left; cursor: pointer; }
-.ui-swatch > i { width: 18px; height: 18px; border-radius: var(--radius-sm); border: var(--line-w) solid var(--line-2); }
-.ui-swatch > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-swatch:hover { background: var(--bg-hover); }
-.ui-swatch[aria-pressed="true"] { border-color: var(--accent-color); color: var(--text-primary); }
+.ui-settings-body .ui-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-1); }
+.ui-settings-body .ui-swatch { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: var(--space-2); width: auto; height: var(--ctl-md); padding: 0 var(--space-2); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: none; color: var(--text-secondary); font: inherit; font-size: var(--fs-11); text-align: left; cursor: pointer; }
+.ui-settings-body .ui-swatch > i { width: 18px; height: 18px; border-radius: var(--radius-sm); border: var(--line-w) solid var(--line-2); }
+.ui-settings-body .ui-swatch > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-settings-body .ui-swatch:hover { background: var(--bg-hover); }
+.ui-settings-body .ui-swatch[aria-pressed="true"] { border-color: var(--accent-color); color: var(--text-primary); }
 .ui-check { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-12); cursor: pointer; }
 .ui-check > input { accent-color: var(--accent-color); }
 .ui-answer { margin: 0; max-height: 50vh; overflow: auto; padding: var(--space-3); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-primary); font-family: var(--font-mono); user-select: text; -webkit-user-select: text; font-size: var(--fs-12); white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }

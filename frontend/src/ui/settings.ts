@@ -9,7 +9,7 @@ import { clampScale, readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE
 const pct = (scale: number): string => `${Math.round(scale * 100)}%`;
 
 class SettingsDialog {
-  private readonly dialog = new Dialog('Settings', 'settings');
+  private readonly dialog = new Dialog('Preferences', 'settings');
   private readonly presets: HTMLButtonElement[] = [];
   private readonly range: HTMLInputElement;
   private readonly readout: HTMLElement;
@@ -95,7 +95,7 @@ export function openSettings(): void {
 
 commands.add({
   id: 'app.settings',
-  title: 'Settings',
+  title: 'Preferences',
   summary: 'Interface size, theme and accent, and whether FormMark is in the applications menu when run as an AppImage.',
   icon: 'settings',
   group: 'File',

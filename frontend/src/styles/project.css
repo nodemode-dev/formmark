@@ -3,8 +3,12 @@
 .ui-start[hidden], .ui-project[hidden] { display: none; }
 
 .ui-start { overflow-y: auto; padding: var(--space-8) var(--space-6); }
-.ui-start-inner { display: grid; justify-items: start; gap: var(--space-3); max-width: 640px; margin: 0 auto; }
-.ui-start-mark { display: block; width: 72px; height: 72px; }
+.ui-start-inner { display: grid; justify-items: stretch; gap: var(--space-3); max-width: 920px; margin: 0 auto; }
+.ui-start-greet { margin: 0; color: var(--text-primary); font-size: 28px; font-weight: var(--fw-bold); letter-spacing: -0.01em; }
+.ui-start-intro { margin: 0 0 var(--space-3); max-width: 64ch; color: var(--text-secondary); font-size: var(--fs-14); line-height: 1.5; }
+.ui-start-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-5); padding: var(--space-6); border: var(--line-w) dashed var(--line-2); border-radius: var(--radius-lg, 14px); background: var(--bg-secondary); }
+.ui-start-hero-text { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.ui-start-mark { display: block; width: 64px; height: 64px; }
 .ui-start-title { margin: 0; color: var(--text-primary); font-size: var(--fs-18); font-weight: var(--fw-bold); }
 .ui-start-lead { margin: 0; color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.5; }
 .ui-start-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
