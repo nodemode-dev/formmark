@@ -87,7 +87,8 @@ def t_list_commands(server, a):
     word = str(a.get("filter") or "").lower()
     if word:
         items = [i for i in items if word in i["name"].lower() or word in i["title"].lower() or word in i["summary"].lower()]
-    return _result({"total": len(items), "commands": [i | {"tool": forms.tool_name(i["name"])} for i in items]})
+    by_name = {e.name: e for e in registry.commands()}
+    return _result({"total": len(items), "commands": [i | {"tool": forms.tool_name(i["name"]), "writes_files": forms.writes_disk(i["name"]), "example": forms.example(by_name[i["name"]])} for i in items]})
 
 
 def t_get_doc(server, a):
@@ -183,11 +184,7 @@ def read_only_names() -> list[str]:
     return [t["name"] for t in tool_list() if t["annotations"]["readOnlyHint"]]
 
 
-DISK = ("build.", "export.icons", "project.save", "project.save_as", "library.export", "library.backup", "library.restore")
-
-
-def writes_disk(name: str) -> bool:
-    return any(name == d or (d.endswith(".") and name.startswith(d)) for d in DISK) and name not in ("build.validate", "build.hinters", "build.verify")
+writes_disk = forms.writes_disk
 
 
 def follow(command: str, params: dict) -> None:
