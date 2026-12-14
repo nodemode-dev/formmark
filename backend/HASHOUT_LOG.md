@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Chat starts Claude Code with the same private files · 0.2.0 (app/services/chat.py)
+
+Chat already sends every message on stdin as stream-json (`-p --input-format stream-json`), never as an argument, which the family rules ask; only its start-up words still carried inline JSON and the note. It now takes `agent_programs.claude_files(port, NOTE)` with Chat's own note, passes the two paths, and drops the files with its token whenever the token goes (stop, exit, a failed start, a new start).
+
 ## Claude Code's settings and note live in private files; a refused first prompt is typed in · 0.2.0 (app/services/agent_programs.py, terminal.py)
 
 The family's launch rules (model: FormPDF). Claude Code got its MCP settings as inline JSON and the dock's note as `--append-system-prompt` words; on Windows those words pass through cmd.exe and the finder refuses quotes and braces in them. Now `claude_files` writes both into the Claude tab folder under the data folder, `mcp-<random>.json` (the entry reads the token from `FORMMARK_TAB_TOKEN`, so the file holds no secret) and `note-<random>.md`, both 0600, passed as `--mcp-config <file>` and `--append-system-prompt-file <file>`, and removed when the tab closes or fails to start. A tab's restart keeps its files, so it never points at a deleted file (the bug FormPath had). A first prompt goes on the command line when the finder accepts it; when it refuses it, the tab starts without it and `terminal.type_when_ready` types it in as a bracketed paste after the program's first output and a short settle. Codex, Cursor, Antigravity and Grok tabs take a first prompt the same typed way, since none of them takes one on the command line here. Exercised: both files are 0600 and named in the arguments; a typed paste reached a `cat` tab intact.

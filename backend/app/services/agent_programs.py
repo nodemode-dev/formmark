@@ -211,13 +211,13 @@ def write_guide(kind: str, folder: Path) -> None:
         _write_text(folder / ".cursor" / "rules" / "formmark.mdc", "---\ndescription: FormMark's agent dock tab\nalwaysApply: true\n---\n\n" + guide_text(kind))
 
 
-def claude_files(port: int) -> tuple[Path, Path]:
+def claude_files(port: int, note: str = NOTE) -> tuple[Path, Path]:
     folder = tab_folder("claude")
     stem = secrets.token_hex(6)
     config_file, note_file = folder / f"mcp-{stem}.json", folder / f"note-{stem}.md"
     _write_private(config_file, {"mcpServers": {SERVER: {"type": "http", "url": mcp_url(port), "headers": {HEADER: "${" + TOKEN_VAR + "}"}}}})
     with os.fdopen(os.open(note_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
-        fh.write(NOTE + "\n")
+        fh.write(note + "\n")
     return config_file, note_file
 
 
