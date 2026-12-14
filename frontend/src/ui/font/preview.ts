@@ -77,7 +77,7 @@ class Preview {
       if (!this.isOpen || this.source) return;
       if (kind === 'previews') { for (const n of names) if (this.defined.has(`pv-g-${n}`) || this.order.includes(n)) this.define(n, true); this.layout(); }
       if (kind === 'glyphs') { for (const n of names) this.define(n, true); this.later(); }
-      if (kind === 'all') this.later();
+      if (kind === 'all' || kind === 'type') this.later();
     });
   }
 

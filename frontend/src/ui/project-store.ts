@@ -1,10 +1,11 @@
 import { api, type GlyphPreview, type GlyphSummary, type ProjectDoc } from '../io/api';
 import { live, type DocEvent } from '../io/live';
 
-export type ChangeKind = 'all' | 'glyphs' | 'meta' | 'previews';
+export type ChangeKind = 'all' | 'glyphs' | 'meta' | 'previews' | 'type';
 export interface ProjectChange { doc: ProjectDoc; kind: ChangeKind; names: Set<string> }
 
 const GLYPH_PATH = /^masters\/\d+\/glyphs\/(.+)$/;
+const TYPE_PATH = /^(masters\/\d+\/kerning(\/.*)?|groups(\/.*)?|features|fea)$/;
 const BATCH = 200;
 const EMPTY: ProjectDoc = { open: false, revision: -1 };
 
@@ -52,6 +53,11 @@ export class ProjectStore {
   private event(e: DocEvent): void {
     if (e.revision === this.current.revision) {
       if (e.changed?.includes('path') || (e.dirty !== undefined && e.dirty !== this.current.dirty)) void this.load();
+      return;
+    }
+    if (this.current.open && e.revision === this.current.revision + 1 && e.changed?.length && e.changed.every((p) => TYPE_PATH.test(p))) {
+      this.current = { ...this.current, revision: e.revision, dirty: e.dirty ?? this.current.dirty };
+      this.emit('type', new Set(e.changed));
       return;
     }
     const names = new Set<string>();
