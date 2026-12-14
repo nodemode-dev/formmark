@@ -2,6 +2,12 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The side panel is FormDeck's and folds to a minirail · 0.15.0 (src/app.ts, src/ui/sidebar.ts, src/ui/icons.ts, src/styles/panel.css, src/styles/tokens.css, index.html)
+
+The sidebar takes FormDeck's Home side panel sizes and look: 232px (`--panel-w`, was 264px), the darkest surface, the brand in 15px, 34px items with the current one raised (`--surface-raised`, a hairline and `--sheen`, the icon in `--accent-ink`), the group titles under a rule, and Local only (Preferences at Network) above Preferences and Help at the foot. Its content scrolls inside `.ui-side-scroll`, so the panel itself can let the fold handle hang over the main area's edge, as FormDeck's does.
+
+The handle folds the panel to a 56px minirail (`--minirail-w`): icons only, the group titles as short rules, every item's name in its tooltip and `aria-label`. The choice is kept in `formmark.side` and set as `data-side="rail"` on the root by the first-paint script in `index.html`, before the shell exists, so a window that opens folded never shows the full panel first; folding writes only that attribute and the handle's label. The engine hashes the inline script when it serves the page, so the Content-Security-Policy follows the edit.
+
 ## The sidebar reaches the glyph editor through a command, never an import · 0.14.0 (src/ui/sidebar.ts)
 
 The Home command leaves the canvas by running `glyph.close_editor`, which is enabled only while a glyph is open, so it does nothing otherwise. An earlier draft imported the editor from `./canvas` instead. The sidebar loads before the project view, so that import ran the canvas module first: its editor mounted into the main area and the project view's markup, written a moment later, wiped it, and no glyph would open. Modules that load before `project-view` in `main.ts` must not import the canvas.
