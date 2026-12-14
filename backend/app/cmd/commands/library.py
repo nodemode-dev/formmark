@@ -25,6 +25,12 @@ def search(doc, query: str = "", set: str = "", style: str = "", category: str =
     return index.search(query, sets, style, category, licence, True if starred else None, limit, offset)
 
 
+@command("library.status", "Library Status", "How many icons the library holds, whether the bundled sets are loaded, how many sets are your own, how many shape signatures are known, its size on disk and its last backup.",
+         params=(), read_only=True, destructive=False, idempotent=True)
+def status(doc) -> dict:
+    return index.status()
+
+
 @command("library.sets", "Library Sets", "List the library's groups, sets with their licences and counts, smart sets, the styles and categories to filter by, and recent searches.",
          params=(), read_only=True, destructive=False, idempotent=True)
 def sets(doc) -> dict:

@@ -407,6 +407,19 @@ def _backup_if_due(c) -> None:
     threading.Thread(target=backup, args=("daily",), daemon=True).start()
 
 
+def status() -> dict:
+    with _lock:
+        c = db()
+        corpus = c.execute("select count(*), sum(loaded) from sets where kind = 'corpus'").fetchone()
+        icons = c.execute("select count(*) from icons").fetchone()[0]
+        own = c.execute("select count(*) from sets where kind != 'corpus'").fetchone()[0]
+        last = c.execute("select value from meta where key = 'backup'").fetchone()
+        shaped = c.execute("select count(*) from icons where sig is not null").fetchone()[0]
+    path = config.data_dir() / DB_NAME
+    return {"icons": icons, "corpusSets": corpus[0], "corpusLoaded": corpus[1] or 0, "ownSets": own, "shapesKnown": shaped,
+            "bytes": path.stat().st_size if path.exists() else 0, "lastBackup": float(last["value"]) if last else None, "backups": len(backups())}
+
+
 def backups() -> list:
     folder = config.data_dir() / BACKUPS
     return [{"path": str(p), "bytes": p.stat().st_size} for p in sorted(folder.glob("library-*.sqlite"), reverse=True)] if folder.is_dir() else []
