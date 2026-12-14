@@ -42,6 +42,14 @@ Agents and the command line can also recolour one palette colour across the whol
 
 Icon, Make Outline Variant and Make Filled Variant duplicate the icon as heart.outline or heart.filled. The pair is linked: each lists the other.
 
+## Weights and sizes
+
+Icon, Weight Axis gives a set of live stroke icons Light and Bold masters at the stroke widths you choose, so one drawing serves every weight from 100 to 900. Icon, Optical Sizes makes masters for pixel sizes such as 16, 20 and 24, with heavier strokes at the small sizes. Switch masters in the canvas's Masters panel and move its sliders to see any weight or size; see [[Variable-Fonts]].
+
+## Ligature words
+
+With ligatures on, typing an icon's name in the icon font shows the icon. Set a different word in the Icon panel's Ligature word; see [[Kerning-and-Features]].
+
 ## Checking the set
 
 Icon, Check Icon Set lists icons that differ from the set: a stroke width other than the set's (for drawn icons, the measured stems), shapes reaching into the padding, many points off the half-cell grid, and empty icons. Click an icon in the report to open it. The demo set in `assets/demo/FormMark-Demo-Icons.fmark` has two icons drawn thinner on purpose; the check names them.

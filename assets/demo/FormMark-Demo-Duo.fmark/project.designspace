@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<designspace format="5.0">
+  <axes>
+    <axis tag="wght" name="Weight" minimum="300" maximum="700" default="300"/>
+  </axes>
+  <sources>
+    <source filename="masters/Light.ufo" name="Light" familyname="Duo" stylename="Light">
+      <location>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="masters/Bold.ufo" name="Bold" familyname="Duo" stylename="Bold">
+      <location>
+        <dimension name="Weight" xvalue="700"/>
+      </location>
+    </source>
+  </sources>
+  <instances>
+    <instance name="Regular" familyname="Duo" stylename="Regular" filename="instances/Duo-Regular.ufo">
+      <location>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+      <lib>
+        <dict>
+          <key>ai.formmark.export</key>
+          <dict>
+            <key>static</key>
+            <true/>
+            <key>variable</key>
+            <true/>
+          </dict>
+        </dict>
+      </lib>
+    </instance>
+    <instance name="SemiBold" familyname="Duo" stylename="SemiBold" filename="instances/Duo-SemiBold.ufo">
+      <location>
+        <dimension name="Weight" xvalue="600"/>
+      </location>
+      <lib>
+        <dict>
+          <key>ai.formmark.export</key>
+          <dict>
+            <key>static</key>
+            <true/>
+            <key>variable</key>
+            <true/>
+          </dict>
+        </dict>
+      </lib>
+    </instance>
+  </instances>
+</designspace>

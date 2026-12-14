@@ -20,7 +20,20 @@ export class ProjectStore {
   private readonly listeners = new Set<(change: ProjectChange) => void>();
   private readonly failures = new Set<(err: unknown) => void>();
 
+  private chosen = '';
+
   get doc(): ProjectDoc { return this.current; }
+
+  get master(): string { return this.chosen; }
+
+  setMaster(name: string): void {
+    const masters = this.current.masters ?? [];
+    const next = masters[0]?.name === name ? '' : name;
+    if (next === this.chosen || (next && !masters.some((m) => m.name === next))) return;
+    this.chosen = next;
+    this.previews.clear();
+    this.emit('all', new Set((this.current.glyphs ?? []).map((g) => g.name)));
+  }
 
   preview(name: string): GlyphPreview | undefined { return this.previews.get(name); }
 
@@ -83,7 +96,7 @@ export class ProjectStore {
   private async patch(e: DocEvent, names: Set<string>): Promise<void> {
     let reply: { revision: number; glyphs: Record<string, GlyphPreview> };
     try {
-      reply = await api.previews([...names]);
+      reply = await api.previews([...names], this.chosen);
     } catch {
       void this.load();
       return;
@@ -136,6 +149,7 @@ export class ProjectStore {
       if (!was || !sameSummary(was, g)) changed.add(g.name);
     }
     if (next.revision !== this.current.revision) this.previews.clear();
+    if (this.chosen && !(next.masters ?? []).some((m) => m.name === this.chosen)) this.chosen = '';
     this.current = next;
     this.index = new Map((next.glyphs ?? []).map((g, i) => [g.name, i]));
     this.emit('all', changed);
@@ -148,7 +162,7 @@ export class ProjectStore {
     if (this.wanted.size) this.want([]);
     if (!names.length) return;
     try {
-      const reply = await api.previews(names);
+      const reply = await api.previews(names, this.chosen);
       if (reply.revision !== this.current.revision) return;
       const got = new Set<string>();
       for (const [name, p] of Object.entries(reply.glyphs)) { this.previews.set(name, p); got.add(name); }

@@ -3,7 +3,7 @@ export interface GlyphPreview extends GlyphSummary { path: string; layers?: Arra
 export interface ProjectDoc {
   open: boolean; revision: number; dirty?: boolean; path?: string | null; recent?: string[]; restored?: boolean;
   kind?: 'icons' | 'font'; name?: string; unitsPerEm?: number; ascender?: number; descender?: number; xHeight?: number | null; capHeight?: number | null;
-  masters?: Array<{ name: string; location: Record<string, number> }>; glyphCount?: number; glyphs?: GlyphSummary[]; grid?: number | null;
+  masters?: Array<{ name: string; location: Record<string, number> }>; instances?: Array<{ name: string; location: Record<string, number>; static: boolean; variable: boolean }>; glyphCount?: number; glyphs?: GlyphSummary[]; grid?: number | null;
   iconStyle?: IconStyle | null;
 }
 export interface IconStyle {

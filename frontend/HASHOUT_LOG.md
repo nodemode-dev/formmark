@@ -2,6 +2,16 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Masters, the axes panel, the variable preview and the axes dialog · 0.10.0 (src/ui/project-store.ts, src/ui/font/masters.ts, axes-dialog.ts, icon-axes.ts, preview.ts, kerning.ts, kern-table.ts, src/ui/canvas/axes-panel.ts, editor.ts)
+
+The chosen master lives in the project store, so the grid, the canvas, the kerning views and the preview all follow one choice; changing it clears the preview cache and emits a full change, which every view already handles by asking again. The first master is stored as the empty choice, so commands that leave `master` out keep meaning the first.
+
+The canvas shows interpolation as a dashed ghost in a group placed right after the context layer, in the same font-unit space, and only its `d` changes as sliders move. Kink markers are pooled circles in the same group. The compatibility line is asked for a quarter second after the glyph changes.
+
+The text preview keeps its glyph definitions when the place changes and swaps their paths when the interpolated ones arrive, so nothing blanks between positions; the shaping font is rebuilt for the place, and if the slider moved while a build was in flight one more build follows for where it stopped.
+
+The avar editor draws user values across and design values up; points move only vertically and cannot pass their neighbours, so the mapping always rises.
+
 ## Kerning, the feature editor and preview features · 0.9.0 (src/ui/font/kerning.ts, kern-table.ts, kern-groups.ts, features-view.ts, space-dialog.ts, overlay.ts, src/ui/project-store.ts, src/ui/menubar.ts, src/ui/canvas/icon-panel.ts, src/styles/kerning.css, src/styles/features.css)
 
 Kerning, group and feature changes arrive as events whose paths are all `masters/N/kerning...`, `groups...`, `features` or `fea`; the store now takes the revision and emits a `type` change instead of reloading every glyph summary, which on a big font cost a second per nudge and cleared the preview cache.

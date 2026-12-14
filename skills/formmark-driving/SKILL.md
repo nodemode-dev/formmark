@@ -23,6 +23,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | Finding icons in the library, placing them in the open set, copying them as SVG or JSX, licences and credit, organizing the library when asked | `sub-skills/icon-library/SUB-SKILL.md` |
 | A font's info and vertical metrics, the glyph table, character sets and missing glyphs, sidebearings, tabular figures, metrics keys, the preview font | `sub-skills/font-basics/SUB-SKILL.md` |
 | Kerning groups, pairs, exceptions and locks, spacing and kerning proposals, OpenType feature code and generated features, icon ligatures | `sub-skills/kerning-and-features/SUB-SKILL.md` |
+| Axes and mappings, masters, named instances, interpolation and compatibility, alternate and intermediate layers, icon weight and optical size axes | `sub-skills/variable-fonts/SUB-SKILL.md` |
 | Working from a tab of the agent dock, beside a person in the open window | `sub-skills/agent-dock/SUB-SKILL.md` |
 
 ## Core loop

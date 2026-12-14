@@ -2,6 +2,28 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.10.0
+
+Masters, axes and variable fonts.
+
+For the person using it:
+
+- Font, Axes and Masters (Ctrl+Alt+A, Command+Option+A): add Weight, Width, Optical size, Slant, Italic or custom axes; draw an axis's avar curve; add masters as copies or interpolations; extrapolate a Light or a Black; name instances and choose whether each exports as a static font and in the variable font; see the STAT names.
+- A master menu in the font view and the canvas: the grid, the canvas, kerning and the preview show and edit the master you choose.
+- Compatibility: a check for contours, points, curves, components and anchors, with one-button fixes for contour order, start points and directions, and warnings where smooth curves kink between masters; on the canvas for the open glyph too.
+- Axis sliders on the canvas draw the interpolated outline over the master; the text preview sets the line at any place or named instance, with widths and kerning interpolated.
+- Alternate layers that switch along an axis (exported as feature variations) and intermediate layers for one glyph between masters.
+- Kerning per master.
+- Icon, Weight Axis and Optical Sizes: stroke icons at every weight and size from one drawing.
+- A Light and Bold demo family in `assets/demo/`.
+
+For developers:
+
+- `app/doc/interp.py`: interpolation through fontTools' variation model with mappings and extrapolation, the compatibility check, fixes and instances.
+- The designspace keeps axis maps, instances, rules and intermediate layers, and builds unchanged in fontmake.
+- 24 new commands: `axis.add`, `set`, `remove`, `set_map`; `master.add`, `extrapolate`, `remove`, `set`; `instance.add`, `set`, `remove`; `font.axes`; `interp.check`, `fix`, `glyph`, `previews`, `preview_binary`; `layer.add_alternate`, `remove_alternate`, `add_intermediate`, `set_intermediate`, `remove_intermediate`; `icon.weight_axis`, `icon.optical_sizes`. 144 commands and 150 MCP tools in all.
+- The driving pack gains a variable-fonts sub-skill.
+
 ## 0.9.0
 
 Kerning and OpenType features.

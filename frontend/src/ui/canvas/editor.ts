@@ -191,7 +191,7 @@ export class Editor {
     const token = ++this.loadToken;
     let r: unknown;
     try {
-      r = await api.run('glyph.get', { name });
+      r = await api.run('glyph.get', projectStore.master ? { name, master: projectStore.master } : { name });
     } catch (err) {
       noticeError(err);
       return;

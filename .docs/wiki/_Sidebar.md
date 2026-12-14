@@ -7,4 +7,5 @@
 - [[Library]]
 - [[Font-Basics]]
 - [[Kerning-and-Features]]
+- [[Variable-Fonts]]
 - [[Agents]]

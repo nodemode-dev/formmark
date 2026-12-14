@@ -32,6 +32,12 @@
 .ui-metrics-box { fill: var(--bg-secondary); opacity: 0.45; }
 .ui-metric-label { fill: var(--text-muted); font-size: 10px; font-family: var(--font-mono); }
 .ui-context-glyph { fill: var(--text-muted); opacity: 0.5; }
+.ui-interp-ghost { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-axis-row { grid-template-columns: 72px minmax(0, 1fr) 44px; align-items: center; }
+.ui-interp-kink { fill: none; stroke: var(--danger); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-ax-compat { color: var(--text-secondary); }
+.ui-axis-row output { font-variant-numeric: tabular-nums; text-align: right; color: var(--text-secondary); font-size: var(--fs-12); }
+.ui-master-select[hidden] { display: none; }
 .ui-guide { stroke: var(--accent-color); stroke-width: 1; fill: none; opacity: 0.7; }
 .ui-guide.is-new { stroke-dasharray: 4 3; }
 

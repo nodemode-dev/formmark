@@ -201,6 +201,7 @@ def summary(project: dict | None) -> dict:
         "xHeight": first["info"].get("xHeight"), "capHeight": first["info"].get("capHeight"),
         "masters": [{"name": m["name"], "location": m["location"]} for m in project["masters"]],
         "axes": copy.deepcopy(project["axes"]), "glyphCount": len(project["glyphOrder"]),
+        "instances": copy.deepcopy(project.get("instances") or []),
         "glyphs": [glyph_summary(n, first["glyphs"][n]) for n in project["glyphOrder"] if n in first["glyphs"]],
         "grid": project.get("icons", {}).get("grid"),
         "iconStyle": ({k: v for k, v in icons_settings(project).items() if k in ("grid", "padding", "keyline", "stroke", "cornerRadius", "guides", "palettes")}
@@ -228,4 +229,51 @@ def check_project(project) -> dict:
         order.extend(sorted(missing))
     project["glyphOrder"] = [n for n in order if n in names]
     project["fea"] = clean_fea(project.get("fea"))
+    project["axes"] = [clean_axis(a) for a in project.get("axes") or []]
+    axis_names = {a["name"] for a in project["axes"]}
+    project["instances"] = [i for i in (clean_instance(x, axis_names) for x in project.get("instances") or []) if i]
+    project["rules"] = [r for r in (clean_rule(x, axis_names, names) for x in project.get("rules") or []) if r]
+    project["sparse"] = [s for s in (project.get("sparse") or []) if isinstance(s, dict) and isinstance(s.get("glyphs"), dict) and set(s["glyphs"]) <= names]
     return project
+
+
+AXIS_TAG = re.compile(r"^[A-Za-z0-9 ]{4}$")
+
+
+def clean_axis(a: dict) -> dict:
+    out = {"name": str(a["name"])[:63], "tag": str(a["tag"])[:4], "minimum": float(a["minimum"]), "default": float(a["default"]), "maximum": float(a["maximum"])}
+    if not out["minimum"] <= out["default"] <= out["maximum"]:
+        raise ModelError("Axis %s needs minimum <= default <= maximum." % out["name"])
+    pairs = [[float(u), float(d)] for u, d in (a.get("map") or [])]
+    if pairs:
+        out["map"] = sorted(pairs)
+    if a.get("hidden"):
+        out["hidden"] = True
+    for key in ("minimum", "default", "maximum"):
+        if out[key] == int(out[key]):
+            out[key] = int(out[key])
+    return out
+
+
+def clean_location(loc, axis_names: set) -> dict:
+    if not isinstance(loc, dict):
+        return {}
+    return {k: float(v) for k, v in loc.items() if k in axis_names and isinstance(v, (int, float))}
+
+
+def clean_instance(x, axis_names: set) -> dict | None:
+    if not isinstance(x, dict) or not str(x.get("name") or "").strip():
+        return None
+    return {"name": str(x["name"]).strip()[:63], "location": clean_location(x.get("location"), axis_names),
+            "static": x.get("static", True) is not False, "variable": x.get("variable", True) is not False}
+
+
+def clean_rule(x, axis_names: set, glyphs: set) -> dict | None:
+    if not isinstance(x, dict):
+        return None
+    conds = [{"axis": c["axis"], "minimum": float(c["minimum"]), "maximum": float(c["maximum"])} for c in x.get("conditions") or []
+             if isinstance(c, dict) and c.get("axis") in axis_names]
+    subs = [[a, b] for a, b in x.get("subs") or [] if a in glyphs and b in glyphs]
+    if not conds or not subs:
+        return None
+    return {"name": str(x.get("name") or "alternate")[:63], "conditions": conds, "subs": subs}

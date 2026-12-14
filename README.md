@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.9.0" src="https://img.shields.io/badge/status-Live%20--%20v0.9.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.10.0" src="https://img.shields.io/badge/status-Live%20--%20v0.10.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -38,6 +38,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.10.0 adds variable fonts: axes with avar curves, masters you switch between and extrapolate, named instances with STAT names, a compatibility check that fixes order, start points and directions and marks kinks, interpolation drawn over the master as you move a slider and a text preview at any place on the axes, alternate and intermediate layers, kerning per master, weight and optical size axes for stroke icons, and a designspace that fontmake builds as FormMark saves it. See [Variable fonts](.docs/wiki/Variable-Fonts.md).
 
 0.9.0 adds kerning and features: kerning groups on a drag-and-drop shelf, kerning in real words in twelve languages (right to left included) by keys, dragging or typing, exceptions and locks, a pairs table that scrolls through tens of thousands of pairs with bulk edits, spacing and kerning proposals by rule, a feature code editor that colours, completes and compiles as you type, features generated from glyph names, anchors and kerning (kern, mark, liga, small caps, figures, fractions, stylistic sets), feature chips in the preview, and ligature words for icon fonts. See [Kerning and features](.docs/wiki/Kerning-and-Features.md).
 
@@ -115,7 +117,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.9.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), and kerning with OpenType features; masters, axes and variable fonts are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.10.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, and masters, axes and variable fonts; building and exporting fonts, icon fonts and icon files is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 
