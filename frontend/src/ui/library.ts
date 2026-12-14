@@ -23,7 +23,7 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <div class="ui-lib-side-actions"><button class="ui-btn" type="button" data-lib="smart">${glyph('add')}<span>New smart set</span></button>
 <button class="ui-btn" type="button" data-lib="folder">Import folder...</button><button class="ui-btn" type="button" data-lib="font">Import icon font...</button>
 <button class="ui-btn" type="button" data-lib="sprite">Import sprite...</button><button class="ui-btn" type="button" data-lib="project">Add open project</button>
-<button class="ui-btn" type="button" data-lib="backup">Back up library</button><button class="ui-btn" type="button" data-lib="restore">Restore a backup...</button></div></aside>
+<button class="ui-btn" type="button" data-lib="export">Export these icons...</button><button class="ui-btn" type="button" data-lib="backup">Back up library</button><button class="ui-btn" type="button" data-lib="restore">Restore a backup...</button></div></aside>
 <div class="ui-lib-main"><div class="ui-lib-bar">
 <input class="ui-input ui-lib-search" type="search" name="q" placeholder="Search 38,971 icons: arrow left, &quot;exact words&quot;, -exclude, tag:arrow set:lucide" autocomplete="off" spellcheck="false" list="ui-lib-recent" aria-label="Search the library"><datalist id="ui-lib-recent"></datalist>
 <select class="ui-input" name="style" aria-label="Style"><option value="">Any style</option></select>
@@ -438,6 +438,16 @@ class Library {
     else if (act === 'sprite') ask('Import a sprite', 'The SVG sprite or PNG sheet\'s path (for a PNG, add a space and the cell size)', (text) => { const [path, cell] = text.split(/\s+(?=\d+$)/); return this.importing('library.import_sprite', { path, cell: cell ? Number(cell) : 0 }); });
     else if (act === 'project') void this.importing('library.add_project', {});
     else if (act === 'restore') void restoreDialog.show();
+    else if (act === 'export') {
+      const query = [this.scope.smart ? this.sets?.smart.find((s) => s.id === this.scope.smart)?.query ?? '' : '', this.query, this.scope.starred ? 'starred:yes' : ''].filter(Boolean).join(' ');
+      if (!this.scope.set && !query) { notice('Choose a set, a smart set or a search to export.', 'info'); return; }
+      ask('Export icons as SVG files', `A folder on this computer for the ${this.total.toLocaleString()} icons shown`, async (folder) => {
+        try {
+          const r = await api.run('library.export', { folder, set: this.scope.set ?? '', query, size: this.size }) as { result: { written: number; kept: number; folder: string } };
+          notice(`Wrote ${r.result.written} SVG files to ${r.result.folder}${r.result.kept ? `; ${r.result.kept} already there were left alone` : ''}.`, 'ok');
+        } catch (err) { noticeError(err); }
+      });
+    }
     else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(`Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
   }
 
