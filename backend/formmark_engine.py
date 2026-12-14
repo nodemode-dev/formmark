@@ -58,29 +58,31 @@ def selfcheck() -> int:
 
 
 def watch_parent() -> None:
-    if os.name != "posix":
-        return
-    shell = os.environ.get("FORMMARK_SHELL_PID", "")
-    watched = int(shell) if shell.isdigit() and int(shell) > 0 else 0
+    from app.core import runtime
+
+    watched = runtime.shell_pid()
     parent = os.getppid()
+    if os.name != "posix" and not watched:
+        return
     if not watched and parent <= 1:
         return
     import shutil
     import threading
     import time
 
-    def alive(pid: int) -> bool:
+    handle = None
+    if runtime.WINDOWS:
         try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
+            handle = runtime.open_process(watched, runtime.SYNCHRONIZE)
         except PermissionError:
-            return True
-        return True
+            return
 
     def run() -> None:
-        if watched:
-            while alive(watched):
+        if handle is not None:
+            while runtime._kernel().WaitForSingleObject(handle, 2000) == runtime.WAIT_TIMEOUT:
+                pass
+        elif watched:
+            while runtime.alive(watched):
                 time.sleep(2)
         else:
             while os.getppid() == parent:
@@ -180,7 +182,9 @@ def main() -> int:
         trial = data / f".writable-{os.getpid()}"
         trial.write_text("", encoding="utf-8")
         trial.unlink()
-        runtime.claim(data)
+        ended = runtime.claim(data, runtime.shell_pid())
+        if ended:
+            sys.stderr.write(f"[formmark] ended engine process {ended}, left running by a window that had closed\n")
     except runtime.AlreadyRunning as err:
         return cannot_start(f"{err} Close that copy first, or start this one with --user-data-dir naming another folder.", 2)
     except OSError as err:
