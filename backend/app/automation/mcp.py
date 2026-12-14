@@ -224,8 +224,10 @@ class Server:
         self.handlers = {n: h for n, _, _, _, h in FIXED}
 
     def gate(self, tool: str, what: str = "", lines: tuple = (), disk: bool = False) -> None:
-        if disk and self.who == TAB:
-            consent.ask(self.client or "an agent tab", tool, what, lines)
+        if disk:
+            if self.who == HEADLESS:
+                raise consent.Refused("This writes files, and FormMark is not open, so nobody can allow it. Ask the person to start the app, or to run it from FormMark's command line themselves.")
+            consent.ask(self.client or "an agent tab", tool, what, lines, every_time=True)
             return
         if self.who == TAB:
             if consent.allowed_without_asking(tool) is False:
