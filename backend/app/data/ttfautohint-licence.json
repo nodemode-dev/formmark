@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "program": "ttfautohint",
+  "release": "1.8.4",
+  "licence": "FTL AND LGPL-2.1-or-later AND MIT-Modern-Variant",
+  "url": "https://github.com/nodemode-dev/formai-binaries/releases/download/ttfautohint-1.8.4/{archive}",
+  "targets": {},
+  "files": []
+}
