@@ -17,6 +17,7 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 | Ellipse | E | Drag from a corner; Shift for a circle, Alt from the centre. |
 | Polygon and star | Y | Drag; Sides sets the corners, Star % turns it into a star. |
 | Measure | M | Drag a line to read its length and angle, and the thickness of every stem it crosses. |
+| Knife | K | Drag a line across the filled outline to cut it into pieces; Shift keeps to 45 degree steps. Start and end outside the fill. See [[Paths-and-Components]]. |
 | Hand | H | Drag to pan; hold Space with any tool. |
 | Zoom | Z | Click to zoom in, Alt-click to zoom out, drag an area to fill the window. |
 
