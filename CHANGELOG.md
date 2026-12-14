@@ -2,6 +2,29 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.8.0
+
+The font core.
+
+For the person using it:
+
+- A bar above a font's glyph grid: search by name, filter by category, script, colour mark, components only, empty or not exported, change the cell size, and switch to a table of Unicode, category, script, width and sidebearings.
+- Font, Font Info (Ctrl+Alt+I, Command+Option+I): names, designer, licence, version, weight and width classes, vertical metrics with OS/2 and hhea, italic angle, underline and stems, saved as you type; one button sets OS/2 and hhea from the metrics.
+- Glyph info in the inspector: category and script, colour mark, export, a note and metrics keys; left and right sidebearings can be typed.
+- Font, Character Sets: what the font has and lacks of Latin Basic, Latin-1, Latin Extended-A, B and Additional, Greek, Cyrillic, Hebrew, Arabic, punctuation, currency and figures, and one button to add the missing glyphs, with accented letters built from their parts.
+- Font, Spacing (Ctrl+Alt+K, Command+Option+K): control strings like nnonoo and HHOHOO with sidebearings shaded; select a glyph and type its sides or nudge them with Alt and the arrows.
+- Metrics keys such as `=n`, `=|d` and `=o+10`, followed at once through chains; Font, Apply Metrics Keys respaces the whole font.
+- Font, Sidebearings and Widths (Ctrl+Alt+M, Command+Option+M): set or add to many glyphs' sides and widths at once, and make figures tabular.
+- Font, Text Preview (Ctrl+Alt+P, Command+Option+P): text shaped by HarfBuzz with the font's features and kerning, Arabic joining and right-to-left and mixed text, size, tracking, line height, feature switches, samples in seven scripts, a waterfall, any installed font to compare, and a proof to save as PDF. Editing a glyph updates it in the preview straight away.
+
+For developers:
+
+- New commands: `font.get_info`, `font.glyphs`, `font.charsets`, `font.charset_report`, `font.add_glyphs`, `font.set_metrics`, `font.apply_metrics_keys`, `font.set_tabular`, `font.preview_binary`, `font.system_fonts`, `font.reference_binary`, `glyph.set_metrics`, `glyph.set_metrics_keys` and `glyph.set_info`. 97 commands and 103 MCP tools in all.
+- `.fmark` and UFO carry colour marks as `public.markColor`, the export flag as `public.skipExportGlyphs` and metrics keys in the glyph lib; font info keeps UFO's field names.
+- `app/doc/charsets.py` and `app/doc/compile.py` (the shaping-only preview font, about 70 ms for 6,000 glyphs).
+- The window adds harfbuzzjs 1.6.4 and bidi-js 1.1.0 (both MIT), loaded only when the preview opens.
+- The driving pack gains a font-basics sub-skill.
+
 ## 0.7.0
 
 The icon library.
