@@ -52,7 +52,8 @@ function boxHandles(ed: Editor): BoxHandle[] {
 export function selectTool(ed: Editor): Tool {
   let start: Pointer | null = null;
   let now: Pointer | null = null;
-  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' | 'scale' = 'none';
+  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' | 'scale' | 'bg' = 'none';
+  let bgFrom = { x: 0, y: 0 };
   let scaleFrom: { box: { x0: number; y0: number; x1: number; y1: number }; h: BoxHandle } | null = null;
   let grabbed: { c: number; i: number } | null = null;
   let base: Contour[] = [];
@@ -109,6 +110,11 @@ export function selectTool(ed: Editor): Tool {
         ed.invalidate('overlay');
         return;
       }
+      const bg = ed.background;
+      if (bg && !bg.locked && !p.shift && !p.alt) {
+        const h = (ed.ascender - ed.descender) * bg.scale;
+        if (p.x >= bg.x && p.x <= bg.x + h * bg.ratio && p.y >= bg.y && p.y <= bg.y + h) { mode = 'bg'; bgFrom = { x: bg.x, y: bg.y }; return; }
+      }
       baseSel = p.shift || p.alt ? new Set(ed.sel) : new Set();
       if (!p.shift && !p.alt) { ed.sel.clear(); ed.invalidate('overlay'); }
       mode = 'marquee';
@@ -145,6 +151,10 @@ export function selectTool(ed: Editor): Tool {
         }
         ed.draft = transformPoints(base, ed.sel, [kx, 0, 0, ky, ax - kx * ax, ay - ky * ay]);
         ed.invalidate('glyph', 'overlay');
+      } else if (mode === 'bg' && ed.background) {
+        ed.background.x = Math.round(bgFrom.x + (p.x - start.x));
+        ed.background.y = Math.round(bgFrom.y + (p.y - start.y));
+        ed.invalidate('bg');
       } else if (mode === 'width' && ed.glyph) {
         ed.glyph.width = Math.max(0, Math.round(snapPoint(p.x, 0, ed.snapSources(new Set()), ed.camera.scale, ed.snapOn && !p.mod).x));
         ed.invalidate('metrics');
