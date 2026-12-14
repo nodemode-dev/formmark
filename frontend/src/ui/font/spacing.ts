@@ -35,8 +35,8 @@ class Spacing {
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
     main.append(this.root);
-    this.svg = q<SVGSVGElement>(this.root, 'svg');
-    this.defs = q<SVGDefsElement>(this.root, 'defs');
+    this.svg = q<SVGSVGElement>(this.root, '.ui-spacing-svg');
+    this.defs = q<SVGDefsElement>(this.svg, 'defs');
     this.layer = q<SVGGElement>(this.root, '[data-sp="glyphs"]');
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
@@ -63,6 +63,10 @@ class Spacing {
       const name = slot ? this.names[Number(slot.getAttribute('data-slot'))] : '';
       if (name) { this.close(); void glyphEditor()?.open(name); }
     });
+    document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'spacing' && this.isOpen) this.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open]')) { this.close(); e.preventDefault(); }
+    }, true);
     projectStore.onChange(({ kind, names }) => {
       if (!this.isOpen) return;
       const mine = this.names.filter((n) => names.has(n));
@@ -74,9 +78,19 @@ class Spacing {
 
   get isOpen(): boolean { return !this.root.hidden; }
 
-  open(): void { this.main.dataset.spacing = ''; this.root.hidden = false; void this.parse(); q<HTMLInputElement>(this.root, '[name="stext"]').focus(); }
+  open(): void {
+    document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'spacing' }));
+    this.main.dataset.spacing = '';
+    this.root.hidden = false;
+    void this.parse();
+    q<HTMLInputElement>(this.root, '[name="stext"]').focus();
+  }
 
-  close(): void { this.root.hidden = true; delete this.main.dataset.spacing; }
+  close(): void {
+    if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    this.root.hidden = true;
+    delete this.main.dataset.spacing;
+  }
 
   private async parse(): Promise<void> {
     const text = q<HTMLInputElement>(this.root, '[name="stext"]').value;
@@ -98,7 +112,7 @@ class Spacing {
   private async refresh(names: string[]): Promise<void> {
     if (names.length) {
       try {
-        const r = await api.run('font.glyphs', { sides: true }) as { result: { glyphs: Array<{ name: string; width: number; lsb: number | null; rsb: number | null }> } };
+        const r = await api.run('font.glyphs', { sides: true, names: names.join(' ') }) as { result: { glyphs: Array<{ name: string; width: number; lsb: number | null; rsb: number | null }> } };
         for (const g of r.result.glyphs) if (this.names.includes(g.name)) this.metrics.set(g.name, { width: g.width, lsb: g.lsb ?? null, rsb: g.rsb ?? null });
       } catch (err) { noticeError(err); }
       for (const n of names) this.define(n, true);
@@ -171,7 +185,7 @@ class Spacing {
   }
 
   private key(e: KeyboardEvent): void {
-    if (e.key === 'Escape') { this.close(); e.preventDefault(); return; }
+    if (e.key === 'Escape') return;
     const inField = e.target instanceof HTMLInputElement;
     e.stopPropagation();
     if (inField) return;

@@ -24,7 +24,7 @@ const VIEW = `<section class="ui-preview" aria-label="Text preview" hidden>
 <label class="ui-check"><input type="checkbox" name="pwater">Waterfall</label>
 <input class="ui-input" name="pfeat" placeholder="Features, like smcp -liga" autocomplete="off" spellcheck="false" aria-label="OpenType features">
 <button class="ui-btn" type="button" data-pv="print">Proof as PDF</button><button class="ui-icon-btn" type="button" data-pv="close" title="Close the preview" aria-label="Close the preview">${iconOf('close')}</button></div>
-<textarea class="ui-input ui-preview-text" name="ptext" rows="2" spellcheck="false" aria-label="Preview text">Hamburgefonstiv nnonoo HHOHOO</textarea>
+<textarea class="ui-input ui-preview-text" name="ptext" rows="2" dir="auto" spellcheck="false" aria-label="Preview text">Hamburgefonstiv nnonoo HHOHOO</textarea>
 <p class="ui-insp-note ui-preview-note" aria-live="polite"></p>
 <div class="ui-preview-scroll"><svg class="ui-preview-svg" aria-label="Rendered text"><defs></defs><g data-pv="lines"></g></svg></div></section>`;
 
@@ -63,7 +63,11 @@ class Preview {
       if (t.name === 'psource') { this.source = t.value; this.font = null; this.clearDefs(); void this.refresh(); }
       if (t.name === 'pwater') this.layout();
     });
-    this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); e.stopPropagation(); });
+    this.root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
+    document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'preview' && this.isOpen) this.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open]')) { this.close(); e.preventDefault(); }
+    }, true);
     this.root.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-pv]')?.dataset.pv;
       if (act === 'close') this.close();
@@ -80,6 +84,7 @@ class Preview {
   get isOpen(): boolean { return !this.root.hidden; }
 
   open(): void {
+    document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'preview' }));
     this.main.dataset.preview = '';
     this.root.hidden = false;
     void this.loadSources();
@@ -87,7 +92,11 @@ class Preview {
     q<HTMLTextAreaElement>(this.root, '[name="ptext"]').focus();
   }
 
-  close(): void { this.root.hidden = true; delete this.main.dataset.preview; }
+  close(): void {
+    if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    this.root.hidden = true;
+    delete this.main.dataset.preview;
+  }
 
   private async loadSources(): Promise<void> {
     const sel = q<HTMLSelectElement>(this.root, '[name="psource"]');

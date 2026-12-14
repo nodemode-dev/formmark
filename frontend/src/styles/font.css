@@ -35,7 +35,7 @@
 .ui-spacing-num { width: 72px; font-variant-numeric: tabular-nums; }
 .ui-spacing-scroll { outline: none; }
 .ui-spacing-svg { display: block; }
-.ui-sp-box { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.ui-sp-box { fill: none; stroke: var(--line-2); stroke-width: 1; pointer-events: all; cursor: pointer; }
 .ui-sp-side { fill: var(--accent-color-dim); }
 .ui-sp-ink { fill: var(--text-primary); }
 .is-selected > .ui-sp-box { stroke: var(--accent-color); }
