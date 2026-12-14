@@ -20,6 +20,12 @@ FormMark was made from FormAnything's app template, which is FormCAD's skeleton 
 | FormVis (nodemode-dev/formvis): the design tokens, theme boot, shell, splash and window state | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/`, `src-tauri/` |
 | The family's shared agent dock module, copied unchanged and listed file by file in its `MANIFEST.json` | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/src/dock/` |
 
+FormMark was made from that template on 2026-12-13 with the template's own maker (`formapp.py new`, Form App Contract kit 1), whose `kit/` folder is Apache-2.0. Nothing outside `kit/` of the FormAnything repository, which is GPL-3.0-only, was copied.
+
+### Drawn for FormMark
+
+The app icon (`assets/app-icon/formmark.svg`, its 1024 pixel render, the generated sizes in `src-tauri/icons/`, `frontend/public/favicon.svg`) and the mark on the splash page are drawn for this project.
+
 ### Window (frontend)
 
 | Work | Licence | Where |
