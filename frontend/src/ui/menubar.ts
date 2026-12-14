@@ -350,12 +350,12 @@ export class MenuBar {
   }
 }
 
-const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', project: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', font: 'Font', icon: 'Icon', help: 'Help' };
+const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', project: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', path: 'Path', font: 'Font', icon: 'Icon', help: 'Help' };
 const engineMenu = (c: CatalogueCommand): string => ENGINE_MENU[c.name.split('.')[0]] ?? 'Edit';
 
 function groupItems(name: string): MenuItem[] {
   const own = commands.all().filter((c) => c.group === name).map((c) => `window:${c.id}`);
-  const engine = catalogue.all().filter((c) => engineMenu(c) === name && !SHADOWED_ENGINE.has(c.name)).map((c) => `engine:${c.name}`);
+  const engine = name === 'Path' ? [] : catalogue.all().filter((c) => engineMenu(c) === name && !SHADOWED_ENGINE.has(c.name)).map((c) => `engine:${c.name}`);
   return own.length && engine.length ? [...own, '-', ...engine] : [...own, ...engine];
 }
 
@@ -366,6 +366,7 @@ export const MENUS: MenuDef[] = [
   { label: 'Edit', items: () => orEmpty(groupItems('Edit'), 'No edit commands yet') },
   { label: 'View', items: () => orEmpty(groupItems('View'), 'No view commands yet') },
   { label: 'Glyph', items: () => orEmpty(groupItems('Glyph'), 'Glyph commands arrive with the canvas') },
+  { label: 'Path', items: () => orEmpty(groupItems('Path'), 'Open a glyph for path commands') },
   { label: 'Font', items: () => orEmpty(groupItems('Font'), 'Font commands arrive with the font view') },
   { label: 'Icon', items: () => orEmpty(groupItems('Icon'), 'Icon commands arrive with the library') },
   { label: 'Window', items: () => {
