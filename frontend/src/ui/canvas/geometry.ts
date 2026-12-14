@@ -328,6 +328,75 @@ export function openAt(c: Contour, i: number): Contour {
   return r;
 }
 
+function intersect(a: Pt, b: Pt, c: Pt, d: Pt): { x: number; y: number } | null {
+  const den = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x);
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((a.x - c.x) * (c.y - d.y) - (a.y - c.y) * (c.x - d.x)) / den;
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+}
+
+export function harmonize(cs: Contour[], sel: Set<string>): { contours: Contour[]; changed: number } {
+  const next = copyContours(cs);
+  let changed = 0;
+  next.forEach((c, ci) => c.forEach((n, i) => {
+    if (!isOn(n) || !n.smooth || (sel.size && !sel.has(key({ c: ci, i })))) return;
+    const ip = prevIndex(c, i), io = nextIndex(c, i);
+    if (ip === null || io === null || isOn(c[ip]) || isOn(c[io])) return;
+    const ip2 = prevIndex(c, ip), io2 = nextIndex(c, io);
+    if (ip2 === null || io2 === null || isOn(c[ip2]) || isOn(c[io2])) return;
+    const p0 = c[ip2], p1 = c[ip], p2 = c[io], p3 = c[io2];
+    const x = intersect(p0, p1, p2, p3);
+    if (!x) return;
+    const r0 = Math.hypot(p0.x - p1.x, p0.y - p1.y) / Math.max(1e-9, Math.hypot(p1.x - x.x, p1.y - x.y));
+    const r1 = Math.hypot(x.x - p2.x, x.y - p2.y) / Math.max(1e-9, Math.hypot(p2.x - p3.x, p2.y - p3.y));
+    const ratio = Math.sqrt(r0 * r1);
+    if (!Number.isFinite(ratio)) return;
+    const t = ratio / (ratio + 1);
+    n.x = round(p1.x + t * (p2.x - p1.x));
+    n.y = round(p1.y + t * (p2.y - p1.y));
+    changed++;
+  }));
+  return { contours: next, changed };
+}
+
+export function setTension(cs: Contour[], sel: Set<string>, k: number): { contours: Contour[]; changed: number } {
+  const next = copyContours(cs);
+  let changed = 0;
+  next.forEach((c, ci) => c.forEach((end, j) => {
+    if (end.type !== 'curve') return;
+    const h2 = prevIndex(c, j), h1 = h2 === null ? null : prevIndex(c, h2), s = h1 === null ? null : prevIndex(c, h1);
+    if (h1 === null || h2 === null || s === null || isOn(c[h1]) || isOn(c[h2]) || !isOn(c[s])) return;
+    if (sel.size && !(sel.has(key({ c: ci, i: j })) && sel.has(key({ c: ci, i: s })))) return;
+    const x = intersect(c[s], c[h1], end, c[h2]);
+    if (!x) return;
+    c[h1].x = round(c[s].x + k * (x.x - c[s].x)); c[h1].y = round(c[s].y + k * (x.y - c[s].y));
+    c[h2].x = round(end.x + k * (x.x - end.x)); c[h2].y = round(end.y + k * (x.y - end.y));
+    changed++;
+  }));
+  return { contours: next, changed };
+}
+
+export function joinContours(cs: Contour[], a: Ref, b: Ref): Contour[] | null {
+  const ca = cs[a.c], cb = cs[b.c];
+  if (!ca || !cb || isClosed(ca) || isClosed(cb)) return null;
+  const endA = a.i === ca.length - 1, startA = a.i === 0, endB = b.i === cb.length - 1, startB = b.i === 0;
+  if (!(endA || startA) || !(endB || startB)) return null;
+  if (a.c === b.c) return cs.map((c, i) => (i === a.c ? closeContour(c) : c.map((p) => ({ ...p }))));
+  const first = endA ? ca.map((p) => ({ ...p })) : reverseContour(ca);
+  const second = startB ? cb.map((p) => ({ ...p })) : reverseContour(cb);
+  const head = second[0];
+  const tail = first[first.length - 1];
+  const joined = Math.hypot(head.x - tail.x, head.y - tail.y) < 0.5 ? [...first, ...second.slice(1)] : [...first, { ...head, type: 'line' as PointType }, ...second.slice(1)];
+  return cs.filter((_, i) => i !== a.c && i !== b.c).map((c) => c.map((p) => ({ ...p }))).concat([joined]);
+}
+
+export function duplicateContours(cs: Contour[], which: number[], dx: number, dy: number): { contours: Contour[]; added: number[] } {
+  const next = copyContours(cs);
+  const added: number[] = [];
+  for (const i of which) { next.push(cs[i].map((p) => ({ ...p, x: round(p.x + dx), y: round(p.y + dy) }))); added.push(next.length - 1); }
+  return { contours: next, added };
+}
+
 export function closeContour(c: Contour): Contour {
   if (isClosed(c) || c.length < 2) return c.map((p) => ({ ...p }));
   const r = c.map((p) => ({ ...p }));
