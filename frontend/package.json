@@ -2,7 +2,7 @@
   "name": "formmark",
   "private": true,
   "version": "0.1.0",
-  "description": "FormMark · the smallest real Form app, a list of notes",
+  "description": "FormMark · the icon and font studio of the Form family",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
