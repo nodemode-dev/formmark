@@ -17,7 +17,7 @@ The agent dock is a panel of the FormMark window with a terminal tab and one tab
 
 ## Working beside a person
 
-1. Say what you are about to change before a step that removes notes; the person is looking at the same list.
+1. Say what you are about to change before a step that deletes glyphs or replaces outlines; the person is looking at the same project.
 2. One command per step while the person follows along, so each undo step is one of yours. `formmark_undo` takes back theirs and yours alike: undo only what you made.
 3. When the person is editing in the window at the same time, read `formmark_get_doc` again before acting on an id.
 

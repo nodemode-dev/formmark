@@ -4,27 +4,55 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 9 tools an agent sees, each with whether it only reads.
-- Commands: the 3 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 23 tools an agent sees, each with whether it only reads.
+- Commands: the 17 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
 | Tool | Reads only | What it does |
 | --- | --- | --- |
-| `formmark_execute` | no | Run any command by name with a JSON object of its parameters, for example {command: 'note.add', params: {text: 'Buy milk'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes. |
-| `formmark_get_doc` | yes | Read the document: {notes: [{id, text}], revision}. The revision rises by one with every change, undo and redo included. |
+| `formmark_execute` | no | Run any command by name with a JSON object of its parameters, for example {command: 'glyph.add', params: {name: 'A'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes. |
+| `formmark_get_doc` | yes | Read the open project: {open, kind, name, path, dirty, unitsPerEm, ascender, descender, masters, axes, glyphCount, glyphs: [{name, unicodes, width, contours, points, components}], revision, recent, recovery}. open is false when no project is open. The revision rises by one with every change, undo and redo included. |
 | `formmark_list_commands` | yes | List the command catalogue: each command's name, title, one-sentence summary, typed parameters, whether it only reads, and the cmd_* tool that runs it. An optional filter keeps the commands whose name, title or summary contains the word. |
 | `formmark_redo` | no | Redo changes that formmark_undo took back, one step each. A new change after an undo empties what can be redone. Returns {revision, labels, label}. |
-| `formmark_status` | yes | Read what this FormMark is: its version, the document's revision and note count, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first. |
+| `formmark_status` | yes | Read what this FormMark is: its version, the revision, the open project's name, glyph count and whether it has unsaved changes, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first. |
 | `formmark_undo` | no | Undo the last changes, one step per command. Returns {revision, labels, label}: the new revision and the titles of the commands taken back, newest first. Nothing to undo answers an empty labels list. |
-| `cmd_note_add` | no | Add a note with the given text to the end of the list. Changes the notes; one undo step. An outside agent waits for the person to allow it in the window. |
-| `cmd_note_clear` | no | Remove every note from the list. Changes the notes; one undo step. An outside agent waits for the person to allow it in the window. |
-| `cmd_note_remove` | no | Remove the note with the given id from the list. Changes the notes; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_font_set_info` | no | Set one font info field. Names, the licence, the version and units per em apply to every master; style name, metrics and italic angle to one master. Fields: familyName, styleName, copyright, trademark, note, openTypeNameDesigner, openTypeNameDesignerURL, openTypeNameManufacturer, openTypeNameManufacturerURL, openTypeNameLicense, openTypeNameLicenseURL, openTypeNameDescription, unitsPerEm, ascender, descender, xHeight, capHeight, versionMajor, versionMinor, italicAngle. An empty value clears a text field. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_add` | no | Add an empty glyph to every master, at the end of the glyph order or after a given glyph. Give a name, Unicode values, or both: a known name like A or aacute gets its Unicode value, and a Unicode value alone gets the standard name. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_delete` | no | Delete a glyph from every master. A glyph other glyphs use as a component is kept, and the command names them. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_duplicate` | no | Copy a glyph in every master under a new name, without its Unicode values, right after the original. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_get` | yes | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. Only reads. |
+| `cmd_glyph_info` | yes | Look up a glyph name in the Glyphs glyph data: its standard Unicode value, category, subcategory and production name. Works for names not in the project too. Only reads. |
+| `cmd_glyph_rename` | no | Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_set_outline` | no | Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_set_unicodes` | no | Set a glyph's Unicode values in every master. An empty value clears them; a value another glyph has is refused. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_set_width` | no | Set a glyph's advance width in units, in one master. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_close` | no | Close the open project. One with unsaved changes is kept unless discard is true. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_info` | yes | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. Only reads. |
+| `cmd_project_new` | no | Make a new project and open it: an icon set (kind icons, on a square grid) or a font (kind font, with .notdef and space). The open project must be saved first, or pass discard. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_open` | no | Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_revert` | no | Throw away the open project's unsaved changes and open its last save again. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_save` | no | Save the open project to its .fmark folder. A project that has never been saved needs project.save_as. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_project_save_as` | no | Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
 
 ## Commands
 
 | Command | Title | Reads only | Parameters | What it does |
 | --- | --- | --- | --- | --- |
-| `note.add` | Add Note | no | `text` (string) | Add a note with the given text to the end of the list. |
-| `note.clear` | Clear Notes | no | none | Remove every note from the list. |
-| `note.remove` | Remove Note | no | `id` (string) | Remove the note with the given id from the list. |
+| `font.set_info` | Set Font Info | no | `field` (string), `value` (string), `master` (string, optional) | Set one font info field. Names, the licence, the version and units per em apply to every master; style name, metrics and italic angle to one master. Fields: familyName, styleName, copyright, trademark, note, openTypeNameDesigner, openTypeNameDesignerURL, openTypeNameManufacturer, openTypeNameManufacturerURL, openTypeNameLicense, openTypeNameLicenseURL, openTypeNameDescription, unitsPerEm, ascender, descender, xHeight, capHeight, versionMajor, versionMinor, italicAngle. An empty value clears a text field. |
+| `glyph.add` | Add Glyph | no | `name` (string, optional), `unicodes` (string, optional), `width` (integer, optional), `after` (string, optional) | Add an empty glyph to every master, at the end of the glyph order or after a given glyph. Give a name, Unicode values, or both: a known name like A or aacute gets its Unicode value, and a Unicode value alone gets the standard name. |
+| `glyph.delete` | Delete Glyph | no | `name` (string) | Delete a glyph from every master. A glyph other glyphs use as a component is kept, and the command names them. |
+| `glyph.duplicate` | Duplicate Glyph | no | `name` (string), `new_name` (string, optional) | Copy a glyph in every master under a new name, without its Unicode values, right after the original. |
+| `glyph.get` | Read Glyph | yes | `name` (string), `master` (string, optional) | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. |
+| `glyph.info` | Glyph Name Data | yes | `name` (string) | Look up a glyph name in the Glyphs glyph data: its standard Unicode value, category, subcategory and production name. Works for names not in the project too. |
+| `glyph.rename` | Rename Glyph | no | `name` (string), `new_name` (string) | Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it. |
+| `glyph.set_outline` | Set Glyph Outline | no | `name` (string), `svg_path` (string, optional), `points` (string, optional), `y_down` (boolean, optional), `top` (number, optional), `keep_components` (boolean, optional), `master` (string, optional) | Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false. |
+| `glyph.set_unicodes` | Set Unicode Values | no | `name` (string), `unicodes` (string) | Set a glyph's Unicode values in every master. An empty value clears them; a value another glyph has is refused. |
+| `glyph.set_width` | Set Advance Width | no | `name` (string), `width` (integer), `master` (string, optional) | Set a glyph's advance width in units, in one master. |
+| `project.close` | Close Project | no | `discard` (boolean, optional) | Close the open project. One with unsaved changes is kept unless discard is true. |
+| `project.info` | Project Summary | yes | none | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. |
+| `project.new` | New Project | no | `kind` (string), `name` (string), `units_per_em` (integer, optional), `grid` (integer, optional), `discard` (boolean, optional) | Make a new project and open it: an icon set (kind icons, on a square grid) or a font (kind font, with .notdef and space). The open project must be saved first, or pass discard. |
+| `project.open` | Open Project | no | `path` (string), `cubic` (boolean, optional), `discard` (boolean, optional) | Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. |
+| `project.revert` | Revert to Saved | no | none | Throw away the open project's unsaved changes and open its last save again. |
+| `project.save` | Save Project | no | none | Save the open project to its .fmark folder. A project that has never been saved needs project.save_as. |
+| `project.save_as` | Save Project As | no | `path` (string) | Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project. |
