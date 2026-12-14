@@ -15,7 +15,15 @@ INFO_FIELDS = {
     "openTypeNameDescription": str,
     "unitsPerEm": int, "ascender": int, "descender": int, "xHeight": int, "capHeight": int,
     "versionMajor": int, "versionMinor": int, "italicAngle": float,
+    "styleMapFamilyName": str, "styleMapStyleName": str, "openTypeOS2WeightClass": int, "openTypeOS2WidthClass": int,
+    "openTypeOS2TypoAscender": int, "openTypeOS2TypoDescender": int, "openTypeOS2TypoLineGap": int,
+    "openTypeOS2WinAscent": int, "openTypeOS2WinDescent": int,
+    "openTypeHheaAscender": int, "openTypeHheaDescender": int, "openTypeHheaLineGap": int,
+    "postscriptUnderlinePosition": int, "postscriptUnderlineThickness": int,
+    "postscriptStemSnapH": list, "postscriptStemSnapV": list,
 }
+VERTICAL = ("openTypeOS2TypoAscender", "openTypeOS2TypoDescender", "openTypeOS2TypoLineGap", "openTypeOS2WinAscent", "openTypeOS2WinDescent",
+            "openTypeHheaAscender", "openTypeHheaDescender", "openTypeHheaLineGap")
 SHARED_INFO = ("familyName", "copyright", "trademark", "openTypeNameDesigner", "openTypeNameDesignerURL",
                "openTypeNameManufacturer", "openTypeNameManufacturerURL", "openTypeNameLicense",
                "openTypeNameLicenseURL", "openTypeNameDescription", "unitsPerEm", "versionMajor", "versionMinor")
@@ -162,6 +170,7 @@ def glyph_summary(name: str, glyph: dict) -> dict:
         "name": name, "unicodes": ["%04X" % u for u in glyph.get("unicodes", [])], "width": glyph.get("width", 0),
         "contours": len(glyph.get("contours", [])), "points": sum(len(c) for c in glyph.get("contours", [])),
         "components": [c["base"] for c in glyph.get("components", [])],
+        **({"mark": glyph["mark"]} if glyph.get("mark") else {}), **({"export": False} if glyph.get("export") is False else {}),
     }
 
 

@@ -18,6 +18,7 @@ MASTERS = "masters"
 FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
 IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "binary")
 ICON_LIB = "ai.formmark.icon"
+KEYS_LIB = "ai.formmark.metricsKeys"
 
 
 def safe_name(text: str) -> str:
@@ -33,7 +34,21 @@ def glyph_from_ufo(g) -> dict:
         "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
         "note": g.note or "",
         **({"icon": copy.deepcopy(g.lib[ICON_LIB])} if isinstance(g.lib.get(ICON_LIB), dict) else {}),
+        **({"mark": _mark_hex(g.lib["public.markColor"])} if isinstance(g.lib.get("public.markColor"), str) else {}),
+        **({"metricsKeys": dict(g.lib[KEYS_LIB])} if isinstance(g.lib.get(KEYS_LIB), dict) else {}),
     }
+
+
+def _mark_hex(text: str) -> str:
+    try:
+        r, gr, b = (max(0, min(255, round(float(v) * 255))) for v in text.split(",")[:3])
+    except ValueError:
+        return ""
+    return "#%02x%02x%02x" % (r, gr, b)
+
+
+def _mark_ufo(hexcode: str) -> str:
+    return "%s,%s,%s,1" % tuple(outline._num(round(int(hexcode[k:k + 2], 16) / 255, 3)) for k in (1, 3, 5))
 
 
 def master_from_ufo(font, name: str, location: dict) -> dict:
@@ -46,7 +61,11 @@ def master_from_ufo(font, name: str, location: dict) -> dict:
     kerning: dict = {}
     for (left, right), value in font.kerning.items():
         kerning.setdefault(left, {})[right] = outline._num(value)
-    return {"name": name, "location": dict(location), "info": info, "glyphs": {g.name: glyph_from_ufo(g) for g in font}, "kerning": kerning}
+    skip = set(font.lib.get("public.skipExportGlyphs") or [])
+    glyphs = {g.name: glyph_from_ufo(g) for g in font}
+    for n in skip & set(glyphs):
+        glyphs[n]["export"] = False
+    return {"name": name, "location": dict(location), "info": info, "glyphs": glyphs, "kerning": kerning}
 
 
 def ufo_from_master(master: dict, project: dict):
@@ -68,6 +87,13 @@ def ufo_from_master(master: dict, project: dict):
             g.note = data["note"]
         if data.get("icon"):
             g.lib[ICON_LIB] = copy.deepcopy(data["icon"])
+        if data.get("mark"):
+            g.lib["public.markColor"] = _mark_ufo(data["mark"])
+        if data.get("metricsKeys"):
+            g.lib[KEYS_LIB] = dict(data["metricsKeys"])
+    skip = [n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
+    if skip:
+        font.lib["public.skipExportGlyphs"] = skip
     for left, rights in master.get("kerning", {}).items():
         for right, value in rights.items():
             font.kerning[(left, right)] = value

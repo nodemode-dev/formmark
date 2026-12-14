@@ -20,6 +20,13 @@ def set_info(doc, field: str, value: str, master: str = "") -> dict:
     text = value.strip()
     if kind is str:
         parsed = text or None
+    elif kind is list:
+        try:
+            parsed = [int(float(v)) for v in text.replace(",", " ").split()] or None
+        except ValueError:
+            raise CommandError("%s is a list of numbers, like 80 92." % field) from None
+        if parsed and len(parsed) > 12:
+            raise CommandError("%s holds at most 12 values." % field)
     else:
         try:
             parsed = kind(text) if kind is float else int(float(text))
