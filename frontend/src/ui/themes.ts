@@ -7,8 +7,9 @@ export interface Look { theme: string; accent: string }
 
 export const DEFAULT_THEME = 'form-dark';
 export const DEFAULT_LIGHT = 'light';
-export const DEFAULT_ACCENT = '#99e05a';
-const LIGHT_PARTNER = '#3d6f14';
+export const DEFAULT_ACCENT = '#e8b546';
+const LIGHT_PARTNER = '#7a5a0c';
+const OLD_DEFAULT_ACCENT = '#99e05a';
 const KEY = 'formmark.look';
 const VARS_KEY = 'formmark.lookVars';
 const OLD_KEY = 'formmark.theme';
@@ -18,7 +19,7 @@ const read = stored;
 export function readLook(): Look {
   try {
     const saved = JSON.parse(read(KEY) ?? 'null') as Partial<Look> | null;
-    if (saved && typeof saved.theme === 'string') return { theme: THEMES[saved.theme] ? saved.theme : DEFAULT_THEME, accent: /^#[0-9a-f]{6}$/i.test(saved.accent ?? '') ? saved.accent! : DEFAULT_ACCENT };
+    if (saved && typeof saved.theme === 'string') return { theme: THEMES[saved.theme] ? saved.theme : DEFAULT_THEME, accent: /^#[0-9a-f]{6}$/i.test(saved.accent ?? '') && saved.accent!.toLowerCase() !== OLD_DEFAULT_ACCENT ? saved.accent! : DEFAULT_ACCENT };
   } catch {
     return { theme: DEFAULT_THEME, accent: DEFAULT_ACCENT };
   }

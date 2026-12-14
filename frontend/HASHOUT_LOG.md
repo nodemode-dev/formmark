@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The accent is gold · 0.5.0 (src/styles/tokens.css, src/ui/themes.ts, src/ui/settings.ts, public/splash.html)
+
+The owner changed FormMark's colour from green to gold on 14 December, after the official icon arrived. Dark looks use `#e8b546` (11.1:1 on black, 10.0:1 on `#111111`) with dark ink `#1a1405` on gold buttons (9.7:1); white on that gold would read at 1.9:1, so the ink stays dark. Light looks use `#7a5a0c` (5.3:1 on `#ecebe6`) with white text (6.4:1), as the green had its darker partner. `--accent-color-dim` follows each. The default in `themes.ts` and its light partner change with them, Settings says Default gold, and the splash's loading bar is gold. A look saved with the old default green (`#99e05a`) reads as the new default, so nobody is left on green by accident; an accent the person chose by hand is kept. Looked at in headless Chrome: the start screen, the canvas with a selection, and a light look loaded from a saved green look.
+
 ## The pen's Alt drag breaks the handles · 0.4.0 (src/ui/canvas/tools.ts, ../.docs/wiki/Drawing.md)
 
 Holding Alt while dragging with the pen sets only the handle that leaves the point (it becomes the next segment's first control point) and leaves the point a corner, so a curve can meet the next curve at an angle, as in the bowl and stem of a lowercase n. Without Alt the handles mirror and the point is smooth.

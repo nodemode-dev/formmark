@@ -30,7 +30,7 @@ class SettingsDialog {
       `<label class="ui-row">Custom<input type="range" min="${UI_SCALE_MIN}" max="${UI_SCALE_MAX}" step="${UI_SCALE_STEP}" aria-label="Interface size"><output></output></label>` +
       `<span class="ui-field-note">Changes the size of the whole interface. The canvas zoom is separate.</span></section>` +
       `<section class="ui-settings-section"><span class="ui-settings-head">Theme</span><div class="ui-swatches">${looks}</div>` +
-      `<label class="ui-row">Accent<input type="color" aria-label="Accent color"><button class="ui-btn" type="button" data-accent-reset>Default green</button></label></section>` +
+      `<label class="ui-row">Accent<input type="color" aria-label="Accent color"><button class="ui-btn" type="button" data-accent-reset>Default gold</button></label></section>` +
       `<section class="ui-settings-section" data-app-menu hidden><span class="ui-settings-head">Desktop</span>` +
       `<label class="ui-check"><input type="checkbox">Add to the applications menu (AppImage)</label></section>` +
       `</div>`));
