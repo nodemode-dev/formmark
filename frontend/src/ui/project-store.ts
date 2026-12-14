@@ -152,7 +152,9 @@ export class ProjectStore {
     if (this.chosen && !(next.masters ?? []).some((m) => m.name === this.chosen)) this.chosen = '';
     this.current = next;
     this.index = new Map((next.glyphs ?? []).map((g, i) => [g.name, i]));
+    const started = performance.now();
     this.emit('all', changed);
+    performance.measure('formmark:project-paint', { start: started, detail: next.glyphs?.length ?? 0 });
   }
 
   private async fetchWanted(): Promise<void> {
