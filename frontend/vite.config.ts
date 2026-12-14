@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
 
-const FRONTEND_PORT = 5430;
-const BACKEND_PORT = Number(process.env.FORMMARK_PORT) || 8430;
+const FRONTEND_PORT = 5440;
+const BACKEND_PORT = Number(process.env.FORMMARK_PORT) || 8440;
 
 if (BACKEND_PORT === FRONTEND_PORT || BACKEND_PORT === FRONTEND_PORT + 1) {
-  process.stderr.write(`[formmark] error: FORMMARK_PORT is ${BACKEND_PORT}, a port the window takes (${FRONTEND_PORT} for the window, ${FRONTEND_PORT + 1} for its preview), so the window would send its engine requests to itself. Unset FORMMARK_PORT to use 8430, or set it to another free port.\n`);
+  process.stderr.write(`[formmark] error: FORMMARK_PORT is ${BACKEND_PORT}, a port the window takes (${FRONTEND_PORT} for the window, ${FRONTEND_PORT + 1} for its preview), so the window would send its engine requests to itself. Unset FORMMARK_PORT to use 8440, or set it to another free port.\n`);
   process.exit(1);
 }
 
