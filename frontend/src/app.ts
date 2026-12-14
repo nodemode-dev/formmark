@@ -8,7 +8,7 @@ import { q, revealApp } from './ui/dom';
 const SHELL = `<div class="ui-app">
 <header class="ui-topbar">
 <nav class="ui-menubar" aria-label="Menus"></nav>
-<span class="ui-brand">FormMark</span>
+<span class="ui-brand" aria-hidden="true"></span>
 <div class="ui-topbar-tools"></div>
 </header>
 <aside class="ui-panel" aria-label="Commands"></aside>

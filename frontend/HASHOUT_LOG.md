@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The brand header at the top of the side panel · 0.2.0 (src/ui/side-panel.ts, src/styles/panel.css, src/app.ts)
+
+The family's home brand header, as FormDeck draws it (`fd-home-brand`): the 26 pixel mark, FormMark, and "by nodemode.ai" under it, above the Commands heading. The name in the top bar was removed so it is not shown twice now that the bar holds the menus; its span stays, empty and hidden from screen readers, because it is the middle column of the bar and the macOS drag region.
+
 ## About FormMark in the Help menu · 0.2.0 (src/ui/about.ts, src/styles/dialogs.css)
 
 A small dialog with the mark, the name, `VERSION`, one line on what FormMark is and the licence line. Built on first open and kept.
