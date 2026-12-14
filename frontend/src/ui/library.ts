@@ -243,7 +243,7 @@ class Library {
         node.dataset.index = String(i);
         q(node, '.ui-lib-art').innerHTML = it ? it.svg : '';
         setText(q(node, '.ui-lib-label'), it ? it.name : '');
-        node.title = it ? `${it.setName}: ${it.name}` : '';
+        node.title = it ? `${it.setName}: ${it.name} · ${it.licence || 'licence not given'}${it.credit ? ` · ${it.credit}` : ''}` : '';
       }
       node.dataset.index = String(i);
       const sel = String(!!it && this.selected?.id === it.id);
