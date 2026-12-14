@@ -1,6 +1,6 @@
 # Contributing to FormMark
 
-Thank you for helping. FormMark is a Form family desktop app that keeps a list of notes, on your own computer with no account, and open to agents over MCP. It is also the starting point for new Form apps, so a change here should keep it small, working and easy to rename.
+Thank you for helping. FormMark is the Form family's icon and font studio, on your own computer with no account, and open to agents over MCP. A change here keeps the family's laws in `CLAUDE.md`: hand-made edits, no flash or layout jump in the window, tokens for every colour and layer, and permissive licences only.
 
 ## Where to start
 
