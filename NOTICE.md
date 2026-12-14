@@ -25,7 +25,7 @@ FormMark was made from that template on 2026-12-13 with the template's own maker
 
 ### Drawn for FormMark
 
-The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository. So are the 20 icons of the demo set in `assets/demo/FormMark-Demo-Icons.fmark`, drawn for FormMark as SVG and imported in it.
+The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository. So are the 20 icons of the demo set in `assets/demo/FormMark-Demo-Icons.fmark`, drawn for FormMark as SVG and imported in it, and the Light and Bold O and I of `assets/demo/FormMark-Demo-Duo.fmark`, drawn in FormMark to show interpolation.
 
 ### Bundled icon sets
 
