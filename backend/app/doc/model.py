@@ -177,6 +177,8 @@ def summary(project: dict | None) -> dict:
         "axes": copy.deepcopy(project["axes"]), "glyphCount": len(project["glyphOrder"]),
         "glyphs": [glyph_summary(n, first["glyphs"][n]) for n in project["glyphOrder"] if n in first["glyphs"]],
         "grid": project.get("icons", {}).get("grid"),
+        "iconStyle": ({k: v for k, v in icons_settings(project).items() if k in ("grid", "padding", "keyline", "stroke", "cornerRadius", "guides", "palettes")}
+                      | {"cell": cell(project)}) if project["kind"] == "icons" else None,
     }
 
 
