@@ -2,6 +2,14 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Kerning opens with letters the font has · 0.16.0 (src/ui/font/kerning.ts, src/styles/kerning.css)
+
+Kerning opened on the line `AVATAR Toyota WAVE LYNX Type To Ta Te Yo` for every font. A font that has few of those letters (Demo Sans has H, O, F, M, n, m, o, r, a and k) showed a nearly empty line: each missing letter took the width of the font's empty glyph, so three letters stood far to the right of a blank canvas, which reads as a broken view. `sample` keeps that line when the font has at least half of its letters, and otherwise makes one from the font's own letters and digits, capitals first (`HOFM nmorak`). `ownText` puts it in the box when Kerning opens, before the shaper is loaded, so the first line drawn is the right one, and again when the project changes; it never touches a line the person typed or chose (`auto` holds the last line FormMark put there).
+
+The word list's select is 132 pixels wide from the start. Its width followed its longest option, and the options arrive after the view opens, so the text box beside it moved by a few pixels on every open (a layout shift under throttling); none now.
+
+The entry below is corrected in this commit: the detail panel's buttons did nothing with no icon chosen, they did not report an error.
+
 ## The Icon Library fits the room it has, and its detail panel waits for an icon · 0.16.0 (src/ui/library.ts, src/styles/library.css)
 
 The library's three columns were 220, the rest and 280 pixels at every size. In an 820 pixel window the middle had 88 pixels: the search box and the filters ran under the detail panel, and the icons were drawn through it. The columns now follow the main area's width (`@container ui-main`): 184 and 236 at 900 and under, 164 and 212 at 720 and under, where the search box takes a row and the three filters share the next. These rules are at the end of the file because they have the same weight as the rules they change, and the later one wins.
@@ -16,7 +24,7 @@ Bar height in the built window, before and after: 117 and 81 pixels at 1440, 189
 
 The set list keeps at least half of its column (`minmax(50%, 1fr) minmax(0, auto)`), and the eight buttons under it scroll when the window is too short for both; before, a 480 pixel window left the list about four rows. A first version let the list and the buttons scroll as one, which moved the buttons when the sets arrived (a layout shift of 0.07); they stay pinned.
 
-The detail panel starts hidden, as it is after a selection is cleared. It was shown from the start with an empty picture, empty fields and live buttons (Star, Place in open set, Copy SVG and the rest), which did nothing or reported an error with no icon chosen. The template's `aside` lacked the `hidden` that `paintDetail` sets.
+The detail panel starts hidden, as it is after a selection is cleared. It was shown from the start with an empty picture, empty fields and buttons that looked ready (Star, Copy SVG, Similar icons and the rest) and did nothing, since each returns when no icon is chosen. The template's `aside` lacked the `hidden` that `paintDetail` sets.
 
 Checked at 1440, 1200, 1000, 900, 800 and 720 wide: no column over another, nothing in the bar cut off, no layout shift on opening the library or choosing an icon with the processor slowed four times and a slow network.
 

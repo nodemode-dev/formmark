@@ -54,6 +54,7 @@ class Kerning {
   private lefts: number[] = [];
   private drag: { start: number; k: number; delta: number } | null = null;
   private timer = 0;
+  private auto = START;
   private readonly table: KernTable;
   private readonly groups: KernGroups;
   private readonly menu = el(`<div class="ui-pop ui-kern-menu" role="menu" aria-label="Pair" hidden><div class="ui-pop-list" role="none">
@@ -122,6 +123,7 @@ class Kerning {
   open(tab = 'words'): void {
     document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'kerning' }));
     this.main.dataset.kerning = '';
+    this.ownText();
     this.root.hidden = false;
     this.tab(tab);
     void this.languages();
@@ -198,6 +200,7 @@ class Kerning {
         this.order = r.result.glyphOrder;
         this.fontRevision = r.result.revision;
       }
+      this.ownText();
       const text = q<HTMLInputElement>(this.root, '[name="ktext"]').value;
       const line = this.font.shapeLine(text, 0, ['-kern']);
       this.slots = line.glyphs.map((g) => ({ name: this.order[g.gid] ?? '.notdef', x: g.x, rtl: g.rtl }));
@@ -218,6 +221,22 @@ class Kerning {
       this.layout();
       this.paintPair();
     } catch (err) { noticeError(err); }
+  }
+
+  private ownText(): void {
+    const input = q<HTMLInputElement>(this.root, '[name="ktext"]');
+    if (input.value !== this.auto) return;
+    this.auto = this.sample();
+    if (input.value !== this.auto) input.value = this.auto;
+  }
+
+  private sample(): string {
+    const have = new Set((projectStore.doc.glyphs ?? []).flatMap((g) => g.unicodes.map((u) => String.fromCodePoint(parseInt(u, 16)))));
+    const wanted = [...START].filter((c) => c !== ' ');
+    if (wanted.filter((c) => have.has(c)).length * 2 >= wanted.length) return START;
+    const own = [...have].filter((c) => /[\p{L}\p{N}]/u.test(c));
+    const upper = own.filter((c) => c !== c.toLowerCase()).slice(0, 26), rest = own.filter((c) => c === c.toLowerCase()).slice(0, 26);
+    return [upper.join(''), rest.join('')].filter(Boolean).join(' ') || START;
   }
 
   private define(name: string, force = false): void {
