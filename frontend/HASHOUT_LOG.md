@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The first paint names FORM-DARK, and text on the accent reads --accent-contrast · 0.14.0 (index.html, src/ui/themes.ts, src/ui/theme-list.ts, src/styles/tokens.css)
+
+The family's rule (the kit's fix family-themes, clause 4.19). FormMark already had the 26 themes with FORM-DARK the default, its hue `#e8b546` and black or white text chosen by `accentInk`, kept as `--text-on-accent`. Three things now say so the way every family app does. The head script sets `data-look` (the theme's id, `form-dark` with nothing saved) and `data-oled` before the first paint, as `applyLook` sets them later, and the saved look carries the theme's id and whether it is true black; nothing is painted differently, since the tokens file's first colours are FORM-DARK's. `--accent-contrast` is the black or white text for the accent (`--accent-ink` is taken: it is the accent mixed toward the text colour, for code and links), and `--text-on-accent` reads it. "GitHub Dark" is shown as "Harbor Dark", as FormMCP does, since the app's laws keep other products' names out of its interface; its id stays `github-dark`, so a saved choice still applies.
+
 ## Demos on the start screen, dialog announcements and timing marks · 0.13.0 (src/ui/project-view.ts, src/ui/dialogs.ts, src/ui/status.ts, src/ui/dom.ts, src/ui/canvas/editor.ts, src/ui/project-store.ts, src/styles/project.css, src/styles/dialogs.css, public/demos/)
 
 The demo cards are written into the start view's markup with the view, not fetched, so nothing arrives late. Their pictures are PNGs drawn by FormMark's own rasterizer from the demo outlines (`public/demos/`), with width, height and an aspect ratio set so they hold their space while loading. Demos sit above Recent, and Recent starts hidden: before, the empty Recent heading showed until the document loaded and then hid, pulling everything below it up by 57 pixels (a layout shift of 0.0035 measured at 4x CPU); now the shift is 0.
