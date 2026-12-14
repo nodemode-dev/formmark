@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The icon set is generated from one 1024 pixel PNG, desktop sizes only · 0.1.0 (icons/)
+
+`npx tauri icon ../assets/app-icon/formmark-1024.png -o ../src-tauri/icons`, run from `frontend/`, wrote every size. Kept: `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png` (Linux and the AppImage's hicolor icons), `icon.icns` (macOS) and `icon.ico` (Windows), which `tauri.conf.json` lists or the Linux bundle takes. The Android, iOS and Windows Store sizes were removed, as FormMark ships no mobile or store build. Regenerate the same way after changing `assets/app-icon/formmark.svg` and its 1024 render.
+
 ## The Mac window buttons sit in the middle of the window's 40 pixel top bar · 0.9.0 (src/traffic_lights.rs)
 
 `traffic_lights.rs` centred the buttons in a 38 pixel row, the height of the title bar of the app the module came from, while this window's top bar is `--topbar-h`, 40 pixels: the buttons sat a pixel above the middle of the bar beside them. `ROW` is now 40. The window holds the buttons' corner free itself (see `frontend/HASHOUT_LOG.md`); the shell is otherwise unchanged. Read, not run: no Mac is available here, and no lane builds the shell.
