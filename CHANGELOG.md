@@ -2,6 +2,29 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.14.0
+
+The family's standard: FormMark's window, agents and README now match the other Form apps.
+
+For the person using it:
+
+- The family's window: FormMark's mark and name at the top left (a click goes Home), the page's name in the top bar, and a sidebar of pages (Home, the Icon Library, Commands), the open project's steps (Font Info, Kerning, Feature Code and Build Font for a font; Build Icon Font and Export Icons for an icon set; Save), Create, Preferences and Help. The old side panel that listed every command is gone; Commands is a page of its own with a filter.
+- Home greets you by the time of day and starts an icon set or a font, or opens a file, from one card above the demos.
+- Settings is called Preferences, as in the other Form apps.
+- The first paint is already FORM-DARK, or the look you chose, and text on the accent colour stays readable in every theme. The theme once named after another product is now Harbor Dark.
+- `./formmark grok` starts Grok here with FormMark attached, like the other four agent programs.
+- On Windows, a terminal tab in the agent dock starts your own shell, falling back to PowerShell, and every agent program starts through the family's program finder, so a program installed in any usual place is found.
+- The README follows the family's structure, with the icon and new pictures of 0.14.0.
+
+For developers:
+
+- `ui/sidebar.ts` and `ui/commands-page.ts` replace `ui/side-panel.ts`; `ShellHosts` gains `title` and `nav`. Pages take turns through the `formmark:view` event. Modules that load before `project-view.ts` must not import the canvas (see the frontend's HASHOUT log).
+- `backend/app/services/batch_words.py` removed: program starts use `agent_lookup.start_argv` with the finder 1.2.0, and `setup/agent_launch.py` is the template's.
+- `setup/grok` and `setup/grok.bat`; the agents manifest, `AGENTS.md` and the dock name five programs.
+- `--accent-contrast` in the tokens and in each saved look; `data-look` on the root before the first paint.
+- `apps/formmark.json` catalog state `live`; `apps/products-row.json` status `available`, with the hue and the Linux minimum.
+- Wiki: Getting started describes the window; the harness's add-pane guide describes the sidebar.
+
 ## 0.13.0
 
 The release phase: demos, accessibility, the window's security policy, notices and new ports.
