@@ -26,11 +26,19 @@ def previews(names: str = Query("", max_length=40000), master: str = Query("", m
             g = glyphs.get(name)
             if g is None:
                 continue
+            layers = (g.get("icon") or {}).get("layers") or []
             try:
-                path = outline.svg_path(g, glyphs)
+                if layers:
+                    own = {lay["glyph"] for lay in layers}
+                    path = outline.svg_path({**g, "components": [c for c in g.get("components", []) if c["base"] not in own]}, glyphs)
+                    pal = model.icons_settings(doc.data)["palettes"][0]
+                    painted = [{"path": outline.svg_path(glyphs[lay["glyph"]], glyphs), "colour": pal[lay["palette"]] if lay["palette"] < len(pal) else ""}
+                               for lay in layers if lay["glyph"] in glyphs]
+                else:
+                    path, painted = outline.svg_path(g, glyphs), []
             except model.ModelError:
-                path = ""
-            out[name] = {**model.glyph_summary(name, g), "path": path}
+                path, painted = "", []
+            out[name] = {**model.glyph_summary(name, g), "path": path, **({"layers": painted} if painted else {})}
         return {"revision": doc.revision, "glyphs": out}
 
 

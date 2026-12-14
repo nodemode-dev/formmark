@@ -56,8 +56,20 @@ onShellMounted(({ hosts }) => {
   const paintArt = (cell: HTMLElement, g: GlyphSummary): void => {
     const p = projectStore.preview(g.name);
     if (!p) return;
-    const d = cell.querySelector('path');
+    const paths = cell.querySelectorAll<SVGPathElement>('path');
+    const d = paths[0];
     if (d && d.getAttribute('d') !== p.path) d.setAttribute('d', p.path);
+    const layers = p.layers ?? [];
+    const art = cell.querySelector('svg');
+    if (!art || (!layers.length && paths.length === 1)) return;
+    for (let i = 0; i < Math.max(layers.length, paths.length - 1); i++) {
+      let node = paths[i + 1];
+      const l = layers[i];
+      if (!l) { node?.remove(); continue; }
+      if (!node) { node = document.createElementNS('http://www.w3.org/2000/svg', 'path'); node.setAttribute('transform', 'scale(1 -1)'); art.appendChild(node); }
+      if (node.getAttribute('d') !== l.path) node.setAttribute('d', l.path);
+      if (node.getAttribute('fill') !== (l.colour || 'currentColor')) node.setAttribute('fill', l.colour || 'currentColor');
+    }
   };
 
   const viewBox = (doc: ProjectDoc): string => {
