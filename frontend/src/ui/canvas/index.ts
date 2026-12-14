@@ -232,6 +232,10 @@ function mount(main: HTMLElement): Editor {
         void ed.commit(r.contours);
       },
     },
+    {
+      id: 'glyph.decompose_here', title: 'Decompose Components', summary: 'Turn the components of this glyph into its own outlines in this master, so they can be edited.', icon: 'glyph', group: 'Glyph', enabled: editing,
+      run: () => { const g = ed.glyph; if (g) void api.run('glyph.decompose', { name: g.name, master: g.master }).then(() => ed.load(g.name), noticeError); },
+    },
     { id: 'glyph.delete_points', title: 'Delete Points', summary: 'Delete the selected points and close the gap (Delete or Backspace).', icon: 'delete', group: 'Glyph', enabled: editing, run: () => deleteSelection(ed, deletePoints) },
     { id: 'glyph.copy_svg', title: 'Copy as SVG', summary: 'Copy the selected contours, or the whole glyph, as an SVG other apps paste.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void copy(false) },
     { id: 'glyph.paste_svg_here', title: 'Paste SVG', summary: 'Add the SVG path or SVG document on the clipboard to this glyph.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void paste() },
