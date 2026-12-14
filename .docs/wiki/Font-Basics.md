@@ -31,6 +31,7 @@ Font, Spacing (Ctrl+Alt+K, Command+Option+K) sets a line of glyphs with their si
 - Click a glyph to select it; its left, right and width are fields in the bar.
 - Alt with the arrows moves the left side by one unit, Alt and Shift the right side; add Ctrl (Command) for ten.
 - The arrows alone move the selection along the line; double-click a glyph to open it.
+- **Propose Spacing** measures sidebearings for the glyphs in the line by rule and applies only the ones you check; see [[Kerning-and-Features]].
 
 Font, Sidebearings and Widths (Ctrl+Alt+M, Command+Option+M) changes many glyphs at once: set or add to the left, right or width, fill the list with figures, lowercase, punctuation, a script or marked glyphs, and **Make Tabular** to give figures one width, each centred.
 
@@ -51,7 +52,7 @@ When a glyph changes, the glyphs that follow it are respaced at once, through ch
 Font, Text Preview (Ctrl+Alt+P, Command+Option+P) sets text in the open font with real shaping: features, kerning, Arabic joining and right-to-left and mixed text all work as they would in an app.
 
 - Size, tracking and line height are sliders; **Waterfall** shows the first line at seven sizes.
-- Type features to turn on or off, such as `smcp -liga`.
+- Type features to turn on or off, such as `smcp -liga`, or click the font's features shown as chips under the text.
 - **Samples** fills in text for Latin, Arabic, Hebrew, Greek, Cyrillic and mixed scripts.
 - The font menu compares with any font installed on your computer.
 - **Proof as PDF** prints the preview; choose Save as PDF in the print dialog.
