@@ -8,7 +8,7 @@ from fontTools.designspaceLib import DesignSpaceDocument
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
-from app.build import hinting
+from app.build import colour, hinting
 from app.doc import features, fmark, interp, model
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
@@ -133,7 +133,7 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
     return files
 
 
-def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None) -> dict:
+def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
     files, notes = [], []
     for style, source, i in static_sources(project):
         if progress:
@@ -145,6 +145,10 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
         else:
             font = ufo2ft.compileTTF(ufo, removeOverlaps=True, featureWriters=writers)
         path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
+        if colour_version is not None:
+            tables = colour.add_colour(font, source, colour_version, svg)
+            if tables:
+                notes.append("%s has %s" % (path.name, ", ".join(tables)))
         font.save(path)
         if hint:
             try:
