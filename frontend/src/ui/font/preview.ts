@@ -5,6 +5,7 @@ import { el, q, setAttr, setHidden, setText } from '../dom';
 import { icon as iconOf } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { openOverlay } from './overlay';
 import { loadShaper, ShapedFont } from './shaper';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -66,7 +67,7 @@ class Preview {
     this.root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
     document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'preview' && this.isOpen) this.close(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open]')) { this.close(); e.preventDefault(); }
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !openOverlay()) { this.close(); e.preventDefault(); }
     }, true);
     this.root.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-pv]')?.dataset.pv;

@@ -6,6 +6,7 @@ import { el, q, setAttr, setText } from '../dom';
 import { icon } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { openOverlay } from './overlay';
 
 const NS = 'http://www.w3.org/2000/svg';
 const STRINGS = ['nnonoo', 'HHOHOO', 'nanbncndnenfngnhninjnknlnmnonpnqnrnsntnunvnwnxnynzn', 'HAHBHCHDHEHFHGHHHIHJHKHLHMHNHOHPHQHRHSHTHUHVHWHXHYHZH', 'oaobocodoeofogohoiojokolomonoooopoqorosotouovowoxoyozo', '0123456789'];
@@ -65,7 +66,7 @@ class Spacing {
     });
     document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'spacing' && this.isOpen) this.close(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open]')) { this.close(); e.preventDefault(); }
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !openOverlay()) { this.close(); e.preventDefault(); }
     }, true);
     projectStore.onChange(({ kind, names }) => {
       if (!this.isOpen) return;

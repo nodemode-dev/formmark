@@ -7,6 +7,7 @@ import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { KernGroups } from './kern-groups';
 import { KernTable } from './kern-table';
+import { openOverlay } from './overlay';
 import { loadShaper, ShapedFont } from './shaper';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -80,7 +81,7 @@ class Kerning {
     this.svg.addEventListener('pointerdown', (e) => this.down(e));
     document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'kerning' && this.isOpen) this.close(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open], .ui-scrim:not([hidden])')) { this.close(); e.preventDefault(); }
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !openOverlay()) { this.close(); e.preventDefault(); }
     }, true);
     projectStore.onChange(({ kind, names }) => {
       if (!this.isOpen) return;
