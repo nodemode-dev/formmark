@@ -52,4 +52,4 @@ In the icon library, **Add to basket** collects icons from any set. Export the b
 
 ## For agents
 
-The commands are `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets` and `export.preset`. See [[Agents]].
+The commands are `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets` and `export.preset`. See [[Agents]].

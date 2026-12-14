@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 160 tools an agent sees, each with whether it only reads.
-- Commands: the 154 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 161 tools an agent sees, each with whether it only reads.
+- Commands: the 155 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -29,6 +29,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `cmd_build_install` | no | Install a built OTF or TTF for the person's account so other apps can use it; FormMark marks it so build.uninstall can remove it again. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_build_uninstall` | no | Remove fonts FormMark installed for testing: one by its file name, or all of them. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_build_validate` | yes | Check a project before building: family name, metrics, duplicate code points, open contours, missing components, empty mapped glyphs and overlaps. Errors stop a build; warnings say what the build fixes. Only reads. |
+| `cmd_build_verify` | yes | Open built fonts again and round trip each through fontTools' TTX XML and back, reporting the tables, glyph count, axes and any table that fails. Takes files or a build folder. Only reads. |
 | `cmd_export_basket` | no | Collect icons from many library sets and the open project into one basket for a single export: add or remove items like lucide:arrow-left or project:home, or clear it. Answers what the basket holds. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_export_icons` | yes | Export icons as files and code: svg, png, webp, jpg, pdf, ico, icns, xcode, android, adaptive, sfsymbols, ts, react, vue, svelte, sprite and web. From the open project (all icons, or names), the export basket, or library icons. Options set sizes, scales, precision, colour, names and zipping; a saved preset gives them all. Only reads. |
 | `cmd_export_preset` | no | Save formats and options under a name with the project, or remove a preset with remove true. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
@@ -188,6 +189,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `build.install` | Install Font for Testing | no | `path` (string) | Install a built OTF or TTF for the person's account so other apps can use it; FormMark marks it so build.uninstall can remove it again. |
 | `build.uninstall` | Remove Test Font | no | `path` (string, optional) | Remove fonts FormMark installed for testing: one by its file name, or all of them. |
 | `build.validate` | Check Before Building | yes | `master` (string, optional) | Check a project before building: family name, metrics, duplicate code points, open contours, missing components, empty mapped glyphs and overlaps. Errors stop a build; warnings say what the build fixes. |
+| `build.verify` | Verify Built Fonts | yes | `paths` (string) | Open built fonts again and round trip each through fontTools' TTX XML and back, reporting the tables, glyph count, axes and any table that fails. Takes files or a build folder. |
 | `export.basket` | Export Basket | no | `add` (string, optional), `remove` (string, optional), `clear` (boolean, optional) | Collect icons from many library sets and the open project into one basket for a single export: add or remove items like lucide:arrow-left or project:home, or clear it. Answers what the basket holds. |
 | `export.icons` | Export Icons | yes | `formats` (string, optional), `folder` (string, optional), `names` (string, optional), `source` (string, optional), `options` (string, optional), `preset` (string, optional), `master` (string, optional), `location` (string, optional) | Export icons as files and code: svg, png, webp, jpg, pdf, ico, icns, xcode, android, adaptive, sfsymbols, ts, react, vue, svelte, sprite and web. From the open project (all icons, or names), the export basket, or library icons. Options set sizes, scales, precision, colour, names and zipping; a saved preset gives them all. |
 | `export.preset` | Save Export Preset | no | `name` (string), `formats` (string, optional), `options` (string, optional), `remove` (boolean, optional) | Save formats and options under a name with the project, or remove a preset with remove true. |

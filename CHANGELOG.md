@@ -16,7 +16,7 @@ For the person using it:
 For developers:
 
 - `app/build/` (validation, fonts, hinting, colour, icon fonts, jobs, test installs) and `app/export/` (records, rasterizing, every format).
-- 10 new commands: `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets`, `export.preset`. 154 commands and 160 MCP tools in all.
+- 11 new commands: `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets`, `export.preset`. 155 commands and 161 MCP tools in all.
 - New pins: ufo2ft 3.11.0, afdko 5.0.1, Pillow 13.0.0; the freeze collects them. `app/data/ttfautohint-licence.json` is the record downloads are checked against.
 - The driving pack gains a build-and-export sub-skill.
 
