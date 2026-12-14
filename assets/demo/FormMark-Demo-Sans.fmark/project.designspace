@@ -4,7 +4,7 @@
     <axis tag="wght" name="Weight" minimum="300" maximum="800" default="300"/>
   </axes>
   <sources>
-    <source filename="masters/Regular.ufo" name="Regular" familyname="FormMark Demo Sans" stylename="Regular">
+    <source filename="masters/Light.ufo" name="Light" familyname="FormMark Demo Sans" stylename="Light">
       <location>
         <dimension name="Weight" xvalue="300"/>
       </location>

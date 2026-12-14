@@ -14,8 +14,8 @@
   ],
   "masters": [
     {
-      "name": "Regular",
-      "file": "masters/Regular.ufo",
+      "name": "Light",
+      "file": "masters/Light.ufo",
       "location": {
         "Weight": 300
       }
