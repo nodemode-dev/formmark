@@ -2,6 +2,14 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Nothing in the inspector shows while it is marked hidden · 0.16.0 (src/styles/canvas.css)
+
+Two parts of the glyph inspector were on screen though their code had hidden them: the Masters section in an icon set or a font with one master, with its empty master list and "Show the interpolation over the master", and the button "Fix order, starts and directions" for every glyph, whether or not the masters disagree. Both carry the `hidden` attribute, and both have a class that sets `display` (`.ui-insp-section` is a grid, `.ui-btn` an inline flex), which wins over the browser's own rule for `hidden`. The stylesheet answered this one part at a time, and these two were not on the list. The removed line:
+
+`.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden], .ui-insp [data-part="ginfo"][hidden] { display: none; }`
+
+It is now `.ui-insp [hidden] { display: none; }`, so a part added to the inspector later cannot repeat the fault. Found by asking the built window, in every page and dialog, for each element that has `hidden` and a computed `display` other than `none`: two before, none after.
+
 ## Preferences is the family's: two floating panels joined by a wire · 0.15.0 (src/ui/prefs.ts, src/styles/prefs.css, src/main.ts, index.html, src/styles/dialogs.css; src/ui/settings.ts removed)
 
 The single-column Settings dialog is replaced by FormDeck's Preferences, written for FormMark's `Dialog`. A rail of section tabs floats to the left of the dialog (232px, or 76px of icons when folded; the fold is kept in `formmark.prefsRailCollapsed`), and a wire runs from the current tab to a port on the dialog's head. The wire is one SVG path drawn in a frame after layout changes: its `d` and the port's `translateY` are written only when they change. Scrolling the pages marks the section in view; a tab scrolls its section in, and each section folds from its head.
