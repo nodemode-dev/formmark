@@ -349,7 +349,7 @@ def check_set(doc, tolerance: float = 0.25) -> dict:
         over = max(pad - box[0], pad - box[1], box[2] - (upm - pad), box[3] - (upm - pad))
         if over > 0.5:
             issues.append({"code": "padding", "text": "Reaches %.2f cells into the padding." % (over / cell)})
-        ons = [p for c in g.get("contours", []) for p in c if p.get("type")]
+        ons = [p for c in ((stroke or {}).get("source") or g.get("contours", [])) for p in c if p.get("type")]
         if ons:
             half = cell / 2
             off = sum(1 for p in ons if min(p["x"] % half, half - p["x"] % half) > 0.5 or min(p["y"] % half, half - p["y"] % half) > 0.5)
