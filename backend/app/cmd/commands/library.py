@@ -170,6 +170,38 @@ def add_to_set(doc, icon: str, name: str = "") -> dict:
     return {"name": placed["name"], "live": placed["live"], "from": "%s:%s" % (item["set"], item["name"]), "licence": item["licence"], "credit": item["credit"]}
 
 
+@command("library.export", "Export Library Icons", "Write library icons to a folder as SVG files, one per icon: a whole set, or every icon a search finds (up to 5,000). Files that exist are left alone unless overwrite is true.",
+         params=(Param("folder", "string", "The folder to write to; made if missing.", True, 1000), Param("set", "string", "A set's id.", False, 80),
+                 Param("query", "string", "Or a search, in the search language.", False, 400), Param("size", "integer", "Width and height written into each SVG; the icon's own when left out.", False),
+                 Param("overwrite", "boolean", "true replaces files that exist.", False)),
+         session=True, destructive=False, idempotent=True)
+def export(doc, folder: str, set: str = "", query: str = "", size: int = 0, overwrite: bool = False) -> dict:
+    from pathlib import Path
+
+    if not set and not query.strip():
+        raise CommandError("Give a set or a query to export.")
+    found = index.search(query, [set] if set else None, limit=500, remember=False)
+    total = min(found["total"], 5000)
+    items = list(found["icons"])
+    while len(items) < total:
+        items += index.search(query, [set] if set else None, limit=500, offset=len(items), remember=False)["icons"]
+    target = Path(folder).expanduser()
+    target.mkdir(parents=True, exist_ok=True)
+    written, kept = 0, 0
+    for it in items[:total]:
+        svg = it["svg"]
+        if size:
+            head, _, rest = svg.partition(">")
+            svg = re.sub(r'\s(width|height)="[^"]*"', "", head) + ' width="%d" height="%d">' % (size, size) + rest
+        path = target / ("%s.svg" % re.sub(r"[^A-Za-z0-9_.-]+", "-", "%s-%s" % (it["set"], it["name"]) if not set else it["name"]))
+        if path.exists() and not overwrite:
+            kept += 1
+            continue
+        path.write_text(svg + "\n", encoding="utf-8")
+        written += 1
+    return {"folder": str(target), "written": written, "kept": kept, "total": total}
+
+
 @command("library.backup", "Back Up Library", "Back up the library's index (sets, tags, stars, smart sets and imported icons); the last ten backups are kept. It also backs itself up once a day.",
          params=(), session=True, destructive=False, idempotent=False)
 def backup(doc) -> dict:
