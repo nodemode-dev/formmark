@@ -10,3 +10,6 @@
 - [[Variable-Fonts]]
 - [[Build-and-Export]]
 - [[Agents]]
+- [[MCP-Tools]]
+- [[Formats]]
+- [[Project-Folder]]
