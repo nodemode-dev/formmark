@@ -2,6 +2,18 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Kerning, the feature editor and preview features · 0.9.0 (src/ui/font/kerning.ts, kern-table.ts, kern-groups.ts, features-view.ts, space-dialog.ts, overlay.ts, src/ui/project-store.ts, src/ui/menubar.ts, src/ui/canvas/icon-panel.ts, src/styles/kerning.css, src/styles/features.css)
+
+Kerning, group and feature changes arrive as events whose paths are all `masters/N/kerning...`, `groups...`, `features` or `fea`; the store now takes the revision and emits a `type` change instead of reloading every glyph summary, which on a big font cost a second per nudge and cleared the preview cache.
+
+The Kerning view shapes its line with HarfBuzz from the same shaping font as the preview but with `kern` turned off, then adds kerning itself from `kern.resolve`, so a kerning change needs one small engine call and no font rebuild. Each visual neighbour pair inside a run of one direction gets its pair's value (logical order reversed for right-to-left runs) added to every glyph after it; a right-to-left line is right-aligned. Glyphs are `<use>` of shared definitions and keep their nodes; only transforms change. A pair is picked by where the pointer falls between slot starts (glyph outlines have holes, so hit-testing the ink misses), and dragging changes the shift locally until release, when one `kern.adjust` commits it.
+
+The pairs table paints a fixed pool of rows over a spacer as tall as all rows, so 10,000 pairs scroll with 32 nodes. Selection is by pair key, so it survives reloads. The group shelf and the palette use the keyed patcher; only cards and chips that changed move.
+
+The feature editor is a transparent textarea over a coloured mirror. The mirror has one element per line and rewrites only lines whose text changed; the gutter and mirror follow the textarea's scroll by transform. Compiles run 400 ms after typing stops, with the unsaved text, so errors show before saving. The completion list is a `ui-pop` inside the editor, so the view's Escape leaves it to close first.
+
+Escape closes the full-area views unless a dialog or a visible menu is open; the menu bar keeps hidden `ui-pop` elements in the page at all times, so the test is `.ui-pop:not([hidden])`, shared in `overlay.ts`.
+
 ## The font views: the font bar, Font Info, glyph info, Text Preview, Spacing and Sidebearings · 0.8.0 (src/ui/font/, src/ui/canvas/glyph-info.ts, src/ui/canvas/inspector.ts, src/ui/project-store.ts, src/styles/font.css, src/main.ts)
 
 The font bar is put before the grid's scroll area only for fonts and hidden for icon sets; the cell size slider writes three custom properties on the grid, so cells resize by CSS with no re-render. The project grid row template grows by one row only while the bar is shown (`:has`), so icon sets keep their layout.

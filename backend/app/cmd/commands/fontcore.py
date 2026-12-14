@@ -391,9 +391,13 @@ def get_info(doc, master: str = "") -> dict:
 def preview_binary(doc, master: str = "") -> dict:
     data = doc.need()
     i = model.master_index(data, master or None)
-    raw, order, warning = compile.metrics_font(data, i)
-    return {"data": base64.b64encode(raw).decode(), "glyphOrder": order, "revision": doc.revision, "warning": warning,
-            "unitsPerEm": data["masters"][i]["info"].get("unitsPerEm", 1000)}
+    built = compile.build_font(data, i)
+    tags = set()
+    for table in ("GSUB", "GPOS"):
+        if table in built["font"] and built["font"][table].table.FeatureList:
+            tags.update(r.FeatureTag for r in built["font"][table].table.FeatureList.FeatureRecord)
+    return {"data": base64.b64encode(built["data"]).decode(), "glyphOrder": built["order"], "revision": doc.revision, "warning": built["warning"],
+            "unitsPerEm": data["masters"][i]["info"].get("unitsPerEm", 1000), "features": sorted(tags)}
 
 
 @command("font.system_fonts", "System Fonts", "List the fonts installed on this computer by name, for reference text in the preview or to import; filter narrows the list.",

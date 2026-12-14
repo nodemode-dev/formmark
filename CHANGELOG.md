@@ -2,6 +2,29 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.9.0
+
+Kerning and OpenType features.
+
+For the person using it:
+
+- Kerning, Kerning Groups: left and right side groups as cards; drag glyphs onto a group or onto New group, take them out with a click, rename in place.
+- Kerning, Kerning (Ctrl+Alt+J, Command+Option+J): real words shaped in your font with kerning applied live. Click between two glyphs, then kern with Alt and the arrows (5 units, Shift for 1, Ctrl or Command for 50), drag the second glyph, or type a value. The bar shows whether the value comes from groups, an exception or a glyph pair; make exceptions and lock pairs there or from a right-click menu. Word lists in twelve languages; Arabic and Hebrew kern right to left.
+- Kerning, Kerning Pairs: every pair in a table with sort, filter, editing in place and bulk set, add, scale, lock and delete; it stays smooth with tens of thousands of pairs. Scale all kerning, or copy it between masters.
+- Proposals by rule, never applied unasked: Propose Spacing in the spacing view, Propose Kerning in the pairs table and the pair menu.
+- Features, Feature Code (Ctrl+Alt+F, Command+Option+F): an editor for OpenType feature code with colours, completion of glyph and class names, and compiling as you type with errors on their line.
+- Generated features, kept up to date: kern, mark and mkmk, liga and dlig, case, small caps, fractions, figure sets, superiors and inferiors, slashed zero, stylistic sets with names, Arabic positional forms and language systems. Turn any off, or lock one into your code to edit.
+- The text preview shows the font's features as chips to turn on and off.
+- Icon sets: a ligature word per icon (its name by default), so the icon font types icons from words.
+
+For developers:
+
+- `app/doc/kerning.py` (groups, resolution, outline profiles and the proposal rules), `app/doc/features.py` (feature generation and assembly), `app/doc/words.py`; `compile.build_font` reports feature errors on the person's line.
+- 23 new commands: `kern.list`, `resolve`, `set`, `adjust`, `lock`, `bulk`, `groups`, `group`, `rename_group`, `copy_master`, `scale`, `words`; `assist.space`, `assist.kern`; `features.get`, `set`, `check`, `generate`, `lock`, `set_generate`, `set_name`, `set_languages`; `icon.set_ligature`. 120 commands and 126 MCP tools in all.
+- Feature settings are kept in the UFO lib as `ai.formmark.features`; groups and kerning stay UFO's own.
+- Kerning, group and feature edits reach the window as a type change without reloading glyphs.
+- The driving pack gains a kerning-and-features sub-skill.
+
 ## 0.8.0
 
 The font core.

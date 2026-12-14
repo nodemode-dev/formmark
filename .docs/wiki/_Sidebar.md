@@ -6,4 +6,5 @@
 - [[Icon-Studio]]
 - [[Library]]
 - [[Font-Basics]]
+- [[Kerning-and-Features]]
 - [[Agents]]

@@ -350,7 +350,7 @@ export class MenuBar {
   }
 }
 
-const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', project: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', path: 'Path', font: 'Font', icon: 'Icon', help: 'Help' };
+const ENGINE_MENU: Record<string, string> = { file: 'File', doc: 'File', project: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', path: 'Path', font: 'Font', kern: 'Kerning', assist: 'Kerning', features: 'Features', icon: 'Icon', help: 'Help' };
 const engineMenu = (c: CatalogueCommand): string => ENGINE_MENU[c.name.split('.')[0]] ?? 'Edit';
 
 function groupItems(name: string): MenuItem[] {
@@ -368,6 +368,8 @@ export const MENUS: MenuDef[] = [
   { label: 'Glyph', items: () => orEmpty(groupItems('Glyph'), 'Glyph commands arrive with the canvas') },
   { label: 'Path', items: () => orEmpty(groupItems('Path'), 'Open a glyph for path commands') },
   { label: 'Font', items: () => orEmpty(groupItems('Font'), 'Font commands arrive with the font view') },
+  { label: 'Kerning', items: () => orEmpty(groupItems('Kerning'), 'Open a font for kerning') },
+  { label: 'Features', items: () => orEmpty(groupItems('Features'), 'Open a font for features') },
   { label: 'Icon', items: () => orEmpty(groupItems('Icon'), 'Icon commands arrive with the library') },
   { label: 'Window', items: () => {
     const agents = groupItems('Agents');

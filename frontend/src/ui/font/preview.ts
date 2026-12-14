@@ -1,10 +1,11 @@
 import { onShellMounted } from '../../app';
 import { api } from '../../io/api';
 import { commands } from '../commands';
-import { el, q, setAttr, setHidden, setText } from '../dom';
+import { el, patchList, q, setAttr, setClass, setHidden, setText } from '../dom';
 import { icon as iconOf } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { openOverlay } from './overlay';
 import { loadShaper, ShapedFont } from './shaper';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -25,6 +26,7 @@ const VIEW = `<section class="ui-preview" aria-label="Text preview" hidden>
 <input class="ui-input" name="pfeat" placeholder="Features, like smcp -liga" autocomplete="off" spellcheck="false" aria-label="OpenType features">
 <button class="ui-btn" type="button" data-pv="print">Proof as PDF</button><button class="ui-icon-btn" type="button" data-pv="close" title="Close the preview" aria-label="Close the preview">${iconOf('close')}</button></div>
 <textarea class="ui-input ui-preview-text" name="ptext" rows="2" dir="auto" spellcheck="false" aria-label="Preview text">Hamburgefonstiv nnonoo HHOHOO</textarea>
+<div class="ui-preview-feats" role="group" aria-label="Features in the font; click to turn on, again to turn off"></div>
 <p class="ui-insp-note ui-preview-note" aria-live="polite"></p>
 <div class="ui-preview-scroll"><svg class="ui-preview-svg" aria-label="Rendered text"><defs></defs><g data-pv="lines"></g></svg></div></section>`;
 
@@ -42,6 +44,22 @@ class Preview {
   private readonly uses: SVGUseElement[] = [];
   private timer = 0;
   private fetching: Promise<void> | null = null;
+  private readonly toggles = new Map<string, boolean>();
+
+  private chips(tags: string[]): void {
+    for (const t of [...this.toggles.keys()]) if (!tags.includes(t)) this.toggles.delete(t);
+    patchList(q(this.root, '.ui-preview-feats'), tags, {
+      key: (t) => t,
+      create: (t) => el(`<button class="ui-chip" type="button" data-feat="${t}" aria-pressed="mixed">${t}</button>`),
+      update: (node, t) => {
+        const state = this.toggles.get(t);
+        setClass(node, 'is-on', state === true);
+        setClass(node, 'is-off', state === false);
+        setAttr(node, 'aria-pressed', state === undefined ? 'mixed' : String(state));
+        setAttr(node, 'title', state === undefined ? `${t}: as apps apply it by default` : state ? `${t}: on` : `${t}: off`);
+      },
+    });
+  }
 
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
@@ -66,9 +84,17 @@ class Preview {
     this.root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
     document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'preview' && this.isOpen) this.close(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !document.querySelector('.ui-pop, dialog[open]')) { this.close(); e.preventDefault(); }
+      if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !openOverlay()) { this.close(); e.preventDefault(); }
     }, true);
     this.root.addEventListener('click', (e) => {
+      const feat = (e.target as HTMLElement).closest<HTMLElement>('[data-feat]')?.dataset.feat;
+      if (feat) {
+        const now = this.toggles.get(feat);
+        if (now === undefined) this.toggles.set(feat, true); else if (now) this.toggles.set(feat, false); else this.toggles.delete(feat);
+        this.chips([...this.root.querySelectorAll<HTMLElement>('[data-feat]')].map((n) => n.dataset.feat!));
+        this.layout();
+        return;
+      }
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-pv]')?.dataset.pv;
       if (act === 'close') this.close();
       if (act === 'print') this.print();
@@ -77,7 +103,7 @@ class Preview {
       if (!this.isOpen || this.source) return;
       if (kind === 'previews') { for (const n of names) if (this.defined.has(`pv-g-${n}`) || this.order.includes(n)) this.define(n, true); this.layout(); }
       if (kind === 'glyphs') { for (const n of names) this.define(n, true); this.later(); }
-      if (kind === 'all') this.later();
+      if (kind === 'all' || kind === 'type') this.later();
     });
   }
 
@@ -120,11 +146,12 @@ class Preview {
             this.font = new ShapedFont(bytes(r.result.data), r.result.index);
           }
         } else if (projectStore.doc.revision !== this.fontRevision || !this.font) {
-          const r = await api.run('font.preview_binary', {}) as { result: { data: string; glyphOrder: string[]; revision: number; warning: string } };
+          const r = await api.run('font.preview_binary', {}) as { result: { data: string; glyphOrder: string[]; revision: number; warning: string; features: string[] } };
           this.font = new ShapedFont(bytes(r.result.data));
           this.order = r.result.glyphOrder;
           this.fontRevision = r.result.revision;
           setText(this.note, r.result.warning);
+          this.chips(r.result.features);
         }
       } catch (err) { noticeError(err); }
       this.layout();
@@ -158,7 +185,7 @@ class Preview {
     const track = Number(q<HTMLInputElement>(this.root, '[name="ptrack"]').value);
     const lineH = Number(q<HTMLInputElement>(this.root, '[name="pline"]').value);
     const water = q<HTMLInputElement>(this.root, '[name="pwater"]').checked;
-    const features = q<HTMLInputElement>(this.root, '[name="pfeat"]').value.split(/[\s,]+/).filter(Boolean);
+    const features = [...[...this.toggles].map(([t, on]) => (on ? t : `-${t}`)), ...q<HTMLInputElement>(this.root, '[name="pfeat"]').value.split(/[\s,]+/).filter(Boolean)];
     const rows = water ? WATERFALL.map((s) => ({ text: text.split('\n')[0] ?? '', size: s })) : text.split('\n').map((t) => ({ text: t, size }));
     const box = this.svg.parentElement!.clientWidth - 32;
     let y = 0, used = 0, widest = 0;

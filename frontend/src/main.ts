@@ -17,6 +17,8 @@ import './ui/font/font-info';
 import './ui/font/preview';
 import './ui/font/spacing';
 import './ui/font/metrics-dialog';
+import './ui/font/kerning';
+import './ui/font/features-view';
 import './ui/canvas/index';
 import './ui/shortcuts';
 import './ui/open-from-system';

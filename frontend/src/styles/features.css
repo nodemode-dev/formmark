@@ -1,0 +1,37 @@
+.ui-main[data-features] > :not(.ui-features) { display: none; }
+.ui-features { grid-area: 1 / 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-4) var(--space-3); background: var(--bg-primary); }
+.ui-features[hidden] { display: none; }
+.ui-fea-title { font-size: var(--fs-14); color: var(--text-primary); }
+.ui-fea-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-12); }
+.ui-fea-status.is-error { color: var(--danger-text); }
+.ui-fea-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-4); min-height: 0; }
+.ui-fea-gen { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); min-height: 0; }
+.ui-fea-list { overflow: auto; min-height: 0; display: grid; align-content: start; gap: var(--space-1); }
+.ui-fea-item { border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ui-fea-item > summary { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); cursor: pointer; list-style: none; font-size: var(--fs-12); }
+.ui-fea-item > summary::-webkit-details-marker { display: none; }
+.ui-fea-item code { font-family: var(--font-mono); color: var(--accent-ink); }
+.ui-fea-item.is-off code, .ui-fea-item.is-off .ui-fea-name { color: var(--text-secondary); }
+.ui-fea-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.ui-fea-item .ui-btn { height: 24px; padding: 0 var(--space-2); }
+.ui-fea-item > .ui-input { margin: 0 var(--space-2) var(--space-2); width: calc(100% - var(--space-4)); }
+.ui-fea-code { margin: 0; max-height: 220px; overflow: auto; padding: var(--space-2); border-top: var(--line-w) solid var(--line-1); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.5; color: var(--text-secondary); white-space: pre; }
+.ui-fea-editor { display: grid; grid-template-columns: 48px minmax(0, 1fr); min-height: 0; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); overflow: hidden; }
+.ui-fea-gutter { padding: var(--space-3) var(--space-2) var(--space-3) 0; text-align: right; font-family: var(--font-mono); font-size: var(--fs-13); line-height: 20px; color: var(--text-secondary); border-right: var(--line-w) solid var(--line-1); user-select: none; will-change: transform; }
+.ui-fea-gutter > .is-error { color: var(--danger-text); }
+.ui-fea-stack { position: relative; min-height: 0; overflow: hidden; }
+.ui-fea-high, .ui-fea-text { margin: 0; padding: var(--space-3); font-family: var(--font-mono); font-size: var(--fs-13); line-height: 20px; tab-size: 2; white-space: pre; }
+.ui-fea-high { position: absolute; inset: 0 auto auto 0; min-width: 100%; color: var(--text-primary); pointer-events: none; will-change: transform; }
+.ui-fea-high > div { min-height: 20px; }
+.ui-fea-high > .is-error { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.ui-fea-text { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--text-primary); overflow: auto; }
+.ui-fea-text::selection { background: var(--accent-color-dim); color: transparent; }
+.t-keyword { color: var(--accent-ink); }
+.t-class { color: var(--text-primary); font-weight: 600; }
+.t-number { color: var(--danger-text); }
+.t-string { color: var(--text-secondary); }
+.t-anchor { color: var(--text-secondary); }
+.t-comment { color: var(--text-secondary); font-style: italic; }
+.ui-fea-complete { position: absolute; min-width: 180px; max-width: 320px; }
+.ui-fea-complete .ui-pop-item { display: block; height: auto; padding: var(--space-1) var(--space-2); font-family: var(--font-mono); font-size: var(--fs-12); cursor: pointer; }
+.ui-fea-complete .ui-pop-item.is-active { background: var(--accent-soft); }
