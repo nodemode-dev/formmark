@@ -9,6 +9,7 @@ import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountInspector } from './inspector';
+import { knifeTool } from './knife';
 import { mountPathMenu } from './path-menu';
 import { mountRulers } from './rulers';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
@@ -23,6 +24,7 @@ export const TOOLS: ToolSpec[] = [
   { id: 'ellipse', title: 'Ellipse (Shift circle, Alt from centre)', key: 'E', icon: 'toolEllipse' },
   { id: 'polygon', title: 'Polygon and star', key: 'Y', icon: 'toolPolygon' },
   { id: 'measure', title: 'Measure distances and stems', key: 'M', icon: 'toolMeasure' },
+  { id: 'knife', title: 'Knife: drag across the outline to cut it (Shift for 45 degrees)', key: 'K', icon: 'toolKnife' },
   { id: 'hand', title: 'Hand: pan (or hold Space)', key: 'H', icon: 'toolHand' },
   { id: 'zoom', title: 'Zoom: click in, Alt-click out, drag an area', key: 'Z', icon: 'toolZoom' },
 ];
@@ -44,7 +46,7 @@ function svgDocument(ed: Editor, contoursIdx: number[]): string {
 
 function mount(main: HTMLElement): Editor {
   const ed = new Editor(main);
-  for (const t of [selectTool(ed), penTool(ed), curvatureTool(ed), shapeTool(ed, 'rect'), shapeTool(ed, 'ellipse'), shapeTool(ed, 'polygon'), measureTool(ed), handTool(ed), zoomTool(ed)]) ed.addTool(t);
+  for (const t of [selectTool(ed), penTool(ed), curvatureTool(ed), shapeTool(ed, 'rect'), shapeTool(ed, 'ellipse'), shapeTool(ed, 'polygon'), measureTool(ed), knifeTool(ed), handTool(ed), zoomTool(ed)]) ed.addTool(t);
   const bar = q(ed.section, '.ui-editor-bar');
   bar.append(el(`<div class="ui-editor-bar-inner"><button class="ui-btn" type="button" data-act="back">${icon('back')}<span>All glyphs</span></button>
 <button class="ui-icon-btn" type="button" data-act="prev" title="Previous glyph" aria-label="Previous glyph">${icon('chevronLeft')}</button><span class="ui-editor-name"></span><button class="ui-icon-btn" type="button" data-act="next" title="Next glyph" aria-label="Next glyph">${icon('chevronRight')}</button>
