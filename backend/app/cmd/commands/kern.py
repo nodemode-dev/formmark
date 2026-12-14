@@ -121,7 +121,7 @@ def kern_resolve(doc, names: str, master: str = "") -> dict:
     for a, b in zip(seq, seq[1:]):
         value, source, l, r = kerning.resolve(table, of, a, b)
         out.append({"left": a, "right": b, "value": value, "source": source, "leftGroup": kerning.short(of.get(a, {}).get("right", "")),
-                    "rightGroup": kerning.short(of.get(b, {}).get("left", "")), "locked": "%s %s" % (l, r) in locks})
+                    "rightGroup": kerning.short(of.get(b, {}).get("left", "")), "locked": "%s %s" % (l, r) in locks, "pair": [_label(l), _label(r)]})
     return {"pairs": out}
 
 
