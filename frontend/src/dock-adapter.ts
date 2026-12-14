@@ -24,8 +24,8 @@ import { onTheme } from './ui/themes';
 
 type Extra = 'antigravity' | 'grok';
 
-const WORDS = { app: 'FormMark', noun: 'notes', start: './formmark' } as const;
-const LEAD = "Ask Claude Code about your notes. It works through FormMark's commands, and every change shows in the window.";
+const WORDS = { app: 'FormMark', noun: 'project', start: './formmark' } as const;
+const LEAD = "Ask Claude Code to draw icons and glyphs or tidy your project. It works through FormMark's commands, and every change shows in the window.";
 
 const CODES: Record<string, DockErrorKind> = { refused: 'refused', unreachable: 'unreachable', not_installed: 'notInstalled', old_engine: 'oldEngine', busy: 'busy' };
 const ALL: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
@@ -94,7 +94,7 @@ function errorKind(err: unknown): DockErrorKind | null {
 
 export function formmarkDock(): DockAdapter<Extra> {
   return {
-    words: { app: WORDS.app, noun: WORDS.noun, lead: LEAD, example: 'add a note that says hello', start: WORDS.start },
+    words: { app: WORDS.app, noun: WORDS.noun, lead: LEAD, example: 'draw a right arrow icon on the 24 grid', start: WORDS.start },
     placement: {
       mode: 'own',
       storage: { key: 'formmark.agentDock' },

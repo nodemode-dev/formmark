@@ -26,7 +26,7 @@ function arrive(q: Question): void {
   const request: ConsentRequest = {
     id: q.id,
     agent: q.client,
-    what: q.what || (q.tool ? `use ${q.tool.replace(/_/g, ' ')}` : 'change your notes'),
+    what: q.what || (q.tool ? `use ${q.tool.replace(/_/g, ' ')}` : 'change your project'),
     ...(q.lines.length || q.always ? { notes: [...q.lines, ...(q.always ? [ALWAYS_NOTE] : [])] } : {}),
     offers: q.always ? ['deny', 'once', 'always'] : ['deny', 'once'],
     always: 'all',

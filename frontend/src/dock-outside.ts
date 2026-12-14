@@ -5,13 +5,13 @@ import { el, patchList, q, setHidden, setText } from './ui/dom';
 
 const WORDS = {
   title: 'Outside agents',
-  lead: 'An agent outside this window is an AI program on this computer, such as Claude Code, Codex, Cursor or Antigravity started in a terminal, that reaches FormMark through its MCP server. Reading your notes needs no answer; a change does.',
+  lead: 'An agent outside this window is an AI program on this computer, such as Claude Code, Codex, Cursor or Antigravity started in a terminal, that reaches FormMark through its MCP server. Reading your project needs no answer; a change does.',
   choices: [
     ['ask', 'Ask me each time', 'A question appears in the middle of the window, and nothing changes until you answer it.'],
     ['allowed', 'Allow every outside agent', 'Changes are made without a question. The Outside agents tab of the dock still shows each call.'],
     ['blocked', 'Block every agent', 'Every agent is refused at once, the dock\'s own tabs and Chat included.'],
   ] as Array<[StoredChoice, string, string]>,
-  when: 'When an outside agent asks to change your notes',
+  when: 'When an outside agent asks to change your project',
   kept: 'Always allowed by name',
   none: 'No agent is always allowed by name.',
   forget: 'Ask again',
