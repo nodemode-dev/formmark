@@ -15,7 +15,7 @@
 .ui-pop-sep { flex: none; height: var(--line-w); margin: var(--space-1) var(--space-2); background: var(--line-1); }
 
 @property --menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
-.ui-pop-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --menu-more: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); transition: --menu-more 160ms ease-out; }
+.ui-pop-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --menu-more: 0; --menu-mask: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); -webkit-mask-image: var(--menu-mask); mask-image: var(--menu-mask); transition: --menu-more 160ms ease-out; }
 .ui-pop-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
 .ui-pop-more svg { width: 12px; height: 8px; }
 .ui-pop.has-more > .ui-pop-list { --menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
