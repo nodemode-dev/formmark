@@ -67,7 +67,7 @@ def library_records(items: list) -> list:
 
     out = []
     for icon_id in items:
-        item = index.icon(icon_id)
+        item = index.icon(index.find(icon_id) if isinstance(icon_id, str) and not icon_id.isdigit() else int(icon_id))
         art = svgimport.parse(item["svg"])
         view = art["view"] or (0, 0, 24, 24)
         made = svgimport.to_icon(art, view[3], 1.0, False, live=False)
