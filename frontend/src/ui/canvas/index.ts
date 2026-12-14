@@ -9,6 +9,7 @@ import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountInspector } from './inspector';
+import { mountPathMenu } from './path-menu';
 import { mountRulers } from './rulers';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
 
@@ -56,6 +57,7 @@ function mount(main: HTMLElement): Editor {
   mountRulers(ed);
   mountContext(ed);
   mountInspector(ed);
+  mountPathMenu(ed);
   const name = q(bar, '.ui-editor-name');
   const zoom = q(bar, '.ui-editor-zoom');
   const contextInput = q<HTMLInputElement>(bar, '[name="context"]');
