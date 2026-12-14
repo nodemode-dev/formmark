@@ -26,6 +26,17 @@ const CANVAS: Array<[string, string]> = [
   ['New guide', 'Drag from a ruler; drag it off the canvas to remove'],
 ];
 
+const LIBRARY: Array<[string, string]> = [
+  ['Move through the icons', 'Arrows'],
+  ['Quick preview at six sizes', 'Space'],
+  ['Place the icon in the open set', 'Enter'],
+  ['Place it and edit the copy', 'Double-click the icon'],
+  ['Drag the icon out as SVG', 'Drag it to another app'],
+  ['Change a set or a smart set', 'Double-click it in the sidebar'],
+  ['Move a set to another group', 'Drag it onto the group'],
+  ['Close the library', 'Escape'],
+];
+
 let sheet: Dialog | null = null;
 
 function open(): void {
@@ -34,7 +45,8 @@ function open(): void {
     const own = commands.all().filter((c) => c.keys).map((c) => `<tr><td>${escapeHtml(c.title)}</td><td>${escapeHtml(keyLabel(c.keys))}</td></tr>`).join('');
     const tools = TOOLS.map((t) => `<tr><td>${escapeHtml(t.title)}</td><td>${t.key}</td></tr>`).join('');
     const canvas = CANVAS.map(([what, keys]) => `<tr><td>${escapeHtml(what)}</td><td>${escapeHtml(keys)}</td></tr>`).join('');
-    sheet.body.append(el(`<table class="ui-keys-table"><tbody><tr><th colspan="2">Commands</th></tr>${own}<tr><th colspan="2">Canvas tools</th></tr>${tools}<tr><th colspan="2">On the canvas</th></tr>${canvas}</tbody></table>`));
+    const library = LIBRARY.map(([what, keys]) => `<tr><td>${escapeHtml(what)}</td><td>${escapeHtml(keys)}</td></tr>`).join('');
+    sheet.body.append(el(`<table class="ui-keys-table"><tbody><tr><th colspan="2">Commands</th></tr>${own}<tr><th colspan="2">Canvas tools</th></tr>${tools}<tr><th colspan="2">On the canvas</th></tr>${canvas}<tr><th colspan="2">In the icon library</th></tr>${library}</tbody></table>`));
   }
   sheet.open();
 }
