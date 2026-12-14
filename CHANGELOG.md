@@ -2,6 +2,30 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.7.0
+
+The icon library.
+
+For the person using it:
+
+- Window, Icon Library (Ctrl+Shift+L, Command+Shift+L on a Mac): every icon you have in one place, with ten open icon sets built in, 38,971 icons from Lucide, Tabler, Phosphor, Bootstrap Icons, Heroicons, Iconoir, Remix Icon, Solar, Boxicons and Myna UI.
+- Search by name, tag, description and category in a few milliseconds, with "exact phrases", -exclusions and filters for set, tag, style, category, licence, starred icons and name patterns; recent searches are kept.
+- Sets in groups (drag them between groups), smart sets that fill themselves from a saved search, stars, recently used icons, tags and descriptions.
+- Four preview sizes on six backgrounds, a quick preview on Space, and a grid that stays smooth through tens of thousands of icons.
+- Place an icon in the open icon set, or open an editable copy on the canvas; copy it as SVG, JSX, a data URI, its name or PNG; drag it out as SVG or PNG; export a set or a search to a folder.
+- Every icon shows its licence; Solar icons show the credit their licence asks for, which About lists too.
+- Import folders of SVG and PNG icons (with Finder tags), icon fonts, SVG sprites and PNG sprite sheets, and add your open project to the library.
+- Similar icons by shape, and duplicates by geometry.
+- The library backs itself up daily; back up and restore from the sidebar.
+- Colour icons now show in colour in the glyph grid.
+
+For developers:
+
+- `backend/app/library/`: the SQLite and FTS5 index, the bundled corpus (from IcoLab's data, without the LobeHub logos and the Customized set), imports, shape signatures and backups.
+- New commands: `library.search`, `status`, `sets`, `get`, `get_svg`, `recent`, `tag`, `star`, `smart_set`, `delete_smart_set`, `smart_icons`, `set_info`, `import_folder`, `import_font`, `import_sprite`, `add_project`, `remove_set`, `duplicates`, `similar`, `add_to_set`, `export`, `backup`, `backups` and `restore`. 83 commands and 89 MCP tools in all.
+- MCP resources: library icons as `formmark://library/SET/NAME.svg`.
+- The freeze carries the corpus; NOTICE lists each bundled set; the driving pack gains an icon-library sub-skill.
+
 ## 0.6.0
 
 The icon studio.
