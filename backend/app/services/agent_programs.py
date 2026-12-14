@@ -311,9 +311,22 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
             terminal.type_when_ready(session, typed)
         if files:
             session.on_close.append(lambda: remove_files(*files))
-        session.on_close.append(lambda: guard.revoke_run_token(token))
+        held = {"token": token}
+
+        def renew() -> None:
+            fresh = guard.issue_run_token(SCOPE, kind)
+            session.env = dict(session.env or {}) | {TOKEN_VAR: fresh}
+            if filed:
+                write_antigravity(own, port, fresh)
+            if kind == "grok":
+                write_grok(own, port, fresh)
+            guard.revoke_run_token(held["token"])
+            held["token"] = fresh
+
+        session.renew = renew
+        session.on_close.append(lambda: guard.revoke_run_token(held["token"]))
         if filed:
-            session.on_close.append(lambda: remove_antigravity(own, token))
+            session.on_close.append(lambda: remove_antigravity(own, held["token"]))
         if kind == "grok":
             session.on_close.append(lambda: remove_grok(own))
         return session.describe()

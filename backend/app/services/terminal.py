@@ -43,6 +43,7 @@ class Session:
         self.argv = argv
         self.env = env
         self.on_close: list = []
+        self.renew = None
         self.status = ""
 
     def describe(self) -> dict:
@@ -182,6 +183,8 @@ def restart(sid: str) -> Session:
     except Exception:
         pass
     where = session.cwd if os.path.isdir(session.cwd) else workdir()
+    if session.renew is not None:
+        session.renew()
     proc = _spawn(where, session.cols, session.rows, session.argv, session.env)
     with session.lock:
         session.chunks.clear()
