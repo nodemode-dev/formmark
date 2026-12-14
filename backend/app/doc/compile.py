@@ -1,5 +1,6 @@
 import io
 import re
+import unicodedata
 
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
@@ -10,13 +11,29 @@ from app.doc import outline
 POSITIONAL = ("isol", "init", "medi", "fina")
 
 
-def _auto_features(order: list, features: str) -> str:
+def _presentation_forms(cmap: dict) -> dict:
+    forms = {tag: [] for tag in POSITIONAL}
+    names = {"<isolated>": "isol", "<initial>": "init", "<medial>": "medi", "<final>": "fina"}
+    for u, form_glyph in cmap.items():
+        if not (0xFB50 <= u <= 0xFDFF or 0xFE70 <= u <= 0xFEFF):
+            continue
+        parts = unicodedata.decomposition(chr(u)).split()
+        if len(parts) == 2 and parts[0] in names and int(parts[1], 16) in cmap:
+            forms[names[parts[0]]].append((cmap[int(parts[1], 16)], form_glyph))
+    return forms
+
+
+def _auto_features(order: list, features: str, cmap: dict | None = None) -> str:
     have = set(order)
     out = []
+    forms = _presentation_forms(cmap or {})
     for tag in POSITIONAL:
         if re.search(r"\bfeature\s+%s\b" % tag, features or ""):
             continue
-        subs = ["  sub %s by %s;" % (n[: -len(tag) - 1], n) for n in order if n.endswith("." + tag) and n[: -len(tag) - 1] in have]
+        pairs = {n[: -len(tag) - 1]: n for n in order if n.endswith("." + tag) and n[: -len(tag) - 1] in have}
+        for base, form_glyph in forms[tag]:
+            pairs.setdefault(base, form_glyph)
+        subs = ["  sub %s by %s;" % (base, form_glyph) for base, form_glyph in pairs.items() if base != form_glyph]
         if subs:
             out.append("feature %s {\n  lookupflag IgnoreMarks;\n%s\n} %s;" % (tag, "\n".join(subs), tag))
     return "\n".join(out)
@@ -75,7 +92,7 @@ def metrics_font(project: dict, master_index: int = 0, outlines: bool = False):
     fb.setupNameTable({"familyName": str(info.get("familyName", project["name"])), "styleName": str(info.get("styleName", "Regular"))})
     fb.setupOS2(sTypoAscender=asc, sTypoDescender=desc, usWinAscent=max(asc, 0), usWinDescent=max(-desc, 0))
     fb.setupPost()
-    fea = "\n".join(t for t in (project.get("features") or "", _auto_features(order, project.get("features") or ""), _kern(master, order, project.get("groups") or {})) if t.strip())
+    fea = "\n".join(t for t in (project.get("features") or "", _auto_features(order, project.get("features") or "", cmap), _kern(master, order, project.get("groups") or {})) if t.strip())
     warning = ""
     if fea.strip():
         try:
