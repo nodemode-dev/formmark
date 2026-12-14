@@ -264,3 +264,128 @@ def text_outlines(doc, name: str, text: str, font: str, master: str = "") -> dic
     g["contours"] = model.clean_contours(placed)
     doc.set(("masters", i, "glyphs", name), g)
     return {"name": name, "contours": len(placed)}
+
+
+@command("icon.variant", "Make Variant",
+         "Duplicate an icon as a linked variant, like heart.outline beside heart, or a filled version of an outline icon. Both icons list each other, so the pair stays together in the set.",
+         params=(NAME, Param("kind", "string", "The variant's suffix, like outline, filled, small or bold; outline when left out.", False, 30)),
+         destructive=False, idempotent=False)
+def variant(doc, name: str, kind: str = "outline") -> dict:
+    from app.cmd.commands.glyph import duplicate
+
+    data = _icons(doc)
+    _have(doc, name)
+    suffix = re.sub(r"[^a-z0-9-]+", "", kind.strip().lower()) or "outline"
+    root = (data["masters"][0]["glyphs"][name].get("icon") or {}).get("variantOf") or name
+    new = _unique(set(data["masters"][0]["glyphs"]), "%s.%s" % (root, suffix))
+    duplicate(doc, name, new)
+    for i in range(len(doc.data["masters"])):
+        g = copy.deepcopy(doc.data["masters"][i]["glyphs"][new])
+        g["icon"] = {**{k: v for k, v in (g.get("icon") or {}).items() if k not in ("variants", "variantOf")}, "variantOf": root}
+        doc.set(("masters", i, "glyphs", new), g)
+        base = copy.deepcopy(doc.data["masters"][i]["glyphs"][root])
+        icon = dict(base.get("icon") or {})
+        icon["variants"] = sorted(set(icon.get("variants", [])) | {new})
+        base["icon"] = icon
+        doc.set(("masters", i, "glyphs", root), base)
+    return {"name": new, "variantOf": root}
+
+
+def _icon_names(data) -> list:
+    glyphs = data["masters"][0]["glyphs"]
+    return [n for n in data["glyphOrder"] if not (glyphs[n].get("icon") or {}).get("layerOf")]
+
+
+def _runs(polys, x0, y0, x1, y1, lines=9):
+    out = []
+    for k in range(1, lines + 1):
+        for axis in (0, 1):
+            at = (y0 + (y1 - y0) * k / (lines + 1)) if axis == 0 else (x0 + (x1 - x0) * k / (lines + 1))
+            hits = []
+            for poly in polys:
+                for j in range(len(poly)):
+                    (ax, ay), (bx, by) = poly[j - 1], poly[j]
+                    if axis == 0 and (ay > at) != (by > at):
+                        hits.append(ax + (at - ay) * (bx - ax) / (by - ay))
+                    elif axis == 1 and (ax > at) != (bx > at):
+                        hits.append(ay + (at - ax) * (by - ay) / (bx - ax))
+            hits.sort()
+            out += [hits[m + 1] - hits[m] for m in range(0, len(hits) - 1, 2)]
+    return out
+
+
+@command("icon.check_set", "Check Icon Set",
+         "Check every icon for consistency with the set: stroke width (live strokes, and the measured stems of drawn icons), staying inside the padding, points on the grid, and empty icons. Returns each icon's issues.",
+         params=(Param("tolerance", "number", "How far from the set's stroke width a stroke may be, in grid cells; 0.25 when left out.", False),), read_only=True, destructive=False, idempotent=True)
+def check_set(doc, tolerance: float = 0.25) -> dict:
+    from app.doc import outline
+
+    data = _icons(doc)
+    style = model.icons_settings(data)
+    cell = model.cell(data)
+    upm = data["masters"][0]["info"].get("unitsPerEm", 1000)
+    pad = style["padding"] * cell
+    want = style["stroke"]["width"]
+    glyphs = data["masters"][0]["glyphs"]
+    report = []
+    for name in _icon_names(data):
+        g = glyphs[name]
+        issues = []
+        box = outline.bounds(g, glyphs)
+        if not box:
+            report.append({"name": name, "issues": [{"code": "empty", "text": "The icon is empty."}]})
+            continue
+        stroke = (g.get("icon") or {}).get("stroke")
+        if stroke:
+            width = float(stroke.get("width", want))
+            if abs(width - want) > tolerance:
+                issues.append({"code": "stroke", "text": "Stroke width %g cells; the set uses %g." % (width, want)})
+        elif g.get("contours"):
+            runs = sorted(_runs([paths.flatten(c) for c in g["contours"] if c and c[0].get("type") != "move"], *box))
+            if len(runs) >= 6:
+                median = runs[len(runs) // 2] / cell
+                if abs(median - want) > max(tolerance, 0.5):
+                    issues.append({"code": "stroke", "text": "Stems measure about %.2f cells; the set uses %g." % (median, want)})
+        over = max(pad - box[0], pad - box[1], box[2] - (upm - pad), box[3] - (upm - pad))
+        if over > 0.5:
+            issues.append({"code": "padding", "text": "Reaches %.2f cells into the padding." % (over / cell)})
+        ons = [p for c in g.get("contours", []) for p in c if p.get("type")]
+        if ons:
+            half = cell / 2
+            off = sum(1 for p in ons if min(p["x"] % half, half - p["x"] % half) > 0.5 or min(p["y"] % half, half - p["y"] % half) > 0.5)
+            if off / len(ons) > 0.25:
+                issues.append({"code": "grid", "text": "%d of %d points are off the half-cell grid." % (off, len(ons))})
+        if issues:
+            report.append({"name": name, "issues": issues})
+    return {"icons": len(_icon_names(data)), "withIssues": len(report), "report": report}
+
+
+@command("icon.svg", "Icon as SVG", "Answer one icon as an SVG document on its artboard: colour layers in their palette colours, everything else in currentColor.",
+         params=(NAME, MASTER), read_only=True, destructive=False, idempotent=True)
+def icon_svg(doc, name: str, master: str = "") -> dict:
+    from app.doc import outline
+
+    data = _icons(doc)
+    _have(doc, name)
+    i = model.master_index(data, master or None)
+    glyphs = data["masters"][i]["glyphs"]
+    g = glyphs[name]
+    upm = data["masters"][i]["info"].get("unitsPerEm", 1000)
+    pal = model.icons_settings(data)["palettes"][0]
+    layers = (g.get("icon") or {}).get("layers") or []
+    flip = 'transform="matrix(1 0 0 -1 0 %s)"' % outline._num(upm)
+    parts = []
+    if layers:
+        own = {lay["glyph"] for lay in layers}
+        rest = {**g, "components": [c for c in g.get("components", []) if c["base"] not in own]}
+        d = outline.svg_path(rest, glyphs)
+        if d:
+            parts.append('<path d="%s" fill="currentColor"/>' % d)
+        for lay in layers:
+            if lay["glyph"] in glyphs:
+                parts.append('<path d="%s" fill="%s"/>' % (outline.svg_path(glyphs[lay["glyph"]], glyphs), pal[lay["palette"]] if lay["palette"] < len(pal) else "currentColor"))
+    else:
+        parts.append('<path d="%s" fill="currentColor"/>' % outline.svg_path(g, glyphs))
+    width = outline._num(g.get("width") or upm)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" width="24" height="24"><title>%s</title><g %s>%s</g></svg>' % (width, outline._num(upm), name, flip, "".join(parts))
+    return {"name": name, "svg": svg}
