@@ -185,6 +185,24 @@ def read_only_names() -> list[str]:
 
 
 writes_disk = forms.writes_disk
+HINTS = (
+    (re.compile(r"no project is open|open a project", re.I), "Open or make a project first: cmd_project_open with an absolute path, or cmd_project_new."),
+    (re.compile(r"there is no glyph", re.I), "Read the glyph names with cmd_agent_glyphs, or add the glyph with cmd_glyph_add."),
+    (re.compile(r"there is no command", re.I), "Find the command with formmark_list_commands and a filter word."),
+    (re.compile(r"master", re.I), "Read the master names with cmd_agent_metrics."),
+    (re.compile(r"unsaved", re.I), "Save with cmd_project_save, or pass discard true if the person agreed to lose the changes."),
+)
+
+
+def fix_hint(name: str, tool: dict, error: str) -> str:
+    for pattern, hint in HINTS:
+        if pattern.search(error):
+            return hint
+    command = forms.command_of(name)
+    entry = registry.resolve(command) if command else None
+    if entry is not None:
+        return "%s Example: %s" % (forms.takes(tool["inputSchema"]), json.dumps(forms.example(entry)["params"]))
+    return forms.takes(tool["inputSchema"])
 
 
 def follow(command: str, params: dict) -> None:
@@ -316,10 +334,10 @@ class Server:
             return self.run_command(forms.command_of(name) or "", args, name)
         except consent.Refused as err:
             return _result({"ok": False, "error": str(err), "refused": True}, True)
-        except (LookupError, registry.CommandError) as err:
-            return _result({"ok": False, "error": str(err)}, True)
+        except (LookupError, registry.CommandError, ModelError) as err:
+            return _result({"ok": False, "error": str(err), "fix": fix_hint(name, tool, str(err))}, True)
         except Exception as err:
-            return _result({"ok": False, "error": "%s: %s" % (type(err).__name__, err)}, True)
+            return _result({"ok": False, "error": "FormMark could not finish %s (%s: %s). Nothing was changed if it was a change; check the arguments against the example, then try again." % (name, type(err).__name__, err), "fix": fix_hint(name, tool, str(err))}, True)
 
     def dispatch(self, method: str, params: dict, era: str) -> dict:
         lists = {"tools/list": "tools", "resources/list": "resources", "resources/templates/list": "resourceTemplates", "prompts/list": "prompts"}
