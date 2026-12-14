@@ -7,6 +7,7 @@ import { icon } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { openOverlay } from './overlay';
+import { proposeSpacing } from './space-dialog';
 
 const NS = 'http://www.w3.org/2000/svg';
 const STRINGS = ['nnonoo', 'HHOHOO', 'nanbncndnenfngnhninjnknlnmnonpnqnrnsntnunvnwnxnynzn', 'HAHBHCHDHEHFHGHHHIHJHKHLHMHNHOHPHQHRHSHTHUHVHWHXHYHZH', 'oaobocodoeofogohoiojokolomonoooopoqorosotouovowoxoyozo', '0123456789'];
@@ -18,6 +19,7 @@ const VIEW = `<section class="ui-spacing" aria-label="Spacing" hidden>
 <span class="ui-insp-note" data-sp="sel" aria-live="polite">Click a glyph; Alt and the arrows move its left side, Alt Shift the right side.</span>
 <label class="ui-row">Left<input class="ui-input ui-spacing-num" name="sleft" inputmode="decimal"></label><label class="ui-row">Right<input class="ui-input ui-spacing-num" name="sright" inputmode="decimal"></label>
 <label class="ui-row">Width<input class="ui-input ui-spacing-num" name="swidth" inputmode="decimal"></label>
+<button class="ui-btn" type="button" data-sp="propose" title="Propose sidebearings for the glyphs in the line, by rule">Propose Spacing...</button>
 <button class="ui-icon-btn" type="button" data-sp="close" title="Close spacing" aria-label="Close spacing">${icon('close')}</button></div>
 <div class="ui-preview-scroll ui-spacing-scroll" tabindex="0"><svg class="ui-spacing-svg" aria-label="Spacing string"><defs></defs><g data-sp="glyphs"></g></svg></div></section>`;
 
@@ -56,6 +58,7 @@ class Spacing {
     this.root.addEventListener('click', (e) => {
       const t = e.target as Element;
       if ((t as HTMLElement).closest?.('[data-sp="close"]')) { this.close(); return; }
+      if ((t as HTMLElement).closest?.('[data-sp="propose"]')) { proposeSpacing([...new Set(this.names)]); return; }
       const slot = t.closest('[data-slot]');
       if (slot) { this.selected = Number(slot.getAttribute('data-slot')); this.paintSelection(); q(this.root, '.ui-spacing-scroll').focus({ preventScroll: true }); }
     });
