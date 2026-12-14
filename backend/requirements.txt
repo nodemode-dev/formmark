@@ -1,4 +1,7 @@
 fastapi==0.141.1   # the engine's HTTP framework; MIT
 uvicorn[standard]==0.53.0   # the server and its websocket support; BSD-3-Clause
+fonttools[woff,unicode]==4.61.1   # reading, writing and drawing fonts; MIT (brotli MIT, unicodedata2 Apache-2.0)
+ufoLib2==0.19.1   # UFO 3 masters inside a .fmark project; Apache-2.0 (attrs MIT)
+glyphsLib==6.17.2   # .glyphs and .glyphspackage import and glyph names and categories; Apache-2.0 (openstep-plist MIT)
 ptyprocess==0.7.0; sys_platform != "win32"   # the agent dock's pseudo-terminals on macOS and Linux; ISC, pure Python
 pywinpty==3.0.5; sys_platform == "win32"   # the agent dock's pseudo-terminals on Windows (ConPTY); MIT
