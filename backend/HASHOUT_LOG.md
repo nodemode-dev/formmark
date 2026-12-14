@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Demos, the window's CSP and the port move · 0.13.0 (app/cmd/commands/project.py, app/core/config.py, app/main.py)
+
+The demo projects live in `assets/demo` from source and in the frozen engine's `demo` folder (`config.DEMOS_DIR`). `project.open_demo` opens one as an unsaved copy with no path, so a save asks where and the bundle or the checkout is never written. The demo ids are a fixed table in the command module, not a folder listing, so a stray folder cannot appear as a demo.
+
+The desktop shell loads the main window from the engine (`WebviewUrl::External`), so Tauri's `security.csp` only ever covered the splash page. The engine now sends a Content-Security-Policy with `index.html`. Scripts come from the app or are the inline pre-paint script, allowed by its SHA-256 computed from the served file, so editing that script cannot silently break the policy. `wasm-unsafe-eval` is there for HarfBuzz. Style elements allow `'unsafe-inline'` because xterm writes its theme into style elements at run time, which no hash can cover (seen as style-src-elem violations with a terminal tab open); style attributes are allowed for the templates that set them. Connections go only to this engine's own websocket and Tauri's IPC.
+
+The ports moved from 5430, 5431 and 8430 to 5440, 5441 and 8440 on 14 December: FormLingo, published in FormPortal's catalogue after FormMark chose its ports, uses 5430 and 8430. Entries below that name the old numbers are kept as they were.
+
 ## Agents in depth: batches, consent for writes, prompts, resources, compact reads · 0.12.0 (app/automation/mcp.py, forms.py, prompts.py, resources.py, cli.py, app/cmd/runner.py, app/cmd/commands/agent.py, app/services/consent.py, app/routers/agents.py)
 
 `formmark_batch` runs up to 500 steps inside one `doc.change`, so the journal records one undo step and the person answers one question listing each kind of change and the glyphs it touches. Every step is resolved and cleaned before anything runs; a failure inside raises out of `doc.change`, which drops the whole change, and the error names the step. Session and window-only commands cannot be batched because they replace the document or need the person; commands that write files cannot be batched so each write is asked on its own. 200 new glyphs drawn in one call take about 0.65 s headless.
