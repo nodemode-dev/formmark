@@ -485,6 +485,41 @@ def transform(contours, m):
     return [[{**p, "x": outline._num(round(m[0] * p["x"] + m[2] * p["y"] + m[4], 2)), "y": outline._num(round(m[1] * p["x"] + m[3] * p["y"] + m[5], 2))} for p in c] for c in contours]
 
 
+def _neighbour(c, i, step):
+    n = len(c)
+    j = (i + step) % n
+    while j != i and not c[j].get("type") and abs(j - i) < n:
+        j = (j + step) % n
+    return c[j]
+
+
+def corner(contours, shape, picks, mode="add", scale=1.0):
+    if not shape:
+        raise ModelError("The corner glyph has no contours.")
+    if mode not in ("add", "cut"):
+        raise ModelError("A corner component is added or cut.")
+    closed = _closed(contours)
+    placed = []
+    for ci, c in enumerate(contours):
+        if not c or c[0].get("type") == "move":
+            continue
+        for i, p in enumerate(c):
+            if not p.get("type") or (picks is not None and (ci, i) not in picks):
+                continue
+            prev, nxt = _neighbour(c, i, -1), _neighbour(c, i, 1)
+            out = _dir((p["x"], p["y"]), (nxt["x"], nxt["y"]))
+            back = _dir((p["x"], p["y"]), (prev["x"], prev["y"]))
+            if not out or not back or abs(out[0] * back[0] + out[1] * back[1]) > 0.996:
+                continue
+            ux, uy = out
+            vx, vy = -uy, ux
+            m = (ux * scale, uy * scale, vx * scale, vy * scale, p["x"], p["y"])
+            placed += transform(shape, m)
+    if not placed:
+        raise ModelError("Pick corner points between two segments for the corner component.")
+    return boolean(closed, placed, "union" if mode == "add" else "subtract") + [c for c in contours if c and c[0].get("type") == "move"], len(placed)
+
+
 def _winding(pt, polys):
     x, y = pt
     w = 0
