@@ -11,7 +11,7 @@ PROMPTS = {
             "Make a %(count)s-icon %(theme)s set in FormMark on the %(grid)s grid, then build it as an icon font.\n"
             "1. formmark_status. If no icon project is open, run project.new with kind icons, a name and grid %(grid)s; icon.settings tells you the padding and stroke width.\n"
             "2. Plan the names first: short lowercase words joined by hyphens, one per icon. Check library.search for each so the names match what people expect.\n"
-            "3. Draw every icon in one formmark_batch: glyph.add for each name, then glyph.set_outline with svg_path data drawn y-down on the %(grid)s grid inside the padding. Keep corners, caps and optical weight the same across the set.\n"
+            "3. Draw every icon in one formmark_batch of icon.import_svg steps, each with a name and an SVG document whose viewBox is 0 0 %(grid)s %(grid)s, drawn inside the padding; FormMark fits it to the artboard and makes the glyph. Keep corners, caps and optical weight the same across the set.\n"
             "4. Run icon.check_set and fix what it reports, again as one batch.\n"
             "5. Read formmark://icon/NAME.svg for two or three icons and compare them before building.\n"
             "6. Run build.iconfont. The person is asked before files are written; say what will be written.\n"
