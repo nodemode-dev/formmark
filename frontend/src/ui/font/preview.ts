@@ -1,0 +1,207 @@
+import { onShellMounted } from '../../app';
+import { api } from '../../io/api';
+import { commands } from '../commands';
+import { el, q, setAttr, setHidden, setText } from '../dom';
+import { icon as iconOf } from '../icons';
+import { noticeError } from '../notice';
+import { projectStore } from '../project-store';
+import { loadShaper, ShapedFont } from './shaper';
+
+const NS = 'http://www.w3.org/2000/svg';
+const WATERFALL = [12, 16, 20, 24, 32, 48, 72];
+const SAMPLES: Array<[string, string]> = [
+  ['Latin', 'Hamburgefonstiv nnonoo HHOHOO'], ['Pangram', 'The quick brown fox jumps over the lazy dog'], ['Arabic', 'مرحبا بالعالم'],
+  ['Mixed', 'FormMark يكتب النص from right to left'], ['Hebrew', 'שלום עולם'], ['Greek', 'Ξεσκεπάζω την ψυχοφθόρα βδελυγμία'], ['Cyrillic', 'Съешь же ещё этих мягких французских булок'],
+];
+
+const VIEW = `<section class="ui-preview" aria-label="Text preview" hidden>
+<div class="ui-preview-bar">
+<select class="ui-input" name="psample" aria-label="Sample text"><option value="">Samples</option>${SAMPLES.map(([n, t]) => `<option value="${t}">${n}</option>`).join('')}</select>
+<select class="ui-input" name="psource" aria-label="Font"><option value="">This font</option></select>
+<label class="ui-row">Size<input type="range" name="psize" min="12" max="240" value="72"><span data-pv="size">72</span></label>
+<label class="ui-row">Tracking<input type="range" name="ptrack" min="-200" max="400" step="5" value="0"><span data-pv="track">0</span></label>
+<label class="ui-row">Line<input type="range" name="pline" min="0.8" max="2.4" step="0.05" value="1.2"><span data-pv="line">1.2</span></label>
+<label class="ui-check"><input type="checkbox" name="pwater">Waterfall</label>
+<input class="ui-input" name="pfeat" placeholder="Features, like smcp -liga" autocomplete="off" spellcheck="false" aria-label="OpenType features">
+<button class="ui-btn" type="button" data-pv="print">Proof as PDF</button><button class="ui-icon-btn" type="button" data-pv="close" title="Close the preview" aria-label="Close the preview">${iconOf('close')}</button></div>
+<textarea class="ui-input ui-preview-text" name="ptext" rows="2" spellcheck="false" aria-label="Preview text">Hamburgefonstiv nnonoo HHOHOO</textarea>
+<p class="ui-insp-note ui-preview-note" aria-live="polite"></p>
+<div class="ui-preview-scroll"><svg class="ui-preview-svg" aria-label="Rendered text"><defs></defs><g data-pv="lines"></g></svg></div></section>`;
+
+class Preview {
+  readonly root: HTMLElement;
+  private readonly svg: SVGSVGElement;
+  private readonly defs: SVGDefsElement;
+  private readonly lines: SVGGElement;
+  private readonly note: HTMLElement;
+  private font: ShapedFont | null = null;
+  private source = '';
+  private fontRevision = -1;
+  private order: string[] = [];
+  private readonly defined = new Set<string>();
+  private readonly uses: SVGUseElement[] = [];
+  private timer = 0;
+  private fetching: Promise<void> | null = null;
+
+  constructor(private readonly main: HTMLElement) {
+    this.root = el(VIEW);
+    main.append(this.root);
+    this.svg = q<SVGSVGElement>(this.root, '.ui-preview-svg');
+    this.defs = q<SVGDefsElement>(this.root, 'defs');
+    this.lines = q<SVGGElement>(this.root, '[data-pv="lines"]');
+    this.note = q(this.root, '.ui-preview-note');
+    this.root.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name === 'psize') setText(q(this.root, '[data-pv="size"]'), t.value);
+      if (t.name === 'ptrack') setText(q(this.root, '[data-pv="track"]'), t.value);
+      if (t.name === 'pline') setText(q(this.root, '[data-pv="line"]'), t.value);
+      this.layout();
+    });
+    this.root.addEventListener('change', (e) => {
+      const t = e.target as HTMLSelectElement;
+      if (t.name === 'psample' && t.value) { q<HTMLTextAreaElement>(this.root, '[name="ptext"]').value = t.value; t.value = ''; this.layout(); }
+      if (t.name === 'psource') { this.source = t.value; this.font = null; this.clearDefs(); void this.refresh(); }
+      if (t.name === 'pwater') this.layout();
+    });
+    this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); e.stopPropagation(); });
+    this.root.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-pv]')?.dataset.pv;
+      if (act === 'close') this.close();
+      if (act === 'print') this.print();
+    });
+    projectStore.onChange(({ kind, names }) => {
+      if (!this.isOpen || this.source) return;
+      if (kind === 'previews') { for (const n of names) if (this.defined.has(`pv-g-${n}`) || this.order.includes(n)) this.define(n, true); this.layout(); }
+      if (kind === 'glyphs') { for (const n of names) this.define(n, true); this.later(); }
+      if (kind === 'all') this.later();
+    });
+  }
+
+  get isOpen(): boolean { return !this.root.hidden; }
+
+  open(): void {
+    this.main.dataset.preview = '';
+    this.root.hidden = false;
+    void this.loadSources();
+    void this.refresh();
+    q<HTMLTextAreaElement>(this.root, '[name="ptext"]').focus();
+  }
+
+  close(): void { this.root.hidden = true; delete this.main.dataset.preview; }
+
+  private async loadSources(): Promise<void> {
+    const sel = q<HTMLSelectElement>(this.root, '[name="psource"]');
+    if (sel.options.length > 1) return;
+    try {
+      const r = await api.run('font.system_fonts', {}) as { result: { fonts: string[] } };
+      sel.append(...r.result.fonts.slice(0, 400).map((f) => { const o = document.createElement('option'); o.value = f; o.textContent = `Reference: ${f}`; return o; }));
+    } catch { return; }
+  }
+
+  private later(): void { window.clearTimeout(this.timer); this.timer = window.setTimeout(() => void this.refresh(), 350); }
+
+  private async refresh(): Promise<void> {
+    if (this.fetching) return this.fetching;
+    this.fetching = (async () => {
+      try {
+        await loadShaper();
+        if (this.source) {
+          if (!this.font) {
+            const r = await api.run('font.reference_binary', { font: this.source }) as { result: { data: string; index: number } };
+            this.font = new ShapedFont(bytes(r.result.data), r.result.index);
+          }
+        } else if (projectStore.doc.revision !== this.fontRevision || !this.font) {
+          const r = await api.run('font.preview_binary', {}) as { result: { data: string; glyphOrder: string[]; revision: number; warning: string } };
+          this.font = new ShapedFont(bytes(r.result.data));
+          this.order = r.result.glyphOrder;
+          this.fontRevision = r.result.revision;
+          setText(this.note, r.result.warning);
+        }
+      } catch (err) { noticeError(err); }
+      this.layout();
+    })().finally(() => { this.fetching = null; });
+    return this.fetching;
+  }
+
+  private clearDefs(): void { this.defs.replaceChildren(); this.defined.clear(); }
+
+  private define(key: string, force = false): void {
+    const id = `pv-${this.source ? 'r' : 'g'}-${key}`;
+    if (this.defined.has(id) && !force) return;
+    let d = '';
+    if (this.source) d = this.font?.glyphPath(Number(key)) ?? '';
+    else {
+      const p = projectStore.preview(key);
+      if (!p) { projectStore.want([key]); return; }
+      d = p.path;
+    }
+    let node = this.defs.querySelector<SVGPathElement>(`#${CSS.escape(id)}`);
+    if (!node) { node = document.createElementNS(NS, 'path'); node.id = id; this.defs.appendChild(node); }
+    if (node.getAttribute('d') !== d) node.setAttribute('d', d);
+    this.defined.add(id);
+  }
+
+  layout(): void {
+    const font = this.font;
+    if (!this.isOpen || !font) return;
+    const text = q<HTMLTextAreaElement>(this.root, '[name="ptext"]').value;
+    const size = Number(q<HTMLInputElement>(this.root, '[name="psize"]').value);
+    const track = Number(q<HTMLInputElement>(this.root, '[name="ptrack"]').value);
+    const lineH = Number(q<HTMLInputElement>(this.root, '[name="pline"]').value);
+    const water = q<HTMLInputElement>(this.root, '[name="pwater"]').checked;
+    const features = q<HTMLInputElement>(this.root, '[name="pfeat"]').value.split(/[\s,]+/).filter(Boolean);
+    const rows = water ? WATERFALL.map((s) => ({ text: text.split('\n')[0] ?? '', size: s })) : text.split('\n').map((t) => ({ text: t, size }));
+    const box = this.svg.parentElement!.clientWidth - 32;
+    let y = 0, used = 0, widest = 0;
+    const want: string[] = [];
+    for (const row of rows) {
+      const k = row.size / font.upem;
+      const line = font.shapeLine(row.text, track, features);
+      y += row.size * lineH;
+      const startX = line.rtl ? Math.max(0, box - line.width * k) : 0;
+      widest = Math.max(widest, line.width * k);
+      for (const g of line.glyphs) {
+        const key = this.source ? String(g.gid) : this.order[g.gid] ?? '.notdef';
+        if (!this.source && !projectStore.preview(key)) want.push(key);
+        this.define(key);
+        let use = this.uses[used];
+        if (!use) { use = document.createElementNS(NS, 'use'); this.lines.appendChild(use); this.uses.push(use); }
+        used++;
+        const href = `#pv-${this.source ? 'r' : 'g'}-${key}`;
+        if (use.getAttribute('href') !== href) use.setAttribute('href', href);
+        const tf = `translate(${(startX + g.x * k).toFixed(2)} ${(y - g.y * k).toFixed(2)}) scale(${k.toFixed(5)} ${(-k).toFixed(5)})`;
+        if (use.getAttribute('transform') !== tf) use.setAttribute('transform', tf);
+        if (use.style.display) use.style.display = '';
+      }
+    }
+    for (let i = used; i < this.uses.length; i++) if (this.uses[i].style.display !== 'none') this.uses[i].style.display = 'none';
+    if (want.length) projectStore.want([...new Set(want)]);
+    setAttr(this.svg, 'width', String(Math.max(box, widest + 16)));
+    setAttr(this.svg, 'height', String(Math.ceil(y + 24)));
+  }
+
+  private print(): void {
+    document.documentElement.dataset.printing = 'preview';
+    window.print();
+    delete document.documentElement.dataset.printing;
+  }
+}
+
+function bytes(b64: string): Uint8Array {
+  const raw = atob(b64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+let preview: Preview | null = null;
+export const textPreview = (): Preview | null => preview;
+
+onShellMounted(({ hosts }) => {
+  preview = new Preview(hosts.main);
+  commands.add({
+    id: 'font.preview_text', title: 'Text Preview', summary: 'Set text in the open font with real shaping (HarfBuzz), right-to-left and mixed text, size, tracking, line height, features, a waterfall and a proof to print as PDF; or compare with an installed font.', icon: 'glyph', group: 'Font', keys: 'Mod+Alt+P',
+    enabled: () => projectStore.doc.open && projectStore.doc.kind === 'font', run: () => { if (preview?.isOpen) preview.close(); else preview?.open(); },
+  });
+  setHidden(preview.root, true);
+});
