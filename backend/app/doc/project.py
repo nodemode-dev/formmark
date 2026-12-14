@@ -1,8 +1,8 @@
+import atexit
 import copy
 import json
 import os
 import threading
-import time
 from pathlib import Path
 
 from app.core import config
@@ -10,10 +10,10 @@ from app.doc import events, model
 from app.doc.model import ModelError
 
 HISTORY = 200
-RECOVERY_DELAY = 1.5
+WORK_DELAY = 0.6
 RECENT_MAX = 12
 STATE_NAME = "project-state.json"
-RECOVERY_NAME = "recovery.json"
+WORK_NAME = "open-project.json"
 _MISSING = {"$missing": True}
 
 
@@ -50,6 +50,27 @@ class Project:
         state = _read(folder / STATE_NAME) or {}
         self.recent: list[str] = [p for p in state.get("recent", []) if isinstance(p, str)][:RECENT_MAX]
         self.last_path: str | None = state.get("last") if isinstance(state.get("last"), str) else None
+        self.restored = False
+        self._load_work()
+        atexit.register(self.flush)
+
+    def _load_work(self) -> None:
+        body = _read(self.folder / WORK_NAME)
+        if not isinstance(body, dict):
+            return
+        self.revision = int(body.get("revision") or 0)
+        if not isinstance(body.get("project"), dict):
+            return
+        try:
+            self.data = model.check_project(body["project"])
+        except ModelError:
+            return
+        self.path = body.get("path") if isinstance(body.get("path"), str) else None
+        self.revision = int(body.get("revision") or 0)
+        self.saved_revision = int(body.get("saved", -1))
+        self.undo_stack = [(s[0], s[1]) for s in body.get("undo", []) if isinstance(s, list) and len(s) == 2]
+        self.redo_stack = [(s[0], s[1]) for s in body.get("redo", []) if isinstance(s, list) and len(s) == 2]
+        self.restored = self.dirty
 
     @property
     def dirty(self) -> bool:
@@ -124,7 +145,7 @@ class Project:
 
     def _changed(self, paths: list[str]) -> None:
         self.revision += 1
-        self._schedule_recovery()
+        self._schedule_work()
         events.publish({"type": "doc", "revision": self.revision, "changed": paths, "dirty": self.dirty})
 
     def _step(self, source: list, target: list, undo: bool, count: int) -> dict:
@@ -157,8 +178,7 @@ class Project:
     def snapshot(self) -> dict:
         with self.lock:
             out = model.summary(self.data)
-            out.update(revision=self.revision, path=self.path, dirty=self.dirty, recent=list(self.recent),
-                       recovery=self.recovery_info())
+            out.update(revision=self.revision, path=self.path, dirty=self.dirty, recent=list(self.recent), restored=self.restored)
             return out
 
     def replace(self, data: dict | None, path: str | None, saved: bool) -> None:
@@ -171,20 +191,19 @@ class Project:
             self.redo_stack.clear()
             self.revision += 1
             self.saved_revision = self.revision if saved else -1
+            self.restored = False
             if path and saved:
                 self.note_recent(path)
-            if saved or data is None:
-                self.drop_recovery()
-            else:
-                self._schedule_recovery()
+            self._schedule_work()
             events.publish({"type": "doc", "revision": self.revision, "changed": ["*"], "dirty": self.dirty})
 
     def mark_saved(self, path: str) -> None:
         with self.lock:
             self.path = path
             self.saved_revision = self.revision
+            self.restored = False
             self.note_recent(path)
-            self.drop_recovery()
+            self._schedule_work()
             events.publish({"type": "doc", "revision": self.revision, "changed": ["path"], "dirty": False})
 
     def note_recent(self, path: str) -> None:
@@ -193,45 +212,26 @@ class Project:
         self.last_path = path
         _write(self.folder / STATE_NAME, {"recent": self.recent, "last": self.last_path})
 
-    def recovery_path(self) -> Path:
-        return self.folder / RECOVERY_NAME
-
-    def recovery_info(self) -> dict | None:
-        if self.dirty:
-            return None
-        body = _read(self.recovery_path())
-        if not isinstance(body, dict) or not isinstance(body.get("project"), dict):
-            return None
-        return {"saved": body.get("at"), "name": body["project"].get("name"), "path": body.get("path")}
-
-    def _schedule_recovery(self) -> None:
-        if self._timer is not None:
-            self._timer.cancel()
-        self._timer = threading.Timer(RECOVERY_DELAY, self.write_recovery)
-        self._timer.daemon = True
-        self._timer.start()
-
-    def write_recovery(self) -> None:
+    def _schedule_work(self) -> None:
         with self.lock:
-            if self.data is None or not self.dirty:
+            if self._timer is not None:
+                self._timer.cancel()
+            self._timer = threading.Timer(WORK_DELAY, self.flush)
+            self._timer.daemon = True
+            self._timer.start()
+
+    def flush(self) -> None:
+        with self.lock:
+            if self._timer is None:
                 return
-            body = {"at": time.time(), "path": self.path, "project": self.data}
-            _write(self.recovery_path(), body)
-
-    def take_recovery(self) -> dict:
-        body = _read(self.recovery_path())
-        if not isinstance(body, dict) or not isinstance(body.get("project"), dict):
-            raise ModelError("There is nothing to recover.")
-        return body
-
-    def drop_recovery(self) -> None:
-        if self._timer is not None:
             self._timer.cancel()
             self._timer = None
-        try:
-            self.recovery_path().unlink()
-        except OSError:
-            pass
+            target = self.folder / WORK_NAME
+            if self.data is None:
+                _write(target, {"revision": self.revision, "project": None})
+                return
+            _write(target, {"revision": self.revision, "saved": self.saved_revision, "path": self.path, "project": self.data,
+                            "undo": self.undo_stack, "redo": self.redo_stack})
 
 
 _project: dict = {"value": None}
