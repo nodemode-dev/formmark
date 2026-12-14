@@ -10,7 +10,7 @@ metadata:
 
 # FormMark harness
 
-FormMark is the smallest real Form app: a vanilla TypeScript and Vite window in `frontend/`, a Python and FastAPI engine in `backend/` that owns the one document (a list of notes), its command catalogue, undo and redo, and a Tauri 2 shell in `src-tauri/`. It is also the template a new Form app is made from, so everything here is meant to be kept when the app grows. This pack is the operating manual for an agent that works on the checkout: the order of operations, the checks that prove a change, and the rules every change keeps.
+FormMark is the Form family's icon and font studio: a vanilla TypeScript and Vite window in `frontend/`, a Python and FastAPI engine in `backend/` that owns the document, its command catalogue, undo and redo, and a Tauri 2 shell in `src-tauri/`. Until the project model lands the document is still the template's list of notes; `CLAUDE.md` names FormMark's own decisions (icons are glyphs, `.fmark` projects, geometry in the engine). This pack is the operating manual for an agent that works on the checkout: the order of operations, the checks that prove a change, and the rules every change keeps.
 
 The pack never repeats what the code can tell you. Command names come from the catalogue (`backend/app/cmd/commands/`), routes from `backend/app/routers/`, tool names from the MCP server. When this pack and the tree disagree, the tree wins and the pack needs a fix.
 
