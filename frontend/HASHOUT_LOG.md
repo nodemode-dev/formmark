@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The sidebar reaches the glyph editor through a command, never an import · 0.14.0 (src/ui/sidebar.ts)
+
+The Home command leaves the canvas by running `glyph.close_editor`, which is enabled only while a glyph is open, so it does nothing otherwise. An earlier draft imported the editor from `./canvas` instead. The sidebar loads before the project view, so that import ran the canvas module first: its editor mounted into the main area and the project view's markup, written a moment later, wiped it, and no glyph would open. Modules that load before `project-view` in `main.ts` must not import the canvas.
+
 ## The family's shell: a sidebar of pages, the mark and name in the top bar, Home as the family's · 0.14.0 (src/app.ts, src/ui/sidebar.ts, src/ui/commands-page.ts, src/ui/project-view.ts, src/ui/library.ts, src/ui/settings.ts, src/ui/icons.ts, src/main.ts, src/styles/panel.css, topbar.css, project.css, dialogs.css; side-panel.ts removed)
 
 The kit's fix family-shell, clause 4.23. FormMark's window was the template's of 0.2.0: a menu bar, an empty title, and a sidebar that was the brand over the engine's whole catalogue, 161 rows. It now has the family's shape, as FormAnything, FormLingo and FormCel do. The top bar starts with the mark and the name (a button for Home), then the menus; its middle says where you are (Home or the open project's name, Icon Library, Kerning, Feature Code, Commands). The sidebar has the brand, the pages (Home, Icon Library, Commands), the open project's own steps (for a font: Font Info, Kerning, Feature Code, Build Font, Save; for an icon set: Build Icon Font, Export Icons, Save), Create (New Icon Set, New Font, Open or Import), and Preferences and Help at its foot; the page in view is marked. Each row is a window command (`data-cmd`), so the sidebar, the menus and the palette stay one list. The catalogue moved to a Commands page in the main area (`ui/commands-page.ts`, the old panel's rows with a filter), opened from the sidebar or View, Commands.

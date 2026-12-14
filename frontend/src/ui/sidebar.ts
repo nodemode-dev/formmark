@@ -1,5 +1,4 @@
 import { onShellMounted, type NavGroup } from '../app';
-import { glyphEditor } from './canvas';
 import { commands } from './commands';
 import { el, q, setClass, setDisabled, setHidden, setText, setTitle } from './dom';
 import { icon } from './icons';
@@ -52,8 +51,7 @@ commands.add({
   group: 'View',
   run: () => {
     document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'home' }));
-    const ed = glyphEditor();
-    if (ed?.isOpen) ed.close();
+    commands.run('glyph.close_editor');
   },
 });
 
