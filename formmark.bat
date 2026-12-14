@@ -7,6 +7,7 @@ if /i "%CMD%"=="claude" goto :arm
 if /i "%CMD%"=="codex" goto :arm
 if /i "%CMD%"=="cursor" goto :arm
 if /i "%CMD%"=="antigravity" goto :arm
+if /i "%CMD%"=="grok" goto :arm
 if /i "%CMD%"=="cli" goto :to_engine
 if /i "%CMD%"=="mcp" goto :to_engine
 if /i "%CMD%"=="agents" goto :to_agents
@@ -53,5 +54,5 @@ exit /b 0
 :usage
 echo formmark.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build [--config file] ^| doctor ^| mcp ^| cli [command] ^| agents sync^|check^|status^|install [--dry-run] ^| claude^|codex^|cursor^|antigravity [--print-config] ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config file] ^| doctor ^| mcp ^| cli [command] ^| agents sync^|check^|status^|install [--dry-run] ^| claude^|codex^|cursor^|antigravity^|grok [--print-config] ^| clean [--all] ^| version ^| help
 exit /b 0

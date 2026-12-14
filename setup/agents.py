@@ -35,7 +35,7 @@ DOCK_DIR_REL = "frontend/src/dock"
 DOCK_MANIFEST = os.path.join(DOCK_DIR, "MANIFEST.json")
 LOOKUP_REL = "backend/app/services/agent_lookup.py"
 LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "9035a947a4b9c0e2ced96b27fec7f95f971467d27d344c41cef1543423f72194", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b"}
-DOCK = {"positions": ["bottom", "right"], "tabs": ["terminal", "chat", "claude-code", "codex", "cursor", "antigravity", "outside-agents"]}
+DOCK = {"positions": ["bottom", "right"], "tabs": ["terminal", "chat", "claude-code", "codex", "cursor", "antigravity", "grok", "outside-agents"]}
 EXTENSIONS = None
 VENV_PYTHON_NT = os.path.join(BACKEND, "venv", "Scripts", "python.exe")
 
@@ -538,7 +538,7 @@ def check_agent_files(problems):
             problems.append(".claude/settings.json must keep attribution off (commit and pr empty, sessionUrl false)")
 
 
-WORD_CARRIERS = (f"{LAUNCHER}.bat", "setup/claude.bat", "setup/codex.bat", "setup/cursor.bat", "setup/antigravity.bat", "setup/cli.bat", "setup/mcp.bat", "setup/agents.bat")
+WORD_CARRIERS = (f"{LAUNCHER}.bat", "setup/claude.bat", "setup/codex.bat", "setup/cursor.bat", "setup/antigravity.bat", "setup/grok.bat", "setup/cli.bat", "setup/mcp.bat", "setup/agents.bat")
 REREAD = re.compile(r"^\s*@?\s*(?:call|set|for|if|shift|echo)\b.*%\*", re.IGNORECASE)
 
 
@@ -924,7 +924,7 @@ def main():
     sync_parser = sub.add_parser("sync", help="write agents/manifest.json and the command reference, and mirror skills into .claude/skills and .agents/skills")
     sync_parser.add_argument("--check", action="store_true", help="only check, as agents check does")
     sub.add_parser("check", help="check the mirrors, the packs, the MCP configs, the manifest, the command reference and the dock module")
-    inst = sub.add_parser("install", help=f"register {DISPLAY}'s MCP server with Claude Code, Codex, Cursor and Antigravity for this user")
+    inst = sub.add_parser("install", help=f"register {DISPLAY}'s MCP server with Claude Code, Codex, Cursor, Antigravity and Grok for this user")
     inst.add_argument("clients", nargs="*", choices=["claude", "codex", "cursor", "antigravity", "grok"], help="which clients (default all five)")
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
     rem = sub.add_parser("remove", help=f"take {DISPLAY}'s MCP server and skills out of the clients install wrote them to, keeping a backup of every file changed")

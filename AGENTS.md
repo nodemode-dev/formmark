@@ -13,7 +13,7 @@ Read `CLAUDE.md` first; its laws apply to every agent, whichever program it runs
 
 ## Using the running app
 
-`./formmark mcp` is the MCP server on stdio; `.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json` already name it for Claude Code, Codex, Cursor and Antigravity, and `.cursor/rules/formmark.mdc` points Cursor here. `./formmark claude`, `codex`, `cursor` or `antigravity` starts that program in the current folder with the server attached (a first message may follow `--`, or come in `FORMMARK_MESSAGE` or in a file named by `FORMMARK_MESSAGE_FILE`, which no command interpreter reads, so on Windows the words arrive exactly as written), and `./formmark agents status` says, per program, whether it is found and where FormMark's server and skills are installed for it. The `formmark-driving` skill pack says how to use its tools.
+`./formmark mcp` is the MCP server on stdio; `.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json` already name it for Claude Code (and Grok, which reads the same `.mcp.json`), Codex, Cursor and Antigravity, and `.cursor/rules/formmark.mdc` points Cursor here. `./formmark claude`, `codex`, `cursor`, `antigravity` or `grok` starts that program in the current folder with the server attached (a first message may follow `--`, or come in `FORMMARK_MESSAGE` or in a file named by `FORMMARK_MESSAGE_FILE`, which no command interpreter reads, so on Windows the words arrive exactly as written), and `./formmark agents status` says, per program, whether it is found and where FormMark's server and skills are installed for it. The `formmark-driving` skill pack says how to use its tools.
 
 ## Commits
 

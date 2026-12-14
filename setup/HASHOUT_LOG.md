@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Grok has its own arm · 0.14.0 (grok, grok.bat, ../formmark, ../formmark.bat, agents.py)
+
+The dock had Grok since 0.2.0 and `agents install` wrote its `~/.grok/config.toml`, but the launcher had no `./formmark grok`, and the manifest's dock tabs and two help lines named four programs. `setup/grok` and `setup/grok.bat` are the Antigravity arm's twins with `grok`, the launcher's case and the batch file's own test gain it, `grok.bat` joins the batch files `agents check` reads for delayed expansion, and the manifest's dock tabs list `grok` after `antigravity`. A first message is not passed to Grok, which takes none on its command line; the arm says to type it.
+
 ## The arms start programs the finder's way · 0.14.0 (agent_launch.py)
 
 `agent_launch.py` is the kit template's at FormAnything 0.11.0 with FormMark's names and ports, the kit's fix windows-starts: Claude Code's settings and note go in private files (mode 0600, removed when the program ends) instead of inline JSON, the note going to `--append-system-prompt-file` when its words would be refused; Codex's `-c` values are TOML literal strings, and Codex starts without its note when its line is still refused; a first message the command interpreter would change is not passed, with a sentence that says to type it. Every start goes through the finder's `start_argv`, so FormMark's own `batch_words.py` is gone. The same file brings the grok arm's half (KINDS, OVERRIDES with `FORMMARK_GROK_BIN`, the folder's `.mcp.json` lent and given back). The note now says the tools act on the icon set or font open in the window; it still said the template's notes.
