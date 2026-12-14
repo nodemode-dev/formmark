@@ -3,7 +3,8 @@
 <p align="center">
   <b>The icon and font studio of the Form family.</b><br>
   Draw icons, symbols and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.<br>
-  On your own computer, with no account. Agents drive it over MCP.
+  On your own computer, with no account. Agents drive it over MCP.<br>
+  Instead of IconJar, Glyphs and FontLab.
 </p>
 
 <p align="center">
