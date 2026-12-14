@@ -1,6 +1,7 @@
 from app.cmd import registry
 from app.cmd.registry import CommandError
-from app.doc.document import document
+from app.doc.model import ModelError
+from app.doc.project import project as document
 
 
 def run(name: str, params=None) -> dict:
@@ -9,7 +10,14 @@ def run(name: str, params=None) -> dict:
         raise LookupError("There is no command %s. The catalogue lists every command." % name)
     clean = entry.clean(params)
     doc = document()
-    if entry.read_only:
+    try:
+        return _run(entry, clean, doc)
+    except ModelError as exc:
+        raise CommandError(str(exc)) from None
+
+
+def _run(entry, clean: dict, doc) -> dict:
+    if entry.read_only or entry.session:
         with doc.lock:
             result = entry.run(doc, **clean)
     else:
