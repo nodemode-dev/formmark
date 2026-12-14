@@ -47,6 +47,10 @@
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist"
     },
+    "fileAssociations": [
+      { "ext": ["fmark"], "name": "FormMark Project", "description": "A FormMark icon set or font project", "role": "Editor", "mimeType": "application/x-formmark-project" },
+      { "ext": ["glyphs", "designspace"], "name": "Font Source", "description": "A font source FormMark imports", "role": "Editor" }
+    ],
     "createUpdaterArtifacts": false,
     "windows": {
       "nsis": { "installerHooks": "./windows/hooks.nsh" }

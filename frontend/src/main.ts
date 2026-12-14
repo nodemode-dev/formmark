@@ -10,6 +10,7 @@ import './ui/menubar';
 import './ui/side-panel';
 import './ui/project-dialogs';
 import './ui/project-view';
+import './ui/open-from-system';
 import './ui/status';
 import './dock-adapter';
 import { claimKey } from './io/api';
