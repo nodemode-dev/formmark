@@ -1,0 +1,40 @@
+{
+  "format": "formmark",
+  "version": 1,
+  "kind": "icons",
+  "name": "FormMark Demo Icons",
+  "axes": [],
+  "masters": [
+    {
+      "name": "Regular",
+      "file": "masters/Regular.ufo",
+      "location": {}
+    }
+  ],
+  "icons": {
+    "grid": 24,
+    "keyline": 2,
+    "padding": 2,
+    "sets": [],
+    "tags": {},
+    "licences": {},
+    "exports": [],
+    "stroke": {
+      "width": 2,
+      "cap": "round",
+      "join": "round"
+    },
+    "cornerRadius": 0,
+    "guides": [
+      "keylines"
+    ],
+    "palettes": [
+      [
+        "#1f2937",
+        "#e8b546",
+        "#3b82f6",
+        "#ef4444"
+      ]
+    ]
+  }
+}

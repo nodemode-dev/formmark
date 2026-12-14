@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>public.glyphOrder</key>
+    <array>
+      <string>arrow-down</string>
+      <string>arrow-left</string>
+      <string>arrow-right</string>
+      <string>arrow-up</string>
+      <string>bell</string>
+      <string>check</string>
+      <string>chevron-right</string>
+      <string>circle</string>
+      <string>close</string>
+      <string>folder</string>
+      <string>grid</string>
+      <string>heart</string>
+      <string>home</string>
+      <string>mail</string>
+      <string>menu</string>
+      <string>minus</string>
+      <string>plus</string>
+      <string>search</string>
+      <string>square</string>
+      <string>star</string>
+    </array>
+  </dict>
+</plist>
