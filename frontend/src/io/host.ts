@@ -1,0 +1,20 @@
+export interface DesktopEntryStatus { outcome: 'none' | 'added' | 'updated' | 'kept' | 'off' | 'failed'; appimage: boolean; enabled: boolean; path: string }
+
+type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+
+export const inDesktop = (): boolean => '__TAURI_INTERNALS__' in window;
+
+async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
+  const internals = (window as unknown as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
+  if (typeof internals?.invoke !== 'function') return null;
+  try {
+    return await internals.invoke(cmd, args) as T;
+  } catch {
+    return null;
+  }
+}
+
+export const host = {
+  desktopEntryStatus: () => invoke<DesktopEntryStatus>('desktop_entry_status'),
+  desktopEntrySet: (on: boolean) => invoke<unknown>('desktop_entry_set', { on }),
+};
