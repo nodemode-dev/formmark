@@ -494,12 +494,12 @@ def check_tab_files(problems):
         path = tabs.antigravity_file(root)
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}}), encoding="utf-8")
-        tabs.write_antigravity(root, 8430, "check-token")
+        tabs.write_antigravity(root, 8440, "check-token")
         data = json.loads(path.read_text(encoding="utf-8"))
         entry = data["mcpServers"].get(tabs.SERVER) or {}
         if os.name != "nt" and (path.stat().st_mode & 0o777) != 0o600:
             problems.append("an Antigravity tab's .agents/mcp_config.json is not mode 0600")
-        if entry.get("serverUrl") != tabs.mcp_url(8430) or (entry.get("headers") or {}).get(tabs.HEADER) != "check-token" or "other" not in data["mcpServers"]:
+        if entry.get("serverUrl") != tabs.mcp_url(8440) or (entry.get("headers") or {}).get(tabs.HEADER) != "check-token" or "other" not in data["mcpServers"]:
             problems.append("an Antigravity tab's entry does not carry the address and its token beside the entries already there")
         tabs.remove_antigravity(root, "check-token")
         data = json.loads(path.read_text(encoding="utf-8"))

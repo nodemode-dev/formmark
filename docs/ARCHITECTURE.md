@@ -6,8 +6,8 @@ How FormMark is put together, and where each part of the studio will live as it 
 
 | Part | Where | Owns |
 | --- | --- | --- |
-| Engine | `backend/`, Python and FastAPI on 127.0.0.1:8430 | every project, every command, undo and redo, geometry, font builds, the library index |
-| Window | `frontend/`, vanilla TypeScript and Vite on 5430 | what the person sees and the tool math of the moment (dragging a point, snapping, hit testing); it sends commands and renders what the engine says |
+| Engine | `backend/`, Python and FastAPI on 127.0.0.1:8440 | every project, every command, undo and redo, geometry, font builds, the library index |
+| Window | `frontend/`, vanilla TypeScript and Vite on 5440 | what the person sees and the tool math of the moment (dragging a point, snapping, hit testing); it sends commands and renders what the engine says |
 | Desktop shell | `src-tauri/`, Tauri 2 | the window frame, the frozen engine's lifetime, the system's menus and file associations |
 
 The MCP server, the command line and the window all reach the same command catalogue (`backend/app/cmd/`), so an agent's change is the person's to see and undo, and an agent can work with the window closed.

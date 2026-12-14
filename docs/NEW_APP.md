@@ -12,7 +12,7 @@ Every name of the app is spelled one way everywhere, so each is a plain substitu
 | Display name | `FormMark` | `FormDemo` |
 | Environment prefix | `FORMMARK_` | `FORMDEMO_` |
 | Identifier | `ai.nodemode.formmark` | `ai.nodemode.formdemo` |
-| Window, preview and engine ports | 5430, 5431, 8430 | the new app's three |
+| Window, preview and engine ports | 5440, 5441, 8440 | the new app's three |
 | Kind and summary | `starter` and its one sentence | the new app's |
 | Licence | `Apache-2.0` | the SPDX id chosen with `--licence`, such as `MIT` |
 

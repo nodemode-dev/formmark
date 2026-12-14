@@ -14,7 +14,7 @@ import pytest
 APP = "formmark"
 ENV = APP.upper()
 HEADER = "x-%s-token" % APP
-BASE = "http://127.0.0.1:8430"
+BASE = "http://127.0.0.1:8440"
 
 DATA = Path(tempfile.mkdtemp(prefix="wa-%s-" % APP))
 os.environ["%s_DATA_DIR" % ENV] = str(DATA)

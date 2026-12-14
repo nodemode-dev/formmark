@@ -1,0 +1,41 @@
+@font-face {
+  font-family: "FormMark Demo Icons";
+  src: url("FormMarkDemoIcons.woff2") format("woff2"), url("FormMarkDemoIcons.woff") format("woff"), url("FormMarkDemoIcons.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.fm {
+  font-family: "FormMark Demo Icons" !important;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  line-height: 1;
+  speak: never;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "liga";
+}
+
+.fm-arrow-down::before { content: "\e001"; }
+.fm-arrow-left::before { content: "\e002"; }
+.fm-arrow-right::before { content: "\e003"; }
+.fm-arrow-up::before { content: "\e004"; }
+.fm-bell::before { content: "\e005"; }
+.fm-check::before { content: "\e006"; }
+.fm-chevron-right::before { content: "\e007"; }
+.fm-circle::before { content: "\e008"; }
+.fm-close::before { content: "\e009"; }
+.fm-folder::before { content: "\e00a"; }
+.fm-grid::before { content: "\e00b"; }
+.fm-heart::before { content: "\e00c"; }
+.fm-home::before { content: "\e00d"; }
+.fm-mail::before { content: "\e00e"; }
+.fm-menu::before { content: "\e00f"; }
+.fm-minus::before { content: "\e010"; }
+.fm-plus::before { content: "\e011"; }
+.fm-search::before { content: "\e012"; }
+.fm-square::before { content: "\e013"; }
+.fm-star::before { content: "\e014"; }

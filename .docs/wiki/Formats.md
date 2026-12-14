@@ -1,0 +1,39 @@
+# Formats
+
+What FormMark opens and what it writes.
+
+## Opening and importing
+
+| You have | What happens |
+| --- | --- |
+| A `.fmark` project folder | Opens as it is; saving writes back to it. |
+| A UFO 3 folder (`.ufo`) | Imports as a new one-master font. |
+| A `.designspace` with its UFOs | Imports as a new font with its axes, masters and instances. |
+| A Glyphs file (`.glyphs`, `.glyphspackage`) | Imports as a new font, through glyphsLib. |
+| A font file (`.otf`, `.ttf`, `.woff`, `.woff2`) | Imports its outlines, metrics and names as a new font. TrueType outlines stay quadratic unless you ask for exact cubic ones. |
+| SVG files, one icon each | Import into the open icon set with Import SVG, fitted to the grid. |
+| An image | Traced into outlines in the icon studio. |
+| A folder of SVGs, a font or an SVG sprite | Imports into the icon library as a set. |
+
+Anything imported opens as a new unsaved project.
+
+## Building fonts
+
+| Format | Notes |
+| --- | --- |
+| OTF | CFF outlines, subroutinized, one per master or named static instance; optional hinting with otfautohint. |
+| TTF | TrueType outlines; optional hinting with ttfautohint, fetched on request from formai-binaries. |
+| Variable TTF | One file for the whole design space, with named instances, STAT and avar when mapped. |
+| CFF2 | A variable OTF. |
+| WOFF, WOFF2 | Web fonts made beside the TTF build. |
+| Colour | COLR v0 or v1 with CPAL from an icon set's palettes, and an SVG table on request. |
+
+## Icon fonts
+
+TTF, WOFF2 and WOFF, a CSS file with one class per icon, a JSON map of names to code points, and an HTML cheatsheet. Code points stay the same between builds.
+
+## Exporting icons
+
+SVG, PNG, WebP, JPEG and PDF at any sizes and scales; ICO and ICNS; an Xcode asset catalogue; Android vector drawables and adaptive icons; SF Symbols templates; TypeScript, React, Vue and Svelte components; an SVG sprite; and a web favicon set. Exports can be zipped and saved as presets.
+
+See [[Build-and-Export]] for the dialogs and choices.

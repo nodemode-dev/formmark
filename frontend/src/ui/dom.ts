@@ -97,6 +97,7 @@ export function revealApp(): void {
   if (document.body.classList.contains('app-ready')) return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     document.body.classList.add('app-ready');
+    performance.mark('formmark:ready');
     if ('__TAURI_INTERNALS__' in window) requestAnimationFrame(() => { void import('@tauri-apps/api/core').then((m) => m.invoke('app_ready')).catch(() => undefined); });
   }));
 }

@@ -18,7 +18,7 @@ Anything that changes the document is a command (`sub-skills/add-command/SUB-SKI
 3. Leave the guard alone. `backend/app/core/guard.py` refuses a request from another computer or a foreign origin, and asks every `/api` and `/mcp` path for the window key in the `x-formmark-token` header, except the short open list (`/api/health` and the window's one-time claim `POST /api/window/key`). The outside agents' key in `agent.token` is good only for `/mcp`, so a new `/api` route answers the window alone. A new route is guarded the moment it is mounted. Adding a path to the open list is a security decision: log the reason in `backend/HASHOUT_LOG.md` and say so in your report.
 4. Outside agents never call `/api` routes; they come in through MCP. If an agent needs what the route gives, expose it as a read-only command or an MCP tool instead of opening the route.
 5. If the window calls the route, call it through the engine client in `frontend/src/io/api.ts`, which sends the key; never with a bare `fetch`.
-6. Verify: compile, selfcheck, boot, then `curl -s 127.0.0.1:8430/api/[path]` answers 401 or 403 without the key (the guard working) and the window gets its answer with it. Log the route in `backend/HASHOUT_LOG.md` in the same commit.
+6. Verify: compile, selfcheck, boot, then `curl -s 127.0.0.1:8440/api/[path]` answers 401 or 403 without the key (the guard working) and the window gets its answer with it. Log the route in `backend/HASHOUT_LOG.md` in the same commit.
 
 ## What a route never does
 

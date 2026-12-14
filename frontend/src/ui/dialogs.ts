@@ -17,7 +17,7 @@ export class Dialog {
       `<div class="ui-scrim" hidden><div class="ui-dialog${kind ? ` ui-dialog-${kind}` : ''}" role="dialog" aria-modal="true" tabindex="-1">` +
       `<div class="ui-dialog-head"><span class="ui-dialog-title"></span>` +
       `<button class="ui-icon-btn" type="button" data-close title="Close" aria-label="Close">${icon('close')}</button></div>` +
-      `<div class="ui-dialog-body"></div><div class="ui-dialog-foot"></div></div></div>`);
+      `<div class="ui-dialog-body"></div><div class="ui-dialog-foot"></div><p class="ui-sr-only ui-dialog-live" role="status" aria-live="polite"></p></div></div>`);
     this.frame = q(this.scrim, '.ui-dialog');
     this.title = q(this.scrim, '.ui-dialog-title');
     this.body = q(this.scrim, '.ui-dialog-body');

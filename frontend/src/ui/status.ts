@@ -36,6 +36,8 @@ onShellMounted(({ hosts }) => {
     setText(message, stale ? RESTART : '');
   };
   const say = (text: string, tone: Tone): void => {
+    const inDialog = document.querySelector<HTMLElement>('.ui-scrim:not([hidden]) .ui-dialog-live');
+    if (inDialog) { setAttr(inDialog, 'aria-live', tone === 'error' ? 'assertive' : 'polite'); setText(inDialog, text); }
     window.clearTimeout(timer);
     setAttr(message, 'data-tone', tone);
     setText(message, text);

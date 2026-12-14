@@ -2,6 +2,27 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.13.0
+
+The release phase: demos, accessibility, the window's security policy, notices and new ports.
+
+For the person using it:
+
+- Three demo projects on the start screen, with pictures FormMark drew: the demo icon set, Demo Sans (a two-master Latin font on a weight axis) and Demo Duo. Each opens as an unsaved copy, so the demo itself never changes.
+- `assets/demo/web/index.html` shows the demo fonts in any browser, straight from disk: Demo Sans along its weight axis and the demo icon font by class and by ligature.
+- FormMark now uses window 5440 and engine 8440, because another Form app took 5430 and 8430. Bookmarks to the old address need the new port.
+- Screen readers hear a message raised inside an open dialog, such as a failed build, from the dialog itself.
+- The start screen no longer jumps as it loads.
+
+For developers:
+
+- The engine serves the window with a Content-Security-Policy (the desktop window loads from the engine, so Tauri's policy only covered the splash): hashed inline script, WebAssembly for HarfBuzz, inline styles for xterm, connections to this engine only.
+- `project.demos` and `project.open_demo`; the frozen engine carries `assets/demo`. 161 commands and 168 MCP tools in all.
+- `THIRD-PARTY-NOTICES.txt`, written by `setup/notices.py` and checked in CI, which also fails on any GPL or AGPL licence in what ships. Every npm package, Python distribution and Rust crate vetted for this version (8, 53 and 469).
+- User Timing marks `formmark:ready`, `formmark:glyph-open` and `formmark:project-paint`.
+- The Linux bundle lists every icon size; the registry entry and FormPortal row name `.fmark`.
+- Wiki pages: MCP tools, Formats and The project folder.
+
 ## 0.12.0
 
 Agents in depth.

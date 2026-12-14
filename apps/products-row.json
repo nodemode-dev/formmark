@@ -9,7 +9,7 @@
   "identifier": "ai.nodemode.formmark",
   "repository": "https://github.com/nodemode-dev/formmark",
   "licence": "Apache-2.0",
-  "project_extensions": [],
+  "project_extensions": [".fmark"],
   "minimum_os": {
     "macos": "macOS 14"
   }

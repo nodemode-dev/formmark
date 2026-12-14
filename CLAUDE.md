@@ -32,7 +32,7 @@ It began as the Form family's app template, so every law below holds from its fi
 
 ## Layout notes
 
-- Ports: the window on http://localhost:5430 (Vite, `server.host` false, `strictPort`), its preview on 5431, the engine on http://127.0.0.1:8430 (`FORMMARK_PORT`). Identifier `ai.nodemode.formmark`.
+- Ports: the window on http://localhost:5440 (Vite, `server.host` false, `strictPort`), its preview on 5441, the engine on http://127.0.0.1:8440 (`FORMMARK_PORT`). Identifier `ai.nodemode.formmark`.
 - `./formmark` (and `formmark.bat`) dispatches to `setup/`; `./formmark help` lists every command. `formmark_oc_install` is the one-step install, `build_app` the desktop build for a person, `./formmark desktop build --config <file>` the step formcompiler runs.
 - `backend/formmark_engine.py` is the engine's entry: `--selfcheck`, `mcp` (the MCP server on stdio, `./formmark mcp`) and the command line (`./formmark cli`). `setup/freeze_backend` freezes it into `src-tauri/engine/`.
 - `skills/` holds the packs (`formmark-harness` for changing this code, `formmark-driving` for using the running app); `./formmark agents sync` mirrors them into `.claude/skills` and `.agents/skills` and writes `agents/manifest.json`. Never edit the mirrors or the manifest by hand.

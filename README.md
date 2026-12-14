@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.12.0" src="https://img.shields.io/badge/status-Live%20--%20v0.12.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.13.0" src="https://img.shields.io/badge/status-Live%20--%20v0.13.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -35,9 +35,19 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/screenshots/start.png" alt="FormMark's start screen with the three demo projects" width="32%">
+  <img src="docs/screenshots/icon-set.png" alt="The demo icon set on its grid" width="32%">
+  <img src="docs/screenshots/canvas.png" alt="Demo Sans's lowercase a on the canvas, with its masters and metrics" width="32%">
+</p>
+
+Screenshots of FormMark itself, with its demo projects. The demos open from the start screen, and `assets/demo/web/index.html` shows their built fonts in any browser straight from disk.
+
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.13.0 adds demo projects on the start screen with pictures FormMark drew, a browser demo page, a Content-Security-Policy for the window, spoken dialog messages, checked third-party notices with every licence vetted, and new ports (window 5440, engine 8440). See [Formats](.docs/wiki/Formats.md), [MCP tools](.docs/wiki/MCP-Tools.md) and [The project folder](.docs/wiki/Project-Folder.md).
 
 0.12.0 adds agents in depth: batches of up to 500 commands as one undo step and one question, compact reads, glyphs as SVG, PNG and a proof page, prompts for an icon set, spacing and a release, example arguments and fixes in every error, the window following an agent's changes, your approval before every file an agent writes, `agents remove`, and the type design and icon design skill packs. See [Agents](.docs/wiki/Agents.md).
 
@@ -69,16 +79,16 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 git clone https://github.com/nodemode-dev/formmark.git
 cd formmark
 ./formmark_oc_install    # the engine's venv and the window's packages
-./formmark               # the window at http://localhost:5430
+./formmark               # the window at http://localhost:5440
 ```
 
 On Windows use `formmark_oc_install.bat` and `formmark.bat`. `./formmark doctor` checks the toolchain, the installs and the ports.
 
 | Service | Address | Notes |
 | --- | --- | --- |
-| Window | http://localhost:5430 | Vite, this computer only; `./formmark frontend` alone |
-| Window preview | http://localhost:5431 | `npm run preview` in `frontend/` after a build |
-| Engine | http://127.0.0.1:8430 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
+| Window | http://localhost:5440 | Vite, this computer only; `./formmark frontend` alone |
+| Window preview | http://localhost:5441 | `npm run preview` in `frontend/` after a build |
+| Engine | http://127.0.0.1:8440 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
 
 The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
@@ -113,7 +123,7 @@ Nothing. It has no account, no telemetry and no update check, and the engine lis
 | Command | What it does |
 | --- | --- |
 | `./formmark build` | production build of the window into `frontend/dist` |
-| `./formmark serve` | the built window served by the engine on 127.0.0.1:8430 |
+| `./formmark serve` | the built window served by the engine on 127.0.0.1:8440 |
 | `./formmark freeze` | the engine frozen into `src-tauri/engine` |
 | `./formmark desktop build --config <file>` | the desktop bundle, as formcompiler builds it |
 | `./formmark clean [--all]` | remove build output (and the installs) |
@@ -123,7 +133,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.12.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, building and exporting fonts, icon fonts and icon files, and agent tools in depth with type and icon design skill packs; the 1.0.0 release is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.13.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, building and exporting fonts, icon fonts and icon files, agent tools in depth with type and icon design skill packs, and demo projects, a security policy for the window and checked third-party notices. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

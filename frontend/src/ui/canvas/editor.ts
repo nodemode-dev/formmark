@@ -172,7 +172,9 @@ export class Editor {
     if (main && main.dataset.mode !== 'edit') main.dataset.mode = 'edit';
     if (this.section.hidden) this.section.hidden = false;
     if (this.glyph?.name !== name) { this.sel.clear(); this.draft = null; }
+    const started = performance.now();
     await this.load(name);
+    performance.measure('formmark:glyph-open', { start: started, detail: name });
     this.canvas.focus({ preventScroll: true });
   }
 

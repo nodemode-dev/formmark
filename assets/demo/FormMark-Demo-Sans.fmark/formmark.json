@@ -1,0 +1,33 @@
+{
+  "format": "formmark",
+  "version": 1,
+  "kind": "font",
+  "name": "FormMark Demo Sans",
+  "axes": [
+    {
+      "name": "Weight",
+      "tag": "wght",
+      "minimum": 300,
+      "default": 300,
+      "maximum": 800
+    }
+  ],
+  "masters": [
+    {
+      "name": "Light",
+      "file": "masters/Light.ufo",
+      "location": {
+        "Weight": 300
+      }
+    },
+    {
+      "name": "Bold",
+      "file": "masters/Bold.ufo",
+      "location": {
+        "Weight": 800.0
+      }
+    }
+  ],
+  "icons": {},
+  "exportPresets": {}
+}
