@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "formmark": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/formmark",
+      "args": ["mcp"]
+    }
+  }
+}

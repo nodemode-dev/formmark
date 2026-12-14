@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+[ -f venv/bin/activate ] || { echo "[formmark] backend venv missing, run ./formmark install" >&2; exit 1; }
+source venv/bin/activate
+port="${FORMMARK_PORT:-8430}"
+case "$port" in
+  5430|5431) echo "[formmark] error: FORMMARK_PORT is $port, a port the window takes (5430 for the window, 5431 for its preview). Unset FORMMARK_PORT to use 8430, or set it to another free port." >&2; exit 1 ;;
+esac
+if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+  echo "[formmark] error: port $port, the engine's, is taken by another program, perhaps FormMark started earlier. Stop that program, or set FORMMARK_PORT to a free port." >&2
+  exit 1
+fi
+watch=()
+if [ "${FORMMARK_RELOAD:-}" = 1 ] || [ "${1:-}" = --reload ]; then watch=(--reload --reload-dir app); fi
+exec uvicorn app.main:app "${watch[@]}" --host "${FORMMARK_HOST:-127.0.0.1}" --port "${FORMMARK_PORT:-8430}"

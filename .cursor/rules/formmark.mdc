@@ -1,0 +1,12 @@
+---
+description: FormMark's rules for any agent working in this repository or driving the running app
+alwaysApply: true
+---
+
+# FormMark
+
+Read `AGENTS.md` and `CLAUDE.md` at the root before the first change; their laws hold for every agent, whichever program it runs in.
+
+- Changing the code: the `formmark-harness` skill in `.agents/skills/formmark-harness/SKILL.md` says how the repository is built, booted and checked.
+- Using the running app: the `formmark` MCP server in `.cursor/mcp.json` starts `./formmark mcp`, which reaches the open window. The `formmark-driving` skill in `.agents/skills/formmark-driving/SKILL.md` says how to use its tools. The person answers in the window before any change is made.
+- `./formmark agents check` must pass after any change to the skills, the MCP configuration files or the command catalogue.

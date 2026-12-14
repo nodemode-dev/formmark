@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+cd "$FORMMARK_ROOT"
+app_engine_port_ok
+app_port_free "$FORMMARK_PORT"
+app_port_free "$FORMMARK_WINDOW_PORT"
+claim="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+pids=()
+FORMMARK_WINDOW_CLAIM="$claim" setup/boot_backend &
+pids+=($!)
+setup/boot_frontend &
+pids+=($!)
+trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
+app_say "open the window at http://localhost:$FORMMARK_WINDOW_PORT/#claim=$claim (once; it keeps its key on reload) · engine http://127.0.0.1:$FORMMARK_PORT"
+wait

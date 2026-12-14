@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source setup/lib.sh
+
+usage() {
+  cat <<'EOF'
+./build_app            build the FormMark desktop app from this folder, start to finish
+  --no-install         macOS: leave the built app where it is instead of copying it to Applications
+  --install            Linux: install the built .deb with apt (asks for your password)
+  --open               open the app when the build is done
+  --clean              rebuild the Rust side and the frozen engine from nothing
+  --config FILE        extra Tauri configuration, passed to tauri build exactly as given
+Every step's output goes to build_app.log beside this file.
+EOF
+}
+
+install_app=auto open_app=0 clean=0
+cfg=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-install) install_app=no ;;
+    --install) install_app=yes ;;
+    --open) open_app=1 ;;
+    --clean) clean=1 ;;
+    --config)
+      [ $# -ge 2 ] || { usage >&2; exit 2; }
+      cfg+=(--config "$2")
+      shift ;;
+    --config=*) cfg+=("$1") ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+log="$FORMMARK_ROOT/build_app.log"
+: > "$log"
+exec > >(tee -a "$log") 2>&1
+trap 'status=$?; [ $status -eq 0 ] || printf "\n[formmark] the build stopped (exit %s). The full log is %s\n" "$status" "$log"' EXIT
+
+os="$(app_os)"
+step() { printf '\n[formmark] == %s\n' "$*"; }
+
+step "checking the tools"
+[ "$os" = macos ] || [ "$os" = linux ] || app_die "build_app runs on macOS and Linux; on Windows run build_app.bat"
+if [ "$os" = macos ]; then
+  xcode-select -p >/dev/null 2>&1 || app_die "the Xcode command line tools are missing: run xcode-select --install, then ./build_app again"
+fi
+py="$(app_python)" || app_die "Python 3.12 or newer is required"
+app_node_ok || app_die "Node 22.12 or newer is required"
+app_rust_env
+command -v rustc >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 || app_die "Rust is missing; install it from https://rustup.rs, then run ./build_app again"
+if [ "$os" = linux ] && ! pkg-config --exists webkit2gtk-4.1 dbus-1 2>/dev/null; then
+  app_die "the desktop shell needs system libraries; on Debian or Ubuntu: sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libdbus-1-dev"
+fi
+version="$("$py" -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' src-tauri/tauri.conf.json)"
+app_say "building FormMark $version from $(pwd)"
+app_say "python $("$py" -c 'import platform; print(platform.python_version())'), node $(node -v), $(rustc -V), $(cargo -V | awk '{print $1, $2}')"
+
+step "installing the engine and the window"
+{ { [ -f backend/venv/bin/activate ] || [ -f backend/venv/Scripts/activate ]; } && [ -d frontend/node_modules ]; } || setup/install_all
+step "installing the desktop packages (PyInstaller, the Tauri command line)"
+setup/install_desktop
+
+if [ "$clean" = 1 ]; then
+  step "cleaning earlier builds"
+  ( cd src-tauri && cargo clean )
+  rm -rf backend/build/pyinstaller backend/dist-engine src-tauri/engine
+fi
+
+step "building the window"
+setup/build_frontend
+step "freezing the engine"
+setup/freeze_backend
+
+tauri_args=(build)
+case "$os" in
+  macos)
+    tauri_args+=(--bundles "${FORMMARK_BUNDLES:-app}")
+    [ -n "${APPLE_SIGNING_IDENTITY:-}" ] || tauri_args+=(--config '{"bundle":{"macOS":{"signingIdentity":"-"}}}')
+    ;;
+  linux)
+    [ -z "${FORMMARK_BUNDLES:-}" ] || tauri_args+=(--bundles "$FORMMARK_BUNDLES")
+    ;;
+esac
+tauri_args+=(${cfg[@]+"${cfg[@]}"})
+
+step "building the desktop app (the first build compiles several hundred Rust crates)"
+frontend/node_modules/.bin/tauri "${tauri_args[@]}"
+
+bundle="$FORMMARK_ROOT/src-tauri/target/release/bundle"
+
+if [ "$os" = macos ]; then
+  app="$bundle/macos/FormMark.app"
+  [ -d "$app" ] || app_die "the build finished but $app is missing"
+  codesign --verify --deep --strict "$app" 2>/dev/null || app_say "codesign could not verify the app; it is ad hoc signed, so macOS may ask once before it opens"
+  app_say "app: $app"
+  target_app=""
+  if [ "$install_app" = auto ] || [ "$install_app" = yes ]; then
+    dest=/Applications
+    [ -w "$dest" ] || { dest="$HOME/Applications"; mkdir -p "$dest"; }
+    if pgrep -x FormMark >/dev/null 2>&1; then
+      osascript -e 'tell application "FormMark" to quit' >/dev/null 2>&1 || true
+      sleep 2
+    fi
+    rm -rf "$dest/FormMark.app"
+    ditto "$app" "$dest/FormMark.app"
+    xattr -dr com.apple.quarantine "$dest/FormMark.app" 2>/dev/null || true
+    target_app="$dest/FormMark.app"
+    app_say "installed: $target_app"
+  fi
+  if [ "$open_app" = 1 ]; then open "${target_app:-$app}"; fi
+else
+  deb="$(ls -t "$bundle"/deb/*.deb 2>/dev/null | head -1 || true)"
+  [ -z "$deb" ] || app_say "package: $deb"
+  if [ "$install_app" = yes ] && [ -n "$deb" ]; then
+    sudo apt install -y "$deb"
+  elif [ -n "$deb" ]; then
+    app_say "install it with: sudo apt install $deb   (or run ./build_app --install)"
+  fi
+  if [ "$open_app" = 1 ]; then
+    "$FORMMARK_ROOT/src-tauri/target/release/formmark" >/dev/null 2>&1 &
+  fi
+fi
+app_say "done in ${SECONDS}s"

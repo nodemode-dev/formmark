@@ -1,0 +1,73 @@
+{
+  "format": "form-agent-manifest",
+  "version": 1,
+  "app": "formmark",
+  "mcp": {
+    "tools": [
+      "formmark_execute",
+      "formmark_get_doc",
+      "formmark_list_commands",
+      "formmark_redo",
+      "formmark_status",
+      "formmark_undo",
+      "cmd_note_add",
+      "cmd_note_clear",
+      "cmd_note_remove"
+    ],
+    "read_only": [
+      "formmark_get_doc",
+      "formmark_list_commands",
+      "formmark_status"
+    ],
+    "approval_gated": [
+      "formmark_execute",
+      "formmark_redo",
+      "formmark_undo",
+      "cmd_note_add",
+      "cmd_note_clear",
+      "cmd_note_remove"
+    ],
+    "transports": [
+      "stdio",
+      "http"
+    ]
+  },
+  "skills": [
+    {
+      "name": "formmark-driving",
+      "sub_skills": [
+        "agent-dock",
+        "connect-and-status",
+        "notes-and-commands"
+      ]
+    },
+    {
+      "name": "formmark-harness",
+      "sub_skills": [
+        "add-command",
+        "add-pane",
+        "add-router",
+        "install-and-boot",
+        "laws-and-logs",
+        "verify"
+      ]
+    }
+  ],
+  "dock": {
+    "present": true,
+    "positions": [
+      "bottom",
+      "right"
+    ],
+    "tabs": [
+      "terminal",
+      "chat",
+      "claude-code",
+      "codex",
+      "cursor",
+      "antigravity",
+      "outside-agents"
+    ]
+  },
+  "extensions": null
+}

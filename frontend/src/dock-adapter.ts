@@ -1,0 +1,204 @@
+import { onShellMounted } from './app';
+import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockErrorKind, DockKind, DockTerminal } from './dock/adapter';
+import { Dock } from './dock/dock';
+import { openOutsideAgents } from './dock-outside';
+import { ApiError, keyHeaders } from './io/api';
+import { chatApi, chatSocket } from './io/chat-api';
+import { live } from './io/live';
+import { outsideAgents } from './io/outside-agents';
+import { terminalApi, termSocket } from './io/terminal-api';
+import { comboOf, commands, keyLabel } from './ui/commands';
+import { anyDialogOpen } from './ui/dialogs';
+import { holdPageFocus } from './ui/dock-focus';
+import { el, isMac, setAttr, setClass } from './ui/dom';
+
+const DOCK_KEYS = 'Mod+J';
+
+const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
+  if (!isMac) return false;
+  const combo = comboOf(e);
+  return /^Mod\+[^+]+$/.test(combo) && commands.forCombo(combo) !== undefined;
+};
+import { icon } from './ui/icons';
+import { onTheme } from './ui/themes';
+
+type Extra = 'antigravity';
+
+const WORDS = { app: 'FormMark', noun: 'notes', start: './formmark' } as const;
+const LEAD = "Ask Claude Code about your notes. It works through FormMark's commands, and every change shows in the window.";
+
+const CODES: Record<string, DockErrorKind> = { refused: 'refused', unreachable: 'unreachable', not_installed: 'notInstalled', old_engine: 'oldEngine', busy: 'busy' };
+const ALL: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
+const AGENT_KINDS_FROM = [2, 2];
+let offered: Array<DockKind | Extra> = [...ALL];
+
+const atLeast = (version: string, want: number[]): boolean => {
+  const have = version.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < want.length; i += 1) if ((have[i] ?? 0) !== want[i]) return (have[i] ?? 0) > (want[i] ?? 0);
+  return true;
+};
+
+async function engineOffers(): Promise<Array<DockKind | Extra>> {
+  try {
+    const c = await terminalApi.contract();
+    if (!c.available) return ['chat'];
+    return atLeast(c.contract, AGENT_KINDS_FROM) ? [...ALL] : ALL.filter((k) => k !== 'antigravity');
+  } catch (err) {
+    return errorKind(err) === 'oldEngine' ? ['chat', 'shell', 'claude'] : [...ALL];
+  }
+}
+
+function socketChannel(socket: WebSocket): DockChannel {
+  let data = (_chunk: string | Uint8Array): void => undefined;
+  let exit = (): void => undefined;
+  let closed = (): void => undefined;
+  let status = (_text: string): void => undefined;
+  socket.binaryType = 'arraybuffer';
+  socket.addEventListener('message', (msg) => {
+    if (typeof msg.data === 'string') { data(msg.data); return; }
+    try {
+      const frame = JSON.parse(new TextDecoder().decode(msg.data as ArrayBuffer)) as { type?: string; text?: unknown };
+      if (frame.type === 'exit') exit();
+      else if (frame.type === 'status') status(typeof frame.text === 'string' ? frame.text : '');
+    } catch { return; }
+  });
+  socket.addEventListener('close', () => closed());
+  const send = (text: string): void => {
+    if (socket.readyState === WebSocket.OPEN) socket.send(text);
+    else if (socket.readyState === WebSocket.CONNECTING) socket.addEventListener('open', () => socket.send(text), { once: true });
+  };
+  return {
+    send: (chunk) => send(JSON.stringify({ type: 'input', data: chunk })),
+    resize: (cols, rows) => send(JSON.stringify({ type: 'resize', cols, rows })),
+    onData: (handler) => { data = handler; },
+    onExit: (handler) => { exit = handler; },
+    onClose: (handler) => { closed = handler; },
+    onStatus: (handler) => { status = handler; },
+    close: () => socket.close(),
+  };
+}
+
+function errorKind(err: unknown): DockErrorKind | null {
+  if (!(err instanceof ApiError)) return err instanceof TypeError ? 'unreachable' : null;
+  const coded = CODES[err.code];
+  if (coded) return coded;
+  if (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504) return 'unreachable';
+  if (err.status === 401 || err.status === 403) return 'refused';
+  if (err.status === 424) return 'notInstalled';
+  if (err.status === 409) return 'busy';
+  if ((err.status === 404 || err.status === 405) && /^(Not Found|Method Not Allowed)$/i.test(err.message)) return 'oldEngine';
+  return null;
+}
+
+export function formmarkDock(): DockAdapter<Extra> {
+  return {
+    words: { app: WORDS.app, noun: WORDS.noun, lead: LEAD, example: 'add a note that says hello', start: WORDS.start },
+    placement: {
+      mode: 'own',
+      storage: { key: 'formmark.agentDock' },
+      sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 520, maxWidthShare: 0.6, defaultWidth: 560, keepWidth: 640 },
+    },
+    firstRun: () => !anyDialogOpen(),
+    chordLabel: () => keyLabel(DOCK_KEYS),
+    isDockChord: (e) => comboOf(e) === DOCK_KEYS,
+    passKey: windowKeyFromTerminal,
+    tabs: () => ({ builtin: offered }),
+    classes: { iconButton: 'ui-icon-btn', button: 'ui-btn', primaryButton: 'ui-btn ui-btn-primary', input: 'ui-input', select: 'ui-input', note: 'ui-note' },
+    t: (_key, english) => english.replace(/\{(app|noun|start)\}/g, (_m, name: string) => WORDS[name as keyof typeof WORDS] ?? ''),
+    onTheme: (handler) => { onTheme(() => handler()); },
+    keyHeaders,
+    errors: {
+      message: (err) => (err instanceof ApiError ? err.message : null),
+      kind: errorKind,
+    },
+    terminal: {
+      list: async () => (await terminalApi.list()) as DockTerminal<Extra>[],
+      open: async (kind, o) => {
+        if (kind === 'shell') return (await terminalApi.openShell(o.cols, o.rows)) as DockTerminal<Extra>;
+        return (await terminalApi.openAgent(kind, { cols: o.cols, rows: o.rows, ...(o.prompt ? { prompt: o.prompt } : {}), ...(o.resume ? { resume: o.resume } : {}) })) as DockTerminal<Extra>;
+      },
+      restart: (id) => terminalApi.restart(id),
+      close: (id) => terminalApi.close(id),
+      channel: (id) => socketChannel(termSocket(id)),
+    },
+    agentStatus: async () => {
+      try {
+        const { contract: _contract, ...programs } = await terminalApi.status();
+        return programs as DockAgentStatus<Extra>;
+      } catch {
+        return null;
+      }
+    },
+    chat: {
+      status: async () => { try { return await chatApi.status(); } catch { return null; } },
+      start: (mode, fresh) => chatApi.start(mode ?? 'ask', fresh),
+      send: (text) => chatApi.send(text),
+      stop: () => chatApi.stop(),
+      answer: (id, allow) => chatApi.answer(id, allow),
+      modes: ['ask', 'auto-edits', 'plan'],
+      subscribe: (handlers) => {
+        const socket = chatSocket();
+        socket.addEventListener('open', () => handlers.open());
+        socket.addEventListener('message', (msg) => { try { handlers.event(JSON.parse(String(msg.data)) as DockChatEvent); } catch { return; } });
+        socket.addEventListener('close', () => handlers.close());
+        return () => socket.close();
+      },
+    },
+    consent: { subscribe: (add, withdraw) => outsideAgents.subscribe(add, withdraw), answer: (id, choice) => outsideAgents.answer(id, choice) },
+    storedChoice: { get: () => outsideAgents.get(), set: (value) => outsideAgents.set(value) },
+    openSettings: () => openOutsideAgents(),
+  };
+}
+
+let agentDock: Dock<Extra> | null = null;
+
+export const theAgentDock = (): Dock<Extra> | null => agentDock;
+
+onShellMounted(({ hosts }) => {
+  const focus = holdPageFocus();
+  const dock = new Dock(formmarkDock());
+  agentDock = dock;
+  dock.mount(hosts.root, hosts.status);
+  void engineOffers().then((kinds) => {
+    if (kinds.join() === offered.join()) return;
+    offered = kinds;
+    dock.refresh();
+  });
+  live.on('terminals', () => { void dock.sync(); });
+  live.onState((s) => { if (s === 'open') void dock.sync(); });
+  commands.add(
+    {
+      id: 'dock.toggle',
+      title: 'Agent Dock',
+      summary: `Show or hide the agent dock (${keyLabel(DOCK_KEYS)}): a terminal, Claude Code, Codex, Cursor and Antigravity with FormMark connected. Tabs keep running while it is hidden.`,
+      icon: 'terminal',
+      group: 'Window',
+      run: () => {
+        focus.invite();
+        dock.toggle();
+      },
+    },
+    {
+      id: 'dock.terminal',
+      title: 'New Terminal Tab',
+      summary: 'Open a new shell tab in the agent dock.',
+      icon: 'terminal',
+      group: 'Window',
+      run: () => {
+        focus.invite();
+        void dock.newTerminal();
+      },
+    },
+  );
+  const button = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="dock.toggle">${icon('terminal')}</button>`);
+  button.title = `Agent Dock · ${keyLabel(DOCK_KEYS)}`;
+  button.setAttribute('aria-label', 'Agent Dock');
+  hosts.tools.append(button);
+  const paint = (): void => {
+    const open = dock.isOpen();
+    setClass(button, 'is-on', open);
+    setAttr(button, 'aria-pressed', String(open));
+  };
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ft-dock'] });
+});

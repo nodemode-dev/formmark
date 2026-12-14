@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FormMark",
+  "version": "0.1.0",
+  "identifier": "ai.nodemode.formmark",
+  "build": {
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "splash",
+        "title": "FormMark",
+        "url": "splash.html",
+        "width": 360,
+        "height": 200,
+        "resizable": false,
+        "decorations": false,
+        "center": true,
+        "transparent": true,
+        "shadow": false,
+        "visible": false
+      }
+    ],
+    "macOSPrivateApi": true,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "The icon and font studio: draw icons and glyphs on one grid, keep a searchable library, build icon sets, icon fonts and OpenType fonts.",
+    "longDescription": "The icon and font studio: draw icons and glyphs on one grid, keep a searchable library, build icon sets, icon fonts and OpenType fonts.",
+    "copyright": "Copyright 2026 NodeAgentc, Inc.",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": { "files": { "/usr/share/doc/formmark/LICENSE": "../LICENSE", "/usr/share/doc/formmark/NOTICE.md": "../NOTICE.md" } },
+      "rpm": { "files": { "/usr/share/licenses/formmark/LICENSE": "../LICENSE", "/usr/share/doc/formmark/NOTICE.md": "../NOTICE.md" } },
+      "appimage": { "files": { "/usr/share/doc/formmark/LICENSE": "../LICENSE", "/usr/share/doc/formmark/NOTICE.md": "../NOTICE.md" } }
+    },
+    "resources": { "engine": "engine" },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist"
+    },
+    "createUpdaterArtifacts": false
+  }
+}

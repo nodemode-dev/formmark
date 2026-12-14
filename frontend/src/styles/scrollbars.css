@@ -1,0 +1,5 @@
+* { scrollbar-color: var(--line-2) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: var(--space-2); height: var(--space-2); background: none; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: none; }
+::-webkit-scrollbar-thumb { border-radius: var(--radius-pill); background: var(--line-2); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }

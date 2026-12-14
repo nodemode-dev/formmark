@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+app_venv
+cd "$FORMMARK_ROOT/backend"
+[ $# -gt 0 ] || set -- help
+exec python formmark_engine.py "$@"

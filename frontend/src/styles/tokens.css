@@ -1,0 +1,136 @@
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --accent-color: #9a7bd8;
+  --accent-color-dim: #9a7bd833;
+  --accent-line: color-mix(in srgb, var(--accent-color) 48%, var(--border-light));
+  --accent-soft: color-mix(in srgb, var(--accent-color) 20%, var(--bg-secondary));
+  --accent-ink: color-mix(in srgb, var(--accent-color) 80%, var(--text-primary));
+
+  --bg-primary: #111111;
+  --bg-secondary: #17151b;
+  --bg-tertiary: #222127;
+  --bg-input: #1c1b20;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-scrim: rgba(0, 0, 0, 0.6);
+  --border-color: #2a2a2a;
+  --border-light: #34333a;
+  --border-soft: rgba(255, 255, 255, 0.08);
+  --text-primary: #f7f7f7;
+  --text-secondary: #a4a4a4;
+  --text-muted: #717072;
+  --text-on-accent: #ffffff;
+
+  --surface-0: var(--bg-primary);
+  --surface-1: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-tertiary));
+  --surface-2: #191919;
+  --surface-raised: color-mix(in srgb, var(--surface-2) 70%, var(--text-primary) 8%);
+  --line-0: color-mix(in srgb, var(--bg-primary) 55%, #000000);
+  --line-1: var(--border-color);
+  --line-2: var(--border-light);
+
+  --ok: #22c55e;
+  --warn: #fbbf24;
+  --danger: #ef4444;
+  --danger-text: #fca5a5;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-window: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --accent-color: #7a5cc0;
+  --accent-color-dim: #7a5cc029;
+
+  --bg-primary: #ecebe6;
+  --bg-secondary: #f7f6f1;
+  --bg-tertiary: #e2e0d8;
+  --bg-input: #fbfaf6;
+  --bg-hover: rgba(70, 60, 30, 0.07);
+  --bg-scrim: rgba(40, 36, 28, 0.35);
+  --border-color: #d1cdc1;
+  --border-light: #beb9aa;
+  --border-soft: rgba(70, 60, 30, 0.10);
+  --text-primary: #26241d;
+  --text-secondary: #4c4a40;
+  --text-muted: #8b887a;
+
+  --surface-2: #f4f3ed;
+  --line-0: color-mix(in srgb, var(--bg-primary) 80%, #000000);
+
+  --ok: #15803d;
+  --warn: #b45309;
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+
+  --shadow-sm: 0 2px 8px rgba(96, 90, 70, 0.12);
+  --shadow-md: 0 4px 14px rgba(96, 90, 70, 0.16);
+  --shadow-window: 0 18px 48px rgba(96, 90, 70, 0.22);
+}
+
+:root {
+  --space-hair: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 600;
+  --lh: 1.4;
+
+  --ctl-sm: 24px;
+  --ctl-md: 28px;
+  --ctl: 32px;
+  --ctl-lg: 36px;
+  --icon-sm: 14px;
+  --icon: 16px;
+  --icon-lg: 18px;
+  --line-w: 1px;
+
+  --topbar-h: 40px;
+  --mac-buttons-w: 78px;
+  --status-h: 26px;
+  --status-rev-w: 15ch;
+  --panel-w: 264px;
+  --main-max-w: 960px;
+  --row-h: 36px;
+  --dialog-w: 440px;
+  --palette-w: 560px;
+  --menu-w: 280px;
+
+  --transition-fast: 0.15s ease;
+
+  --z-under: -1;
+  --z-base: 0;
+  --z-raised: 8;
+  --z-chrome: 100;
+  --z-menu: 200;
+  --z-modal: 1000;
+  --z-toast: 3000;
+  --z-overlay: 50000;
+}

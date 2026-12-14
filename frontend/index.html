@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>FormMark</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/fonts/inter/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    :root { background: #111111; }
+    :root[data-theme="light"] { background: #ecebe6; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    #app { visibility: hidden; }
+    body.app-ready #app { visibility: visible; }
+  </style>
+  <script>
+try {
+  if (localStorage.getItem('formmark.theme') === 'light') document.documentElement.dataset.theme = 'light';
+} catch (e) {}
+if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) document.documentElement.dataset.shell = 'mac';
+  </script>
+  <link rel="stylesheet" href="/src/styles/fonts.css">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/shell.css">
+  <link rel="stylesheet" href="/src/styles/topbar.css">
+  <link rel="stylesheet" href="/src/styles/menu.css">
+  <link rel="stylesheet" href="/src/styles/panel.css">
+  <link rel="stylesheet" href="/src/styles/notes.css">
+  <link rel="stylesheet" href="/src/styles/status.css">
+  <link rel="stylesheet" href="/src/styles/scrollbars.css">
+  <link rel="stylesheet" href="/src/dock/dock.css">
+  <link rel="stylesheet" href="/src/styles/dock-tokens.css">
+  <link rel="stylesheet" href="/src/styles/controls.css">
+  <link rel="stylesheet" href="/src/styles/dialogs.css">
+  <link rel="stylesheet" href="/src/styles/palette.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="overlay-root"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

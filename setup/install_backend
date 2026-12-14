@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+py="$(app_python)" || app_die "Python 3.12 or newer is required"
+cd "$FORMMARK_ROOT/backend"
+[ -f venv/bin/activate ] || [ -f venv/Scripts/activate ] || "$py" -m venv venv
+app_venv
+python -m pip install --disable-pip-version-check -q pip==26.3
+if [ -f requirements.lock ]; then
+  pip install --require-hashes -r requirements.lock
+else
+  pip install -r requirements.txt
+fi
+app_say "engine installed in backend/venv"

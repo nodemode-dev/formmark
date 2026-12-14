@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+app_node_ok || app_die "Node 22.12 or newer is required"
+cd "$FORMMARK_ROOT/frontend"
+if [ -f package-lock.json ]; then npm ci; else npm install; fi
+app_say "window installed"

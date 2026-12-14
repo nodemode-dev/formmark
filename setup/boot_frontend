@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+cd "$FORMMARK_ROOT/frontend"
+[ -d node_modules ] || app_die "window packages missing, run ./formmark install"
+exec npm run dev

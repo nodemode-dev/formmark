@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+
+sign_engine() {
+  local ent="$FORMMARK_ROOT/src-tauri/entitlements.plist" identity="${APPLE_SIGNING_IDENTITY:--}" f signed=0
+  local files=() flags=(--force --options runtime)
+  if [ "$identity" = "-" ]; then flags+=(--timestamp=none); else flags+=(--timestamp); fi
+  [ -f "$ent" ] && flags+=(--entitlements "$ent")
+  while IFS= read -r f; do
+    if file -b "$f" | grep -Eq 'Mach-O.*(executable|shared library|bundle)'; then files+=("$f"); fi
+  done < <(find "$1" -type f | awk -F/ '{print NF "\t" $0}' | sort -rn | cut -f2-)
+  for f in "${files[@]}"; do
+    codesign "${flags[@]}" --sign "$identity" "$f"
+    signed=$((signed + 1))
+  done
+  for f in "${files[@]}"; do codesign --verify "$f" || app_die "engine file failed its signature check: $f"; done
+  app_say "engine signed: $signed Mach-O files"
+}
+
+flatten_engine() {
+  local dir="$1" fw="$1/_internal/Python.framework" lib="$1/_internal/Python" link f links=0
+  if [ -d "$fw" ]; then
+    [ -f "$fw/Python" ] || app_die "Python.framework has no Python library: $fw"
+    rm -f "$lib"
+    cp "$fw/Python" "$lib"
+    rm -rf "$fw"
+    codesign --force --sign - "$lib"
+  fi
+  while IFS= read -r link; do
+    cp -RL "$link" "$link.flat" && rm -f "$link" && mv "$link.flat" "$link"
+    links=$((links + 1))
+  done < <(find "$dir" -type l)
+  [ -z "$(find "$dir" -type l | head -1)" ] || app_die "engine still holds symbolic links after flattening: $dir"
+  f="$(find "$dir" -name '*.framework' | head -1)"
+  [ -z "$f" ] || app_die "engine holds a .framework that cannot ship as Tauri resources: $f"
+  app_say "engine flattened: Python library at _internal/Python, $links links replaced by copies"
+}
+
+app_venv
+python -c "import PyInstaller" 2>/dev/null || app_die "PyInstaller missing, run ./formmark install-desktop"
+[ -f "$FORMMARK_ROOT/frontend/dist/index.html" ] || "$FORMMARK_ROOT/setup/build_frontend"
+cd "$FORMMARK_ROOT/backend"
+sep=":"
+[ "$(app_os)" = windows ] && sep=";"
+ext="$(app_exe)"
+src="$(app_native_path "$FORMMARK_ROOT")"
+extra=()
+python -c "import winpty" 2>/dev/null && extra+=(--hidden-import winpty --collect-binaries winpty)
+python -c "import ptyprocess" 2>/dev/null && extra+=(--hidden-import ptyprocess)
+[ -z "${FORMMARK_PYI_ARCH:-}" ] || extra+=(--target-arch "$FORMMARK_PYI_ARCH")
+[ ! -d "$FORMMARK_ROOT/backend/app/data" ] || extra+=(--add-data "$src/backend/app/data${sep}app/data")
+rm -rf build/pyinstaller dist-engine
+PYTHONPATH="$src/backend${PYTHONPATH:+$sep$PYTHONPATH}" pyinstaller --noconfirm --clean --onedir --name formmark-engine \
+  --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
+  --add-data "$src/frontend/dist${sep}frontend_dist" --add-data "$src/skills${sep}skills" \
+  --paths "$src/backend" --collect-submodules app --collect-submodules uvicorn \
+  ${extra[@]+"${extra[@]}"} \
+  "$src/backend/formmark_engine.py"
+out="$FORMMARK_ROOT/src-tauri/engine"
+rm -rf "$out"
+cp -R dist-engine/formmark-engine "$out"
+[ "$(app_os)" != macos ] || flatten_engine "$out"
+[ "$(app_os)" != macos ] || sign_engine "$out"
+"$out/formmark-engine${ext}" --selfcheck
+app_say "engine folder ready: $out"

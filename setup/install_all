@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+for arg in "$@"; do [ "$arg" = "--lite" ] || app_die "the only option of install is --lite, not $arg"; done
+app_say "installing engine"
+"$FORMMARK_ROOT/setup/install_backend"
+app_say "installing frontend"
+"$FORMMARK_ROOT/setup/install_frontend"
+app_say "done. Boot with ./formmark"
