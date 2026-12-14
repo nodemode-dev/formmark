@@ -109,6 +109,37 @@ def t_redo(server, a):
     return _result(runner.redo(int(a.get("steps", 1))))
 
 
+BATCH_MAX = 500
+
+
+def t_batch(server, a):
+    steps = a.get("steps") or []
+    if not isinstance(steps, list) or not steps or len(steps) > BATCH_MAX:
+        return _result({"ok": False, "error": "Give steps as a list of 1 to %d objects like {command: 'glyph.add', params: {name: 'a'}}." % BATCH_MAX}, True)
+    groups: dict = {}
+    for i, s in enumerate(steps):
+        if not isinstance(s, dict) or not isinstance(s.get("command"), str):
+            return _result({"ok": False, "error": "Step %d needs a command name." % (i + 1)}, True)
+        if writes_disk(s["command"]):
+            return _result({"ok": False, "error": "Step %d (%s) writes files; run it on its own so the person can see it." % (i + 1, s["command"])}, True)
+        entry = registry.resolve(s["command"])
+        if entry is None:
+            return _result({"ok": False, "error": "Step %d: there is no command %s. formmark_list_commands lists them." % (i + 1, s["command"])}, True)
+        if not entry.read_only:
+            p = s.get("params") or {}
+            target = p.get("name") or p.get("names") or p.get("left") or ""
+            groups.setdefault(entry.name, []).append(str(target))
+    if groups:
+        if len(groups) > consent.LINES_MAX:
+            return _result({"ok": False, "error": "A batch can mix at most %d kinds of change so the person can read them; split it." % consent.LINES_MAX}, True)
+        lines = tuple(("%s, %d step%s: %s" % (c, len(t), "" if len(t) == 1 else "s", ", ".join(x for x in t if x)))[: consent.LINE_MAX] for c, t in groups.items())
+        server.gate("formmark_batch", "run %d commands as one change (one undo step)" % len(steps), lines)
+    r = runner.run_batch(steps, str(a.get("label") or "")[:80])
+    for c in groups:
+        follow(c, {"names": ",".join(n for n in groups[c] if n)})
+    return _result(r)
+
+
 FIXED = [
     ("formmark_status", "Read what this FormMark is: its version, the revision, the open project's name, glyph count and whether it has unsaved changes, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first.", _obj({}),
      forms.hints(title="Read the app's status", read_only=True, destructive=False, idempotent=True, open_world=False), t_status),
@@ -120,6 +151,10 @@ FIXED = [
      "Run any command by name with a JSON object of its parameters, for example {command: 'glyph.add', params: {name: 'A'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes.",
      _obj({"command": {"type": "string", "maxLength": 120}, "params": {"type": "object"}}, ["command"]),
      forms.hints(title="Run a command by name", read_only=False, destructive=True, idempotent=False, open_world=False), t_execute),
+    ("formmark_batch",
+     "Run many commands as one change: one undo step and one question to the person, who sees each kind of change and what it touches. Steps are {command, params} like formmark_execute takes, up to 500; reads may be mixed in. If any step fails, nothing in the batch is changed and the error names the step. Commands that write files cannot be batched. Returns {ok, steps, results, revision}.",
+     _obj({"steps": {"type": "array", "maxItems": BATCH_MAX, "items": {"type": "object"}}, "label": {"type": "string", "maxLength": 80}}, ["steps"]),
+     forms.hints(title="Run commands as one change", read_only=False, destructive=True, idempotent=False, open_world=False), t_batch),
     ("formmark_undo", "Undo the last changes, one step per command. Returns {revision, labels, label}: the new revision and the titles of the commands taken back, newest first. Nothing to undo answers an empty labels list.", _obj(STEPS),
      forms.hints(title="Undo the last changes", read_only=False, destructive=False, idempotent=False, open_world=False), t_undo),
     ("formmark_redo", "Redo changes that formmark_undo took back, one step each. A new change after an undo empties what can be redone. Returns {revision, labels, label}.", _obj(STEPS),

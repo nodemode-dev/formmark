@@ -25,6 +25,37 @@ def _run(entry, clean: dict, doc) -> dict:
     return {"ok": True, "command": entry.name, "result": result, "revision": doc.revision}
 
 
+def run_batch(steps: list, label: str = "") -> dict:
+    entries = []
+    for i, step in enumerate(steps):
+        entry = registry.resolve(step.get("command", ""))
+        if entry is None:
+            raise LookupError("Step %d: there is no command %s." % (i + 1, step.get("command")))
+        if entry.session or entry.window_only:
+            raise CommandError("Step %d: %s cannot run in a batch; run it on its own." % (i + 1, entry.name))
+        entries.append((entry, entry.clean(step.get("params") or {})))
+    doc = document()
+    results = []
+
+    def work(d):
+        for i, (entry, clean) in enumerate(entries):
+            try:
+                results.append({"command": entry.name, "result": entry.run(d, **clean)})
+            except (CommandError, ModelError) as exc:
+                raise CommandError("Step %d (%s): %s Nothing in the batch was changed." % (i + 1, entry.name, exc)) from None
+        return results
+
+    try:
+        if all(e.read_only for e, _ in entries):
+            with doc.lock:
+                work(doc)
+        else:
+            doc.change(label or "Batch of %d commands" % len(entries), work)
+    except ModelError as exc:
+        raise CommandError(str(exc)) from None
+    return {"ok": True, "steps": len(results), "results": results, "revision": doc.revision}
+
+
 def undo(steps: int = 1) -> dict:
     return document().undo(steps)
 
