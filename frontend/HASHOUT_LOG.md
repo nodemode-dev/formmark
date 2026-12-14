@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## FormMark's accent: #99e05a on dark, #3d6f14 on light · 0.1.0 (src/styles/tokens.css)
+
+`#99e05a` is FormMark's hue in the family, chosen in the widest gap left on the family's colour wheel (between FormSlide and FormDAM). It reads at 11.8:1 on the dark background but only 1.3:1 on the light one, so the light theme uses the same hue darker, `#3d6f14`, which reads at 5.1:1 on the light background and carries white text at 6.0:1. Text on the accent in the dark theme is the next entry.
+
 ## The consent question's arguments scroll · kit fix window-authority (src/styles/dock-tokens.css)
 
 The question lists every argument as its notes, up to sixteen lines of 400 characters, and the dock's own style lets the box grow past the window, which hid the buttons. `dock-tokens.css`, outside the hashed dock, caps the notes at half the window's height and scrolls them.
