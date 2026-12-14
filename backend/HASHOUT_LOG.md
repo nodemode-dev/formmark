@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Grok is the fifth program, each tab in its own folder with a private .mcp.json · 0.2.0 (app/services/agent_programs.py, terminal.py, routers/terminal.py)
+
+Grok reads its MCP servers from the project's `.mcp.json`, in Claude Code's format, so a Grok tab never starts in the person's folder: `grok_folder()` makes a fresh folder per tab under the data folder (mode 0700), `write_grok` puts the `formmark_tab` entry with the tab's own token into its `.mcp.json` (mode 0600, other entries kept), `write_guide` adds the `AGENTS.md` and the driving pack, and the whole folder is removed when the tab closes or fails to start. One folder per tab, not one per program as Antigravity has, because two Grok tabs would otherwise overwrite each other's token. Grok is shown to everyone; when it is missing, its note adds that signing in needs a SuperGrok or X Premium+ plan and that FormMark works the same without it. `CONTRACT` is 2.3.1, the dock module this engine now meets. Exercised here with the data folder in a temporary folder: the file is 0600 with the token, and the folder is gone after close; Grok itself is not installed here, so a real Grok tab was not opened.
+
 ## The shared finder 1.2.0 from FormTools, byte for byte · 0.2.0 (app/services/agent_lookup.py)
 
 `agent_lookup.py` is FormTools' copy at `nodemode-dev/formtools` main of 2026-12-13, SHA-256 `83cce4f6...bd911b`, copied with `cp` over the template's 1.0.1. 1.2.0 adds Grok to the programs with its install lines and folders, Cursor's Windows install line, `install_argv()` for the dock's Install buttons, `short_name()` (Windows 8.3 names) with a retry inside `start_argv` when a spaced program path meets another spaced word, a stricter `cmd_safe`, and npm, pnpm and bun shims started as node and script, never through cmd.exe. Every function the engine already calls keeps its signature, so nothing else changed for this commit; the engine self-check and the 24 window-authority tests pass with it. `setup/agents.py` now checks the file against the hash recorded for its version.

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
+import shutil
 import subprocess
 import threading
 import time
@@ -10,9 +12,9 @@ from pathlib import Path
 from app.core import config, guard
 from app.services import agent_lookup, batch_words, terminal
 
-CONTRACT = "2.2.1"
-KINDS = ("claude", "codex", "cursor", "antigravity")
-OVERRIDES = {"claude": ("FORMMARK_CLAUDE_BIN",), "codex": ("FORMMARK_CODEX_BIN",), "cursor": ("FORMMARK_CURSOR_BIN",), "antigravity": ("FORMMARK_ANTIGRAVITY_BIN",)}
+CONTRACT = "2.3.1"
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
+OVERRIDES = {"claude": ("FORMMARK_CLAUDE_BIN",), "codex": ("FORMMARK_CODEX_BIN",), "cursor": ("FORMMARK_CURSOR_BIN",), "antigravity": ("FORMMARK_ANTIGRAVITY_BIN",), "grok": ("FORMMARK_GROK_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 CACHE_SECONDS = 60.0
@@ -21,10 +23,11 @@ TOKEN_VAR = "FORMMARK_TAB_TOKEN"
 MCP_URL_VAR = "FORMMARK_MCP_URL"
 HEADER = "X-FormMark-Token"
 SCOPE = ("/mcp",)
-OWN_FOLDER = ("cursor", "antigravity")
+OWN_FOLDER = ("cursor", "antigravity", "grok")
 SKILL = "formmark-driving"
 SKIP_FILES = {".DS_Store"}
-TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity"}
+TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
+GROK_PLAN = "Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it."
 NOTE = ("You are running in a tab of the agent dock inside FormMark, the app open on this computer. "
         "The formmark_tab MCP server is that window's engine: its formmark_* tools act on the notes shown there, and the person sees every change. "
         "Use the formmark-driving skill when it is available.")
@@ -95,7 +98,7 @@ def report(fresh: bool = False) -> dict:
         signed = ask(found.path) if ask and found.state == "runs" and found.path else None
         out[kind] = agent_lookup.answer(found, install, "") | {"signedIn": signed, "install": install, "title": found.title}
         if found.state != "runs":
-            out[kind]["note"] = brief(found)
+            out[kind]["note"] = brief(found) + (" " + GROK_PLAN if kind == "grok" else "")
     _cache.update(at=time.time(), value=out)
     return out
 
@@ -144,6 +147,23 @@ def remove_antigravity(folder: Path, token: str) -> None:
         _write_private(path, data)
     except (OSError, ValueError):
         return
+
+
+def grok_folder() -> Path:
+    folder = tab_folder("grok") / secrets.token_hex(6)
+    folder.mkdir(mode=0o700)
+    return folder
+
+
+def write_grok(folder: Path, port: int, token: str) -> None:
+    path = folder / ".mcp.json"
+    data = _servers(path)
+    data.setdefault("mcpServers", {})[SERVER] = {"type": "http", "url": mcp_url(port), "headers": {HEADER: token}}
+    _write_private(path, data)
+
+
+def remove_grok(folder: Path) -> None:
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def write_cursor(folder: Path) -> None:
@@ -230,7 +250,7 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
             raise LookupError(said(found))
         extra = claude_args(port, prompt, resume) if kind == "claude" else codex_args(port) if kind == "codex" else []
         argv = start_words([found.path, *extra])
-        own = tab_folder(kind) if kind in OWN_FOLDER else None
+        own = (grok_folder() if kind == "grok" else tab_folder(kind)) if kind in OWN_FOLDER else None
         folder = own or Path(terminal.workdir())
         token = guard.issue_run_token(SCOPE, kind)
         env = agent_lookup.child_env(found.path, base=terminal.base_env(), extra={TOKEN_VAR: token, MCP_URL_VAR: mcp_url(port)}, shell_timeout=SHELL_WAIT)
@@ -242,15 +262,21 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
                 write_cursor(own)
             if filed:
                 write_antigravity(own, port, token)
+            if kind == "grok":
+                write_grok(own, port, token)
             session = terminal.open_session(str(folder), cols, rows, found.title, argv, env, kind)
         except BaseException:
             guard.revoke_run_token(token)
             if filed:
                 remove_antigravity(own, token)
+            if kind == "grok":
+                remove_grok(own)
             raise
         if kind == "claude" and prompt:
             session.argv = start_words([found.path, *claude_args(port, None, resume)])
         session.on_close.append(lambda: guard.revoke_run_token(token))
         if filed:
             session.on_close.append(lambda: remove_antigravity(own, token))
+        if kind == "grok":
+            session.on_close.append(lambda: remove_grok(own))
         return session.describe()
