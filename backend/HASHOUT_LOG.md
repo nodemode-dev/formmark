@@ -2,6 +2,16 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Axes, masters, instances and interpolation · 0.10.0 (app/doc/interp.py, app/doc/model.py, app/doc/fmark.py, app/cmd/commands/variable.py)
+
+Places follow designspace: axis ranges and defaults are user units, master, instance, intermediate-layer and rule places are design units, and an axis mapping (avar) turns one into the other. Commands take user places and convert, so a person never types design values; `axis.set_map` moves every stored place through the old mapping's inverse and the new mapping, so masters stay where they were in user terms.
+
+Interpolation is fontTools' `VariationModel` with `extrapolate=True`, asked for master scalars (`getMasterScalars`) so outlines, widths, component transforms, anchors and kerning are each a weighted sum. Models are cached by the set of normalized master places. Intermediate layers join the sources only for glyphs they hold. Live stroke icons interpolate their centre lines and stroke width and are stroked afterwards, because stroked outlines change their point structure with the width (miter joins become bevels); a variable icon font will need the stroked outlines made compatible at export (Phase 11).
+
+The compatibility check compares every source with the first master. Shapes are compared after scaling each glyph to its own box, so a Bold's thicker stems do not look like a different order or start point: contour order by nearest centre, start point by the rotation with the smallest squared distance among rotations that keep the point kinds, direction by the sign of the area. Kinks are tested at the midpoint between the first two sources: a smooth on-curve point whose handles meet at more than 3 degrees there. Fixes apply order, then direction (reversing changes the start), then start.
+
+Saving writes axis maps, instances (with their export flags in the instance lib), rules and intermediate layers (as extra layers in the default master's UFO, each a designspace source with `layerName`) into `project.designspace`; opening a `.fmark` reads them back from it, and the manifest's axes are the fallback. fontmake 3.12 builds the result unchanged, with avar, STAT, FeatureVariations and the intermediate layer.
+
 ## Kerning, proposals and features · 0.9.0 (app/doc/kerning.py, app/doc/features.py, app/doc/words.py, app/doc/compile.py, app/doc/model.py, app/doc/fmark.py, app/cmd/commands/kern.py, app/cmd/commands/features.py)
 
 Groups stay UFO's: `public.kern1.NAME` groups glyphs by their right side (the glyph comes first in a pair), `public.kern2.NAME` by their left side. Commands take `@NAME` and pick the prefix from the pair position, so a person or agent never types the prefix. A glyph is in at most one group per side; `kern.group` takes it out of its other group before adding. Resolution is glyph pair, then glyph against group, then group against glyph, then group pair, the order a compiled font applies them; `kern.adjust` changes whichever applies and, when it makes a more specific pair, starts it from the value in force so the line does not jump.
