@@ -45,7 +45,7 @@
   :root[data-printing="preview"] body * { visibility: hidden; }
   :root[data-printing="preview"] .ui-preview-scroll, :root[data-printing="preview"] .ui-preview-scroll * { visibility: visible; }
   :root[data-printing="preview"] .ui-preview-scroll { position: absolute; inset: 0; overflow: visible; border: 0; background: none; }
-  :root[data-printing="preview"] .ui-preview-svg { fill: #000; }
+  :root[data-printing="preview"] .ui-preview-svg { fill: var(--print-ink); }
 }
 
 .ui-dialog-fontinfo { --dialog-w: 720px; }

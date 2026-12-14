@@ -10,6 +10,7 @@
   --sample-white-bg: #ffffff;
   --sample-check-a: #e6e6e6;
   --sample-check-b: #ffffff;
+  --print-ink: #000000;
   --accent-line: color-mix(in srgb, var(--accent-color) 48%, var(--border-light));
   --accent-soft: color-mix(in srgb, var(--accent-color) 20%, var(--bg-secondary));
   --accent-ink: color-mix(in srgb, var(--accent-color) 80%, var(--text-primary));
