@@ -5,7 +5,7 @@ import re
 from app.cmd.commands.glyph import MASTER, NAME, _have
 from app.cmd.commands.glyph import add as add_glyph
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, paths, svgimport
+from app.doc import model, paths, svgimport, textoutline
 from app.doc.model import ModelError
 
 IMPORT_MAX = 500
@@ -237,3 +237,30 @@ def import_svg(doc, svg: str = "", name: str = "", files: str = "", fit: bool = 
     if not added:
         raise CommandError("No icon came in: %s" % "; ".join("%s: %s" % (s["name"], s["reason"]) for s in skipped[:5]))
     return {"added": added, "skipped": skipped}
+
+
+@command("icon.fonts", "Installed Fonts", "List the fonts installed on this computer by name, for icon.text; filter narrows the list.",
+         params=(Param("filter", "string", "Only names containing this text.", False, 63),), read_only=True, destructive=False, idempotent=True)
+def fonts(doc, filter: str = "") -> dict:
+    names = sorted(n for n in textoutline.installed() if filter.lower() in n.lower())
+    return {"fonts": names[:500], "count": len(names)}
+
+
+@command("icon.text", "Text to Outlines",
+         "Draw text into an icon as outlines, from an installed font by name or a font file path, fitted inside the padding. The glyph is added if it is missing; its contours are replaced.",
+         params=(NAME, Param("text", "string", "1 to 64 characters.", True, 64), Param("font", "string", "An installed font's name, as icon.fonts lists it, or a font file path.", True, 400), MASTER),
+         destructive=False, idempotent=False)
+def text_outlines(doc, name: str, text: str, font: str, master: str = "") -> dict:
+    data = _icons(doc)
+    if name not in data["masters"][0]["glyphs"]:
+        add_glyph(doc, name=name, width=data["masters"][0]["info"].get("unitsPerEm", 1000))
+    try:
+        drawn = textoutline.outlines(text, font)
+    except ModelError as exc:
+        raise CommandError(str(exc)) from None
+    placed = textoutline.fit(drawn, data["masters"][0]["info"].get("unitsPerEm", 1000), model.icons_settings(data)["padding"] * model.cell(data))
+    i = model.master_index(data, master or None)
+    g = copy.deepcopy(doc.data["masters"][i]["glyphs"][name])
+    g["contours"] = model.clean_contours(placed)
+    doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "contours": len(placed)}
