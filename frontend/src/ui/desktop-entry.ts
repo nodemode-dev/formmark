@@ -4,7 +4,7 @@ import { el, q } from './dom';
 import { icon } from './icons';
 import { notice } from './notice';
 
-const ADDED = 'FormMark was added to your applications menu. You can remove it now, or turn this off at any time in Settings.';
+const ADDED = 'FormMark was added to your applications menu. You can remove it now, or turn this off at any time in Preferences.';
 
 let known: DesktopEntryStatus | null = null;
 const listeners = new Set<(status: DesktopEntryStatus | null) => void>();

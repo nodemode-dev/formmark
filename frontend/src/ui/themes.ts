@@ -39,6 +39,7 @@ function lookVars(look: Look): Record<string, string> {
     '--bg-input': profile.vars['--bg-tertiary'],
     '--accent-color': accent,
     '--accent-color-dim': `${accent}33`,
+    '--accent-contrast': accentInk(accent),
     '--text-on-accent': accentInk(accent),
   };
 }
@@ -50,7 +51,9 @@ export function applyLook(look: Look = readLook()): void {
   const mode: Theme = THEMES[look.theme]?.light ? 'light' : 'dark';
   const oled = THEMES[look.theme]?.oled ? 'black' : '';
   if (oled) { if (root.dataset.oled !== oled) root.dataset.oled = oled; } else if ('oled' in root.dataset) delete root.dataset.oled;
-  store(VARS_KEY, JSON.stringify({ mode, vars }));
+  const theme = THEMES[look.theme] ? look.theme : DEFAULT_THEME;
+  if (root.dataset.look !== theme) root.dataset.look = theme;
+  store(VARS_KEY, JSON.stringify({ mode, theme, oled: !!oled, vars }));
   if (root.dataset.theme === mode) return;
   root.dataset.theme = mode;
   for (const fn of listeners) fn(mode);

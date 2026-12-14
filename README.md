@@ -1,77 +1,177 @@
+<p align="center">
+  <img src="assets/app-icon/formmark-256.png" width="128" height="128" alt="FormMark icon: a gold ribbon mark with the Form mark">
+</p>
+
 <h1 align="center">FormMark</h1>
 
 <p align="center">
-  <b>The icon and font studio of the Form family.</b><br>
-  Draw icons, symbols and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.<br>
-  On your own computer, with no account. Agents drive it over MCP.<br>
-  Instead of IconJar, Glyphs and FontLab.
+  <b>FormMark - instead of IconJar, Glyphs & FontLab: the local first icon and font studio from the FormAI family of apps.</b><br>
+  Draw icons and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.<br>
+  Built and released for macOS, Windows and Linux. Runs on your own computer, no account. Free & open-source under Apache-2.0.
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.13.0" src="https://img.shields.io/badge/status-Live%20--%20v0.13.0-2ea043?style=flat-square">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
-  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
-  <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square"></p>
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-eef0f4?style=flat-square">
+  <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
+  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
+  <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
+  <img alt="Status: Live - v0.14.0" src="https://img.shields.io/badge/status-Live%20--%20v0.14.0-2ea043?style=flat-square">
+</p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> ·
-  <a href="#quick-start">Quick start</a> ·
+  <a href="https://formmark.formai.tools/"><b>Download FormMark on formai.tools</b></a> ·
+  <a href="#run-it-from-source">Run it from source</a>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/formmark-hero.jpg" alt="The bell icon of the demo icon set on FormMark's canvas: a live stroke drawn as gold centre lines on the keyline grid, the tool rail at the left and the icon's width, ligature word and stroke settings in the inspector at the right" width="100%">
+  <br>
+  <sub>The demo set's bell on the canvas: a live stroke edited as its centre lines, on the icon grid with its keylines.</sub>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#everything-in-the-box">In the box</a> ·
   <a href="#built-for-agents">Agents</a> ·
   <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#development">Development</a> ·
-  <a href="#licensing">Licensing</a>
+  <a href="#download">Download</a> ·
+  <a href="#run-it-from-source">Run from source</a>
 </p>
 
-## What it is
-
-FormMark is where icons and type are made in the Form family. An icon is a glyph and a glyph is an icon: both are drawn on the same grid with the same tools, kept in the same library, and built into the same kinds of files, from a single SVG or PNG to an icon font or a variable OpenType font. Projects are `.fmark` folders that hold a UFO 3 font and a designspace file, open formats other font tools read too.
+<br>
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h3>One grid</h3>Icons on their keyline grids and glyphs on their metrics lines, drawn with one set of tools.</td>
-    <td width="33%" valign="top"><h3>One library</h3>Every icon you own, searchable by name, tag and set, with its licence beside it.</td>
-    <td width="33%" valign="top"><h3>One engine</h3>The window, the command line and every agent use the same commands, so an agent's work is yours to see and undo.</td>
+    <td width="25%" valign="top"><h3>One grid</h3>An icon is a glyph and a glyph is an icon: icons on their keyline grids and glyphs on their metrics lines, drawn with one set of tools.</td>
+    <td width="25%" valign="top"><h3>One library</h3>Every icon you own, searchable by name, tag and set, with its licence beside it: 38,971 open icons built in, and your own folders, fonts and sprites.</td>
+    <td width="25%" valign="top"><h3>Real fonts</h3>OTF, TTF, variable fonts, WOFF2 and icon fonts, built from UFO 3 masters and a designspace that other font tools read too.</td>
+    <td width="25%" valign="top"><h3>Agents drive it</h3>The window, the command line and Claude Code, Codex, Cursor, Antigravity or Grok in the agent dock use the same commands, so an agent's work is yours to see and undo.</td>
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/screenshots/start.png" alt="FormMark's start screen with the three demo projects" width="32%">
-  <img src="docs/screenshots/icon-set.png" alt="The demo icon set on its grid" width="32%">
-  <img src="docs/screenshots/canvas.png" alt="Demo Sans's lowercase a on the canvas, with its masters and metrics" width="32%">
-</p>
+<br>
 
-Screenshots of FormMark itself, with its demo projects. The demos open from the start screen, and `assets/demo/web/index.html` shows their built fonts in any browser straight from disk.
+## Features
 
-### What works in this version
+FormMark opens on Home, with the pages in the sidebar: the Icon Library, Commands, and the open project's own views.
 
-0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-home.png" alt="Home in FormMark with the greeting, a card to start an icon set or a font or open a file, and the three demo projects below: the demo icon set, Demo Sans and Demo Duo" width="100%">
+      <br><sub>Home: start an icon set or a font, open or import a file, or open one of three demos.</sub>
+      <h3>Start in one place</h3>
+      New icon sets and fonts, .fmark projects, and imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-library.png" alt="The Icon Library searching for arrow across ten open icon sets, with 4,595 results in a grid, the sets and smart sets at the left and the selected icon's tags, licence and actions at the right" width="100%">
+      <br><sub>4,595 arrows across the built-in sets, found as you type.</sub>
+      <h3>A library you can search</h3>
+      Ten open sets built in, beside your own folders, icon fonts, sprites and projects, with tags, stars, smart sets and the licence of every icon.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-icon-set.png" alt="The demo icon set with twenty icons on a 24 grid, from arrows to a heart, home, mail and a star, each with its name and code point" width="100%">
+      <br><sub>The demo icon set: twenty icons on a shared 24 grid.</sub>
+      <h3>Icon sets on a shared grid</h3>
+      Padding, stroke style and guides for the whole set, previews at 12 to 64 pixels, SVG import, bitmap tracing and a consistency check.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-icon-canvas.png" alt="The bell icon open on the canvas with its live stroke, the keyline grid, and its width, ligature word, stroke, colour and sizes in the inspector" width="100%">
+      <br><sub>A live stroke icon: edit the centre lines, set the width, caps and joins.</sub>
+      <h3>One canvas for both</h3>
+      Pen, curvature and shape tools, smooth and G2 points, snapping, a knife, path operations with curves kept, and components that follow their parts.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-font.png" alt="Demo Sans in the font view: twelve glyphs from .notdef and space to H, O, F, M and lowercase letters, with filters by name, category, script and master" width="100%">
+      <br><sub>Demo Sans, a two-master font on a weight axis, in the font view.</sub>
+      <h3>Fonts with masters and axes</h3>
+      Font Info, character sets that add the missing glyphs, spacing with metrics keys, masters you switch between and variable fonts with named instances.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-kerning.png" alt="Kerning with the words HOOF Moon Fork mark set large in Demo Sans, ready to click between two glyphs and kern them" width="100%">
+      <br><sub>Kerning in real words: click between two glyphs, then type, drag or use the keys.</sub>
+      <h3>Kerning and features</h3>
+      Kerning groups, exceptions and locks, a pairs table for tens of thousands of pairs, and feature code that colours, completes and compiles as you type.
+    </td>
+  </tr>
+</table>
 
-0.13.0 adds demo projects on the start screen with pictures FormMark drew, a browser demo page, a Content-Security-Policy for the window, spoken dialog messages, checked third-party notices with every licence vetted, and new ports (window 5440, engine 8440). See [Formats](.docs/wiki/Formats.md), [MCP tools](.docs/wiki/MCP-Tools.md) and [The project folder](.docs/wiki/Project-Folder.md).
+## Everything in the box
 
-0.12.0 adds agents in depth: batches of up to 500 commands as one undo step and one question, compact reads, glyphs as SVG, PNG and a proof page, prompts for an icon set, spacing and a release, example arguments and fixes in every error, the window following an agent's changes, your approval before every file an agent writes, `agents remove`, and the type design and icon design skill packs. See [Agents](.docs/wiki/Agents.md).
+| | |
+| --- | --- |
+| **Projects** | `.fmark` folders that hold UFO 3 masters and a designspace. Imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, and a glyph grid that adds glyphs by name or Unicode value. [Projects](.docs/wiki/Projects.md), [The project folder](.docs/wiki/Project-Folder.md) |
+| **Drawing** | Pen, curvature, rectangle, ellipse, polygon and star tools; smooth, tangent and G2 points; snapping to metrics, guides and the icon grid; measuring, tracing over an image, and copy and paste as SVG. [Drawing](.docs/wiki/Drawing.md) |
+| **Paths and components** | Remove overlap, union, subtract, intersect and exclude with curves kept, offset, outline stroke, rounded corners, ink traps, slant and a knife, with live previews; accented glyphs built from components and anchors. [Paths and components](.docs/wiki/Paths-and-Components.md) |
+| **Icon studio** | Icon sets with a shared grid, padding and stroke style, live stroke icons, Apple, Material and Play guide overlays, pixel previews, bitmap tracing in colour layers, palettes, linked variants and a consistency check. [Icon studio](.docs/wiki/Icon-Studio.md) |
+| **Library** | 38,971 open icons from ten sets, your own folders, icon fonts, sprites and projects beside them, instant search, smart sets, tags and stars, licences and credits, similar and duplicate finding, drag out as SVG, JSX or PNG, and daily backups. [Library](.docs/wiki/Library.md) |
+| **Fonts** | A font view with filters and a metrics table, Font Info with OS/2 and hhea metrics in step, character set reports, spacing with control strings and metrics keys, and a text preview shaped by HarfBuzz, right to left included, with a waterfall and a PDF proof. [Font basics](.docs/wiki/Font-Basics.md) |
+| **Kerning and features** | Groups on a drag-and-drop shelf, kerning in real words in twelve languages, a pairs table with bulk edits, proposals by rule, and a feature code editor with kern, mark, liga, small caps, figures, fractions and stylistic sets generated for you. [Kerning and features](.docs/wiki/Kerning-and-Features.md) |
+| **Variable fonts** | Axes with avar curves, masters and extrapolation, named instances with STAT names, a compatibility check that fixes what it can, interpolation drawn over the master, and weight and optical size axes for stroke icons. [Variable fonts](.docs/wiki/Variable-Fonts.md) |
+| **Build and export** | OTF, TTF, variable TTF and CFF2, WOFF and WOFF2 through ufo2ft with checks first, hinting, COLR and SVG colour, icon fonts with stable code points and a cheatsheet, and icons to SVG, PNG, PDF, ICO, ICNS, Xcode, Android, web components and sprites. [Build and export](.docs/wiki/Build-and-Export.md) |
 
-0.11.0 adds building and exporting: OTF, TTF, variable TTF and CFF2, WOFF and WOFF2 through ufo2ft with checks before the build, CFF hinting with otfautohint and TrueType hinting with a separately fetched ttfautohint, COLR and SVG colour tables, icon fonts with stable code points, CSS, JSON and a cheatsheet, and icon exports to SVG, PNG, WebP, JPEG, PDF, ICO, ICNS, Xcode, Android, SF Symbols, TypeScript, React, Vue, Svelte, sprites and web favicons, with presets, an export basket and test installs. See [Build and export](.docs/wiki/Build-and-Export.md).
+Three demo projects open from Home as unsaved copies, and `assets/demo/web/index.html` shows their built fonts in any browser straight from disk. How every part works, and what a change to it must keep true, is in the wiki (source in [.docs/wiki](.docs/wiki/Home.md)); the file formats are in [Formats](.docs/wiki/Formats.md).
 
-0.10.0 adds variable fonts: axes with avar curves, masters you switch between and extrapolate, named instances with STAT names, a compatibility check that fixes order, start points and directions and marks kinks, interpolation drawn over the master as you move a slider and a text preview at any place on the axes, alternate and intermediate layers, kerning per master, weight and optical size axes for stroke icons, and a designspace that fontmake builds as FormMark saves it. See [Variable fonts](.docs/wiki/Variable-Fonts.md).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-glyph.png" alt="Demo Sans's lowercase a on the canvas between its metrics lines, with the Light master chosen, the weight slider, and its width and sidebearings in the inspector" width="100%">
+      <br><sub>Demo Sans's a on its metrics lines, with the masters and the glyph's metrics beside it.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formmark-font-light.png" alt="Demo Sans in the font view in a light theme, with the gold accent on the selected glyph a" width="100%">
+      <br><sub>One of the 26 family themes, in light, with FormMark's gold accent.</sub>
+    </td>
+  </tr>
+</table>
 
-0.9.0 adds kerning and features: kerning groups on a drag-and-drop shelf, kerning in real words in twelve languages (right to left included) by keys, dragging or typing, exceptions and locks, a pairs table that scrolls through tens of thousands of pairs with bulk edits, spacing and kerning proposals by rule, a feature code editor that colours, completes and compiles as you type, features generated from glyph names, anchors and kerning (kern, mark, liga, small caps, figures, fractions, stylistic sets), feature chips in the preview, and ligature words for icon fonts. See [Kerning and features](.docs/wiki/Kerning-and-Features.md).
+## Built for agents
 
-0.8.0 adds the font core: a font view with search, category, script and mark filters and a table of widths and sidebearings, Font Info with OS/2 and hhea metrics kept in step, glyph notes, colour marks and export flags, character set reports that add the missing glyphs, a spacing view with control strings, metrics keys, batch sidebearings and tabular figures, and a text preview shaped by HarfBuzz with features, kerning, Arabic and right-to-left text, a waterfall, installed fonts to compare and a PDF proof. See [Font basics](.docs/wiki/Font-Basics.md).
+The window, the command line and the MCP server call the same command catalogue, so what you can click an agent can run.
 
-0.7.0 adds the icon library: 38,971 open icons from ten sets built in, your own folders, icon fonts, sprites and projects beside them, instant search with filters and smart sets, tags and stars, licences and credits on every icon, similar and duplicate finding, placing and editing copies, copy and drag out as SVG, JSX or PNG, export, and daily backups. See [Library](.docs/wiki/Library.md).
+```sh
+./formmark mcp                       # the MCP server on stdio
+./formmark cli help                  # the command line over the same catalogue
+./formmark cli batch steps.json      # many commands as one undo step
+./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity and Grok
+./formmark agents remove [--dry-run]    # take it back out, keeping a .bak of every file changed
+./formmark claude | codex | cursor | antigravity | grok   # start that program here with FormMark attached
+./formmark agents sync | check       # write or check agents/manifest.json, the command reference and the mirrors
+```
 
-0.6.0 adds the icon studio: icon sets with a shared grid, padding and stroke style, live stroke icons edited as centre lines, Apple, Material and Play guide overlays, previews at 12 to 64 pixels and on the pixel grid, SVG import by drag and drop, bitmap tracing in one colour or in colour layers, text to outlines, colour palettes, linked variants, a consistency check for the whole set, corner components, and a 20-icon demo set. See [Icon Studio](.docs/wiki/Icon-Studio.md).
+A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)), Codex ([`.codex/config.toml`](.codex/config.toml)) and Antigravity ([`.agents/mcp_config.json`](.agents/mcp_config.json)); Grok reads the same `.mcp.json` as Claude Code. Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets.
 
-0.5.0 adds path operations and composites: remove overlap, union, subtract, intersect and exclude with curves kept, path direction, extremes, simplify, offset, outline stroke with dashes, rounded corners, ink traps, slant, a knife, align and distribute, live previews before applying, and accented glyphs built from components and anchors that follow every edit to their parts. FormMark's accent is gold. See [Paths and Components](.docs/wiki/Paths-and-Components.md).
+Agents batch up to 500 commands into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock runs a terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok beside your work, each tab connected to this engine with a token of its own; a missing program gets an Install button. See [`AGENTS.md`](AGENTS.md) and [MCP tools](.docs/wiki/MCP-Tools.md).
 
-0.4.0 adds the canvas: draw icons and glyphs with the pen, curvature, rectangle, ellipse, polygon and star tools, edit points with smooth, tangent and G2 harmonized nodes, snap to metrics, guides and the icon grid, measure stems, scale with a selection box, trace over an image, and copy and paste as SVG. See [Drawing](.docs/wiki/Drawing.md).
+## Under the hood
 
-0.3.0 makes FormMark's own document: icon sets and fonts saved as `.fmark` projects (UFO 3 masters and a designspace inside), imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, a glyph grid that adds glyphs by name or Unicode value, and project and glyph commands for agents, who can draw any outline from SVG path data.
+- **Window:** vanilla TypeScript and Vite, no framework; colours, spacing and layers from one tokens file; 26 themes with FORM-DARK by default, an accent colour, and an interface size from 50% to 200%.
+- **Engine:** Python and FastAPI, bound to 127.0.0.1; every route that changes something needs the window's key. Fonts are built with ufo2ft and fontTools and shaped with HarfBuzz.
+- **Desktop:** a Tauri 2 shell that starts the frozen engine beside the window and ends it with the window. The Linux AppImage adds itself to the applications menu, which you can turn off in Preferences.
+- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself. 161 commands and 168 MCP tools.
 
-0.2.0 brings the family's shared parts: a menu bar (File to Help) whose menus stay under the bar and scroll, Settings for interface size from 50 to 200 percent and the 26 family themes, Grok as the fifth agent program, an Install command for each program, the applications menu entry for the Linux AppImage, and the Windows and Wayland fixes the other Form apps carry.
+## What FormMark sends over the network
 
-## Quick start
+Nothing on its own. It has no account, no telemetry and no update check, and the engine listens on 127.0.0.1 only. The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker's install line and runs it in a visible tab only when you press Install.
+
+## Download
+
+| Platform | Download | Release |
+|---|---|---|
+| macOS | [Download FormMark for macOS](https://formai.tools/get/formmark/macos) | [FormMark releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formmark-v&expanded=true) |
+| Windows | [Download FormMark for Windows](https://formai.tools/get/formmark/windows) | [FormMark releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formmark-v&expanded=true) |
+| Linux | [Download FormMark for Linux](https://formai.tools/get/formmark/linux) | [FormMark releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formmark-v&expanded=true) |
+
+All FormMark builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler) from [`apps/formmark.json`](apps/formmark.json), never by this repository; this repo holds the source.
+
+## Run it from source
 
 **Requires:** Node 22.12 or newer and Python 3.12 or newer; Rust only for the desktop app.
 
@@ -90,51 +190,53 @@ On Windows use `formmark_oc_install.bat` and `formmark.bat`. `./formmark doctor`
 | Window preview | http://localhost:5441 | `npm run preview` in `frontend/` after a build |
 | Engine | http://127.0.0.1:8440 | `FORMMARK_PORT` moves it; `./formmark backend` alone |
 
-The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
-
 Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/PORTS.md) records the check.
-
-## Built for agents
-
-```sh
-./formmark mcp                       # the MCP server on stdio
-./formmark cli help                  # the command line over the same catalogue
-./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity and Grok
-./formmark agents remove [--dry-run]    # take it back out, keeping a .bak of every file changed
-./formmark agents sync | check       # write or check agents/manifest.json, AGENTS.md's tool surface, the command reference and the mirrors
-./formmark cli batch steps.json      # many commands as one undo step
-```
-
-A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets. Agents batch hundreds of changes into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock in the window runs a terminal and five agent programs beside your work (Claude Code, Codex, Cursor, Antigravity and Grok), each tab connected to this engine with its own key. Window, Install an agent program runs a missing program's own installer in a dock tab, where you see every line. Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it.
-
-## What FormMark sends over the network
-
-Nothing. It has no account, no telemetry and no update check, and the engine listens on 127.0.0.1 only. When an agent program is missing, the dock shows the line that installs it, and runs it only when you choose Install.
-
-## Under the hood
-
-- **Window:** vanilla TypeScript and Vite, no framework; colours, spacing and layers from one tokens file, dark by default.
-- **Engine:** Python and FastAPI, bound to 127.0.0.1; every route that changes something needs the window's key.
-- **Desktop:** a Tauri 2 shell that starts the frozen engine beside the window.
-- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself.
-
-## Development
 
 | Command | What it does |
 | --- | --- |
 | `./formmark build` | production build of the window into `frontend/dist` |
 | `./formmark serve` | the built window served by the engine on 127.0.0.1:8440 |
 | `./formmark freeze` | the engine frozen into `src-tauri/engine` |
+| `./formmark install-desktop` | PyInstaller and a check of Rust and the Tauri toolchain |
 | `./formmark desktop build --config <file>` | the desktop bundle, as formcompiler builds it |
 | `./formmark clean [--all]` | remove build output (and the installs) |
 | `./formmark version` | the version and commit |
 
-Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and agents alike. [CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs, [docs/](docs) how a new app is made from this one and how it is released.
+The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
-## Status
+> [!IMPORTANT]
+> **Status:** Live, 0.14.0. Built and released for macOS, Windows and Linux, and it runs from source on all three. See [`CHANGELOG.md`](CHANGELOG.md).
 
-0.13.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, building and exporting fonts, icon fonts and icon files, agent tools in depth with type and icon design skill packs, and demo projects, a security policy for the window and checked third-party notices. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+**Contributing:** read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and agents alike. [CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs, [docs/](docs) how a new app is made from this one and how it is released.
 
-## Licensing
+## Repository
 
-Apache-2.0, see [LICENSE](LICENSE). Copyright 2026 NodeAgentc, Inc. Every dependency and every family source is listed in [NOTICE.md](NOTICE.md).
+| Path | What it is |
+|---|---|
+| `backend/` | FastAPI engine: `app/main.py`, the command registry in `app/cmd/`, the project, drawing, library, font, kerning, build and export services, tests |
+| `frontend/` | Vanilla TypeScript and Vite window: the shell, the canvas, the library, the font views, the agent dock in `src/dock/` |
+| `src-tauri/` | Tauri 2 desktop shell |
+| `setup/` | the launcher's install, boot, build, freeze, notice and agent scripts |
+| `skills/` | the four skill packs, mirrored into `.claude/skills` and `.agents/skills` |
+| `assets/` | the app icon, the demo projects and their browser page |
+| `docs/` | architecture, ports, releasing, making a new app from this one, and README images |
+| `apps/` | `formmark.json` and `products-row.json`, the formcompiler entry and FormPortal row |
+
+Docs: [`CHANGELOG.md`](CHANGELOG.md) · Agents: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) · Notices: [`NOTICE.md`](NOTICE.md), [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt)
+
+<br>
+
+---
+
+## Maintainers
+
+| Maintainer | Role |
+|---|---|
+| [@nodemode-ai](https://github.com/nodemode-ai) | Owner |
+| [@gbarnai](https://github.com/gbarnai) | Co-owner |
+
+## License
+
+FormMark is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE), SPDX `Apache-2.0`). Copyright 2026 NodeAgentc, Inc. Every dependency and every family source is listed in [NOTICE.md](NOTICE.md).
+
+<sub>IconJar, Glyphs and FontLab are trademarks of their respective owners. FormMark is an independent project and is not affiliated with or endorsed by any of them; the names say what FormMark is used instead of.</sub>

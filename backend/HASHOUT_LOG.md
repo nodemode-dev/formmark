@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Windows starts go through the finder alone · 0.14.0 (app/services/agent_programs.py; batch_words.py removed)
+
+The kit's fix windows-starts. Since 0.5.0 FormMark judged batch files with its own `batch_words.py` before the finder's `start_argv`; the finder 1.2.0 does that work itself (it resolves npm, pnpm and bun shims to node and script, takes 8.3 short names for spaced paths, and refuses only what the command interpreter would change), so the module went, and `start_words` hands a refusal on as the `LookupError` the routes already turn into a sentence. Codex's `-c` values are TOML literal strings now, and a Codex line still refused is started again without its note, so the tab opens rather than not at all. Claude Code's settings and note were already private files and its refused first message already typed into the tab.
+
+## A Windows shell tab starts the person's shell · 0.14.0 (app/services/terminal.py)
+
+The FormAI suite rule, the kit's fix windows-shell-tab: on Windows `login_shell()` took `COMSPEC` whatever it named, falling back to `cmd.exe`, so a `COMSPEC` pointing at a removed or moved program gave a tab that started nothing. It now starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) found on the path, else `cmd.exe`, with the tab's folder as the process's working folder and none of FormMark's words on its line.
+
 ## Demos, the window's CSP and the port move · 0.13.0 (app/cmd/commands/project.py, app/core/config.py, app/main.py)
 
 The demo projects live in `assets/demo` from source and in the frozen engine's `demo` folder (`config.DEMOS_DIR`). `project.open_demo` opens one as an unsaved copy with no path, so a save asks where and the bundle or the checkout is never written. The demo ids are a fixed table in the command module, not a folder listing, so a stray folder cannot appear as a demo.

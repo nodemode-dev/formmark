@@ -1,5 +1,10 @@
 .ui-topbar { position: relative; z-index: var(--z-chrome); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-width: 0; padding: 0 var(--space-2); border-bottom: var(--line-w) solid var(--line-0); background: var(--surface-1); }
 :root[data-shell="mac"] .ui-topbar { padding-left: var(--mac-buttons-w); }
-.ui-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-13); font-weight: var(--fw-bold); }
+.ui-top-l { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.ui-wordmark { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-primary); font-size: var(--fs-13); font-weight: var(--fw-bold); white-space: nowrap; cursor: pointer; }
+.ui-wordmark:hover { background: var(--bg-hover); }
+.ui-wordmark-mark { flex: none; display: block; width: 18px; height: 18px; }
+.ui-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-13); font-weight: var(--fw-bold); text-align: center; }
+@media (max-width: 900px) { .ui-brand { visibility: hidden; } }
 .ui-topbar-tools { display: flex; align-items: center; gap: var(--space-1); }
 .ui-topbar-gap { width: var(--space-2); }

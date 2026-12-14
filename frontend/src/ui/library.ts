@@ -67,6 +67,7 @@ class Library {
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
     main.append(this.root);
+    document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'library') this.close(); });
     this.grid = q(this.root, '.ui-lib-grid');
     this.scroll = q(this.root, '.ui-lib-scroll');
     this.side = q(this.root, '.ui-lib-side-list');
@@ -119,6 +120,7 @@ class Library {
 
   open(): void {
     if (this.isOpen) return;
+    document.dispatchEvent(new CustomEvent('formmark:view', { detail: 'library' }));
     this.main.dataset.library = '';
     this.root.hidden = false;
     void this.loadSets();

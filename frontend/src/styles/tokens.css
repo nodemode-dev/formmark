@@ -27,7 +27,8 @@
   --text-primary: #f7f7f7;
   --text-secondary: #a4a4a4;
   --text-muted: #717072;
-  --text-on-accent: #1a1405;
+  --accent-contrast: #000000;
+  --text-on-accent: var(--accent-contrast);
 
   --surface-0: var(--bg-primary);
   --surface-1: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-tertiary));
@@ -65,7 +66,8 @@
   --text-primary: #26241d;
   --text-secondary: #4c4a40;
   --text-muted: #8b887a;
-  --text-on-accent: #ffffff;
+  --accent-contrast: #ffffff;
+  --text-on-accent: var(--accent-contrast);
 
   --surface-2: #f4f3ed;
   --line-0: color-mix(in srgb, var(--bg-primary) 80%, #000000);

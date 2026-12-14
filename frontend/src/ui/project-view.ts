@@ -15,10 +15,12 @@ const DEMOS = [
 ];
 
 const VIEW = `<section class="ui-start" aria-label="Start">
-<div class="ui-start-inner"><img class="ui-start-mark" src="/formmark-mark.png" alt="" width="72" height="72">
-<h1 class="ui-start-title">Make icons and type</h1>
+<div class="ui-start-inner"><h1 class="ui-start-greet">Hello</h1>
+<p class="ui-start-intro">Draw icons and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.</p>
+<div class="ui-start-hero"><img class="ui-start-mark" src="/formmark-mark.png" alt="" width="64" height="64">
+<div class="ui-start-hero-text"><h2 class="ui-start-title">Make icons and type</h2>
 <p class="ui-start-lead">Start an icon set or a font, or open a .fmark project. UFO, designspace, Glyphs files and OTF, TTF and WOFF fonts import as new projects.</p>
-<div class="ui-start-actions"><button class="ui-btn ui-btn-primary" type="button" data-start="icons">${icon('add')}<span>New Icon Set</span></button><button class="ui-btn" type="button" data-start="font">${icon('add')}<span>New Font</span></button><button class="ui-btn" type="button" data-start="open">${icon('open')}<span>Open or Import</span></button></div>
+<div class="ui-start-actions"><button class="ui-btn ui-btn-primary" type="button" data-start="icons">${icon('add')}<span>New Icon Set</span></button><button class="ui-btn" type="button" data-start="font">${icon('add')}<span>New Font</span></button><button class="ui-btn" type="button" data-start="open">${icon('open')}<span>Open or Import</span></button></div></div></div>
 <h2 class="ui-start-sub" id="ui-demos-head">Demos</h2><ul class="ui-demos" aria-labelledby="ui-demos-head">${DEMOS.map((d) => `<li><button class="ui-demo" type="button" data-demo="${d.id}"><img src="/demos/${d.id}.png" alt="" width="320" height="120"><span class="ui-demo-title">${d.title}</span><span class="ui-demo-about">${d.about}</span></button></li>`).join('')}</ul>
 <h2 class="ui-start-sub" data-recent-head hidden>Recent</h2><ol class="ui-recent ui-start-recent" aria-label="Recent projects" hidden></ol></div></section>
 <section class="ui-project" aria-label="Project" hidden>
@@ -36,6 +38,8 @@ onShellMounted(({ hosts }) => {
   main.setAttribute('aria-label', 'Project');
   main.innerHTML = VIEW;
   const start = q(main, '.ui-start');
+  const hour = new Date().getHours();
+  setText(q(main, '.ui-start-greet'), hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
   const recent = q(main, '.ui-start-recent');
   const recentHead = q(main, '[data-recent-head]');
   const project = q(main, '.ui-project');

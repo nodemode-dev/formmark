@@ -24,8 +24,8 @@ usage: ./formmark [command] [options]
   agents sync|check|status|install [--dry-run]
                         mirror skills into .claude/skills and .agents/skills and write agents/manifest.json;
                         check the kit; say per program what FormMark has given it (status [--json]);
-                        register FormMark with Claude Code, Codex, Cursor and Antigravity
-  claude|codex|cursor|antigravity [--print-config] [args]
+                        register FormMark with Claude Code, Codex, Cursor, Antigravity and Grok
+  claude|codex|cursor|antigravity|grok [--print-config] [args]
                         start that agent program in this folder with FormMark's MCP server attached
   clean [--all]         remove build output (--all also the engine venv and node_modules)
   version               the version and build (also --version)
@@ -55,7 +55,7 @@ case "$cmd" in
   mcp) exec setup/mcp "$@" ;;
   cli) exec setup/cli "$@" ;;
   agents) exec setup/agents "$@" ;;
-  claude|codex|cursor|antigravity) exec "setup/$cmd" "$@" ;;
+  claude|codex|cursor|antigravity|grok) exec "setup/$cmd" "$@" ;;
   clean) exec setup/clean "$@" ;;
   version|--version|-V)
     printf 'FormMark %s' "$(version)"

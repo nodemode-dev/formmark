@@ -15,3 +15,18 @@ On Windows use `formmark_oc_install.bat` and `formmark.bat`. The desktop app: `.
 | Window | http://localhost:5440 |
 | Window preview | http://localhost:5441 |
 | Engine | http://127.0.0.1:8440 (`FORMMARK_PORT` moves it) |
+
+## The window
+
+FormMark's window is the family's: the mark and name at the top left (a click goes Home), the menu bar from File to Help, the current page's name in the middle of the top bar, and undo, redo, search, the theme and the agent dock at the right.
+
+The sidebar holds the pages and the project's steps:
+
+| Group | What is in it |
+| --- | --- |
+| Pages | Home, the Icon Library and Commands, every command of the window with its keys and a filter |
+| Font or Icon set | shown only while a project is open: Font Info, Kerning, Feature Code and Build Font for a font; Build Icon Font and Export Icons for an icon set; Save for both |
+| Create | New Icon Set, New Font, Open or Import |
+| At the foot | Preferences (interface size, the 26 themes and the accent, the applications menu entry on Linux) and Help, the keyboard shortcuts |
+
+Home greets you, starts an icon set or a font, opens or imports a file, and lists the three demo projects and your recent projects. With a project open, Home is its glyph grid; double-click a glyph, or select it and press Enter, to draw it on the canvas, and All glyphs (or Home) to come back. The first paint is already in your theme, FORM-DARK unless you chose another.

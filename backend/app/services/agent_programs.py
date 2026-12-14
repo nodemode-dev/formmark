@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from app.core import config, guard
-from app.services import agent_lookup, batch_words, terminal
+from app.services import agent_lookup, terminal
 
 CONTRACT = "2.3.1"
 KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
@@ -238,19 +238,21 @@ def claude_args(files: tuple[Path, Path], prompt: str | None, resume: str | None
     return args
 
 
-def codex_args(port: int) -> list[str]:
-    return ["-c", f'mcp_servers.{SERVER}.url="{mcp_url(port)}"',
-            "-c", f'mcp_servers.{SERVER}.env_http_headers={{"{HEADER}"="{TOKEN_VAR}"}}',
-            "-c", f"developer_instructions={json.dumps(NOTE)}"]
+def toml_text(value: str) -> str:
+    return f"'{value}'" if "'" not in value and "\n" not in value else json.dumps(value)
+
+
+def codex_args(port: int, with_note: bool = True) -> list[str]:
+    args = ["-c", f'mcp_servers.{SERVER}.url="{mcp_url(port)}"',
+            "-c", f'mcp_servers.{SERVER}.env_http_headers={{"{HEADER}"="{TOKEN_VAR}"}}']
+    return [*args, "-c", f"developer_instructions={toml_text(NOTE)}"] if with_note else args
 
 
 def start_words(words: list[str]) -> list[str]:
-    if os.name == "nt":
-        try:
-            words = batch_words.windows_words(words)
-        except batch_words.Unsafe as err:
-            raise LookupError(str(err)) from None
-    return agent_lookup.start_argv(words)
+    try:
+        return agent_lookup.start_argv(words)
+    except agent_lookup.CommandLineRefused as err:
+        raise LookupError(str(err)) from None
 
 
 def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None = None, resume: str | None = None) -> dict:
@@ -271,16 +273,19 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
             extra = claude_args(files, prompt, resume) if files else codex_args(port) if kind == "codex" else []
             argv = start_words([found.path, *extra])
         except LookupError:
-            if not (files and prompt):
+            if kind == "codex":
+                argv = start_words([found.path, *codex_args(port, False)])
+            elif not (files and prompt):
                 if files:
                     remove_files(*files)
                 raise
-            typed = prompt
-            try:
-                argv = start_words([found.path, *claude_args(files, None, resume)])
-            except LookupError:
-                remove_files(*files)
-                raise
+            else:
+                typed = prompt
+                try:
+                    argv = start_words([found.path, *claude_args(files, None, resume)])
+                except LookupError:
+                    remove_files(*files)
+                    raise
         own = (grok_folder() if kind == "grok" else tab_folder(kind)) if kind in OWN_FOLDER else None
         folder = own or Path(terminal.workdir())
         token = guard.issue_run_token(SCOPE, kind)

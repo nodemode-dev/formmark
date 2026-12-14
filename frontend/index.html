@@ -22,8 +22,11 @@ try {
   if (look && look.vars) {
     for (name in look.vars) root.style.setProperty(name, look.vars[name]);
     if (look.mode === 'light') root.dataset.theme = 'light';
+    if (look.oled) root.dataset.oled = 'black';
+    root.dataset.look = look.theme || 'form-dark';
     root.style.background = look.vars['--bg-primary'];
   } else if (localStorage.getItem('formmark.theme') === 'light') root.dataset.theme = 'light';
+  else { root.dataset.look = 'form-dark'; root.dataset.oled = 'black'; }
 } catch (e) {}
 if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) document.documentElement.dataset.shell = 'mac';
   </script>
