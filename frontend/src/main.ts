@@ -2,6 +2,8 @@ import { bootScale } from './ui/ui-scale';
 import { startApp } from './app';
 import './ui/themes';
 import './ui/interface-size';
+import './ui/desktop-entry';
+import './ui/settings';
 import './ui/topbar';
 import './ui/menu';
 import './ui/side-panel';
