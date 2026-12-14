@@ -41,6 +41,10 @@
 .ui-glyph-path.is-preview { fill: var(--text-primary); stroke: none; }
 .ui-glyph-path.is-centerline { fill: none; stroke: var(--accent-color); stroke-width: 1; }
 .ui-glyph-path.is-centerline.is-preview { stroke: none; }
+.ui-keylines { pointer-events: none; }
+.ui-keyline { fill: none; stroke: var(--accent-color); stroke-opacity: 0.45; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ui-keyline.is-soft { stroke-opacity: 0.2; }
+.ui-keyline-mask { fill: var(--bg-primary); fill-opacity: 0.55; stroke: none; }
 .ui-live-stroke { fill: none; stroke: var(--text-primary); stroke-opacity: 0.18; }
 .ui-live-stroke.is-outline { stroke-opacity: 0.1; }
 .ui-live-stroke.is-preview { stroke-opacity: 1; }
