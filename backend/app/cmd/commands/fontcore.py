@@ -375,6 +375,15 @@ def set_vertical(doc, ascender: int | None = None, descender: int | None = None,
     return {k: first.get(k) for k in ("ascender", "descender", "xHeight", "capHeight") + model.VERTICAL}
 
 
+@command("font.get_info", "Read Font Info", "Read every font info field of one master: names, licence, version, classes, metrics, OS/2 and hhea values, italic angle, underline and stems.",
+         params=(MASTER,), read_only=True, destructive=False, idempotent=True)
+def get_info(doc, master: str = "") -> dict:
+    data = doc.need()
+    i = model.master_index(data, master or None)
+    info = data["masters"][i]["info"]
+    return {"master": data["masters"][i]["name"], "info": {k: info.get(k) for k in model.INFO_FIELDS if info.get(k) is not None}}
+
+
 @command("font.preview_binary", "Preview Font",
          "Answer the open font as a small OpenType binary for text previews: glyph order, Unicode map, widths, features and kerning, with empty outlines (the window draws the glyphs). Base64 in data.",
          params=(MASTER,), read_only=True, destructive=False, idempotent=True)
