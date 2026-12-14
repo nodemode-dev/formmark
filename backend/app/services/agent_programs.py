@@ -211,9 +211,26 @@ def write_guide(kind: str, folder: Path) -> None:
         _write_text(folder / ".cursor" / "rules" / "formmark.mdc", "---\ndescription: FormMark's agent dock tab\nalwaysApply: true\n---\n\n" + guide_text(kind))
 
 
-def claude_args(port: int, prompt: str | None, resume: str | None) -> list[str]:
-    config_json = json.dumps({"mcpServers": {SERVER: {"type": "http", "url": mcp_url(port), "headers": {HEADER: "${" + TOKEN_VAR + "}"}}}})
-    args = ["--mcp-config", config_json, "--allowedTools", f"mcp__{SERVER}", "--append-system-prompt", NOTE]
+def claude_files(port: int) -> tuple[Path, Path]:
+    folder = tab_folder("claude")
+    stem = secrets.token_hex(6)
+    config_file, note_file = folder / f"mcp-{stem}.json", folder / f"note-{stem}.md"
+    _write_private(config_file, {"mcpServers": {SERVER: {"type": "http", "url": mcp_url(port), "headers": {HEADER: "${" + TOKEN_VAR + "}"}}}})
+    with os.fdopen(os.open(note_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
+        fh.write(NOTE + "\n")
+    return config_file, note_file
+
+
+def remove_files(*paths: Path) -> None:
+    for path in paths:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+
+def claude_args(files: tuple[Path, Path], prompt: str | None, resume: str | None) -> list[str]:
+    args = ["--mcp-config", str(files[0]), "--allowedTools", f"mcp__{SERVER}", "--append-system-prompt-file", str(files[1])]
     if resume:
         args += ["--resume", resume]
     if prompt:
@@ -248,8 +265,22 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
         found = usable(kind)
         if found.state != "runs" or not found.path:
             raise LookupError(said(found))
-        extra = claude_args(port, prompt, resume) if kind == "claude" else codex_args(port) if kind == "codex" else []
-        argv = start_words([found.path, *extra])
+        files = claude_files(port) if kind == "claude" else None
+        typed = None if kind == "claude" else prompt
+        try:
+            extra = claude_args(files, prompt, resume) if files else codex_args(port) if kind == "codex" else []
+            argv = start_words([found.path, *extra])
+        except LookupError:
+            if not (files and prompt):
+                if files:
+                    remove_files(*files)
+                raise
+            typed = prompt
+            try:
+                argv = start_words([found.path, *claude_args(files, None, resume)])
+            except LookupError:
+                remove_files(*files)
+                raise
         own = (grok_folder() if kind == "grok" else tab_folder(kind)) if kind in OWN_FOLDER else None
         folder = own or Path(terminal.workdir())
         token = guard.issue_run_token(SCOPE, kind)
@@ -271,9 +302,15 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
                 remove_antigravity(own, token)
             if kind == "grok":
                 remove_grok(own)
+            if files:
+                remove_files(*files)
             raise
-        if kind == "claude" and prompt:
-            session.argv = start_words([found.path, *claude_args(port, None, resume)])
+        if files and prompt and typed is None:
+            session.argv = start_words([found.path, *claude_args(files, None, resume)])
+        if typed:
+            terminal.type_when_ready(session, typed)
+        if files:
+            session.on_close.append(lambda: remove_files(*files))
         session.on_close.append(lambda: guard.revoke_run_token(token))
         if filed:
             session.on_close.append(lambda: remove_antigravity(own, token))
