@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The Linux AppImage uses the system's Wayland libraries · 0.2.0 (src/system_wayland.rs, src/main.rs)
+
+From FormVis 2.10.1: on newer Mesa (Arch, CachyOS, Fedora) the AppImage's own libwayland makes WebKitGTK stop with "Could not create default EGL display: EGL_BAD_PARAMETER". When `APPDIR` is set and the AppImage carries libwayland, `use_system_wayland()` starts the program once more with the system's libwayland-client, -cursor, -egl and -server in `LD_PRELOAD`; `FORMMARK_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is called first in `main()`, Linux only, after `mark_launch`. The file is FormVis's with its opt-out variable and message prefix renamed; its doc comment, part of the shared file, stays. deb, rpm and Flatpak are not affected. Checked here: the module compiles on its own with rustc; the whole shell was not built (no webkit2gtk). CI does not run `cargo fmt --check`, so the file keeps FormVis's formatting.
+
 ## The Windows installer stops the engine before it installs or uninstalls · 0.2.0 (windows/hooks.nsh, tauri.conf.json)
 
 Installing over a running copy failed with "Error opening file for writing" on `formmark-engine.exe`. `windows/hooks.nsh` (FormTools' file with the engine's name) runs `taskkill /F /T /IM formmark-engine.exe` in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its result and waits 800 ms; `bundle.windows.nsis.installerHooks` points at it. Not run: no Windows build here.
