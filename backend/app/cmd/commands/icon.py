@@ -1,0 +1,164 @@
+import copy
+import json
+
+from app.cmd.commands.glyph import MASTER, NAME, _have
+from app.cmd.registry import CommandError, Param, command
+from app.doc import model, paths
+
+def _icons(doc) -> dict:
+    data = doc.need()
+    if data["kind"] != "icons":
+        raise CommandError("This is a font; icon set commands work on icon sets.")
+    return data
+
+
+def generate(project: dict, stroke: dict) -> list:
+    cell = model.cell(project)
+    style = model.icons_settings(project)
+    source = stroke.get("source") or []
+    if not source:
+        return []
+    radius = float(stroke.get("radius", style.get("cornerRadius", 0)) or 0) * cell
+    work = paths.round_corners(source, radius)[0] if radius > 0 else source
+    width = float(stroke.get("width", style["stroke"]["width"])) * cell
+    return paths.stroke(work, width, stroke.get("cap", style["stroke"]["cap"]), stroke.get("join", style["stroke"]["join"]), 4.0)
+
+
+def _restroke(doc, i: int, name: str, stroke: dict) -> dict:
+    g = copy.deepcopy(doc.data["masters"][i]["glyphs"][name])
+    icon = dict(g.get("icon") or {})
+    icon["stroke"] = stroke
+    g["icon"] = icon
+    g["contours"] = model.clean_contours(generate(doc.data, stroke))
+    doc.set(("masters", i, "glyphs", name), g)
+    return g
+
+
+@command("icon.settings", "Icon Set Settings", "Read the icon set's grid, padding, keyline, stroke style, corner radius, guides and palettes, and how many units one grid cell is.",
+         params=(), read_only=True, destructive=False, idempotent=True)
+def settings(doc) -> dict:
+    data = _icons(doc)
+    return {**model.icons_settings(data), "cell": model.cell(data), "unitsPerEm": data["masters"][0]["info"].get("unitsPerEm", 1000)}
+
+
+@command("icon.set_grid", "Set Icon Grid",
+         "Set the icon set's artboard grid (16, 20, 24, 32 or 48 cells across, or any from 4 to 512), the padding kept clear on every side, and which guide overlays show.",
+         params=(Param("grid", "integer", "Cells across the artboard.", False), Param("padding", "number", "Cells kept clear on every side.", False),
+                 Param("guides", "string", "Guide overlays to show, separated by commas: keylines, ios-grid, ios-mask, material, play, golden, thirds, diagonals; none for no guides.", False, 200)),
+         destructive=False, idempotent=True)
+def set_grid(doc, grid: int | None = None, padding: float | None = None, guides: str | None = None) -> dict:
+    data = _icons(doc)
+    s = model.icons_settings(data)
+    if grid is not None:
+        if not 4 <= int(grid) <= 512:
+            raise CommandError("The grid is 4 to 512 cells across.")
+        s["grid"] = int(grid)
+    if padding is not None:
+        if not 0 <= float(padding) < s["grid"] / 2:
+            raise CommandError("Padding is from 0 to less than half the grid.")
+        s["padding"] = float(padding)
+    if guides is not None:
+        chosen = [g.strip() for g in guides.split(",") if g.strip() and g.strip() != "none"]
+        bad = [g for g in chosen if g not in model.GUIDE_IDS]
+        if bad:
+            raise CommandError("Unknown guide %s; the guides are %s." % (bad[0], ", ".join(model.GUIDE_IDS)))
+        s["guides"] = chosen
+    doc.set(("icons",), s)
+    return {"grid": s["grid"], "padding": s["padding"], "guides": s["guides"], "cell": model.cell(doc.data)}
+
+
+@command("icon.set_style", "Set Icon Set Style",
+         "Set the stroke width, caps, joins and corner radius every live stroke icon in the set shares, in grid cells; apply true redraws every live stroke icon with them.",
+         params=(Param("stroke_width", "number", "Stroke width in grid cells, like 2 or 1.5.", False), Param("cap", "string", "butt, round or square.", False, 6),
+                 Param("join", "string", "miter, round or bevel.", False, 6), Param("corner_radius", "number", "Corner radius in grid cells, 0 for sharp corners.", False),
+                 Param("apply", "boolean", "true redraws every live stroke icon; true when left out.", False)),
+         destructive=False, idempotent=True)
+def set_style(doc, stroke_width: float | None = None, cap: str | None = None, join: str | None = None, corner_radius: float | None = None, apply: bool = True) -> dict:
+    data = _icons(doc)
+    s = model.icons_settings(data)
+    if stroke_width is not None:
+        if not 0 < float(stroke_width) <= s["grid"] / 2:
+            raise CommandError("The stroke width is more than 0 and at most half the grid.")
+        s["stroke"]["width"] = float(stroke_width)
+    if cap is not None:
+        if cap not in model.ICON_CAPS:
+            raise CommandError("Caps are butt, round or square.")
+        s["stroke"]["cap"] = cap
+    if join is not None:
+        if join not in model.ICON_JOINS:
+            raise CommandError("Joins are miter, round or bevel.")
+        s["stroke"]["join"] = join
+    if corner_radius is not None:
+        if not 0 <= float(corner_radius) <= s["grid"] / 2:
+            raise CommandError("The corner radius is from 0 to half the grid.")
+        s["cornerRadius"] = float(corner_radius)
+    doc.set(("icons",), s)
+    redrawn = 0
+    if apply:
+        for i, m in enumerate(doc.data["masters"]):
+            for name in doc.data["glyphOrder"]:
+                stroke = (m["glyphs"].get(name, {}).get("icon") or {}).get("stroke")
+                if stroke:
+                    fresh = {k: v for k, v in stroke.items() if k in ("source",)}
+                    _restroke(doc, i, name, fresh)
+                    redrawn += 1
+    return {"stroke": s["stroke"], "cornerRadius": s["cornerRadius"], "redrawn": redrawn}
+
+
+@command("icon.set_stroke", "Make Live Stroke",
+         "Turn an icon's contours into the centre lines of a live stroke, drawn as an outline that stays editable: change the lines or the width any time. Width, cap and join follow the set unless given here; live false expands the stroke into plain contours.",
+         params=(NAME, Param("width", "number", "This icon's own stroke width in grid cells; the set's when left out.", False),
+                 Param("cap", "string", "butt, round or square; the set's when left out.", False, 6), Param("join", "string", "miter, round or bevel; the set's when left out.", False, 6),
+                 Param("live", "boolean", "false expands the stroke into plain contours and forgets its centre lines; true when left out.", False), MASTER),
+         destructive=False, idempotent=False)
+def set_stroke(doc, name: str, width: float | None = None, cap: str | None = None, join: str | None = None, live: bool = True, master: str = "") -> dict:
+    data = _icons(doc)
+    _have(doc, name)
+    i = model.master_index(data, master or None)
+    g = data["masters"][i]["glyphs"][name]
+    stroke = copy.deepcopy((g.get("icon") or {}).get("stroke") or {})
+    if not live:
+        if not stroke:
+            raise CommandError("%s is not a live stroke icon." % name)
+        fresh = copy.deepcopy(g)
+        fresh["icon"] = {k: v for k, v in (g.get("icon") or {}).items() if k != "stroke"}
+        doc.set(("masters", i, "glyphs", name), fresh)
+        return {"name": name, "live": False, "contours": len(fresh["contours"])}
+    if not stroke:
+        if not g.get("contours"):
+            raise CommandError("Draw the centre lines of %s first." % name)
+        stroke["source"] = copy.deepcopy(g["contours"])
+    if width is not None:
+        if not 0 < float(width) <= model.icons_settings(data)["grid"] / 2:
+            raise CommandError("The stroke width is more than 0 and at most half the grid.")
+        stroke["width"] = float(width)
+    if cap is not None:
+        if cap not in model.ICON_CAPS:
+            raise CommandError("Caps are butt, round or square.")
+        stroke["cap"] = cap
+    if join is not None:
+        if join not in model.ICON_JOINS:
+            raise CommandError("Joins are miter, round or bevel.")
+        stroke["join"] = join
+    out = _restroke(doc, i, name, stroke)
+    return {"name": name, "live": True, "lines": len(stroke["source"]), "contours": len(out["contours"])}
+
+
+@command("icon.set_source", "Set Stroke Centre Lines",
+         "Replace a live stroke icon's centre lines from a JSON list of contours, as glyph.set_outline takes points, and redraw its outline.",
+         params=(NAME, Param("points", "string", "The centre lines as JSON contours of [x, y, type] points.", True, 400000), MASTER),
+         destructive=False, idempotent=True)
+def set_source(doc, name: str, points: str, master: str = "") -> dict:
+    data = _icons(doc)
+    _have(doc, name)
+    i = model.master_index(data, master or None)
+    stroke = copy.deepcopy((data["masters"][i]["glyphs"][name].get("icon") or {}).get("stroke"))
+    if not stroke:
+        raise CommandError("%s is not a live stroke icon; make it one with icon.set_stroke." % name)
+    try:
+        source = model.clean_contours(json.loads(points))
+    except ValueError:
+        raise CommandError("points is a JSON list of contours of [x, y, type] points or {x, y, type} objects.") from None
+    stroke["source"] = source
+    out = _restroke(doc, i, name, stroke)
+    return {"name": name, "lines": len(source), "contours": len(out["contours"])}
