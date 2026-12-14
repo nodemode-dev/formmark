@@ -2,6 +2,12 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Following agents · 0.12.0 (src/ui/agent-follow.ts, src/main.ts, src/styles/project.css)
+
+The window tells the engine what the person has open every 800 ms, and only when it changed: the open glyph, the selected cells, the master (the first one when none was picked) and the view, read from the editor and from which pane is not hidden. It posts to `/api/window`, never through a catalogue command, so nothing shows in the palette or to agents as a tool.
+
+On an `agent` event the window shows the first changed glyph it knows: on the canvas it opens that glyph unless the open one was among those changed; on the grid it scrolls the cell into view (nearest, so a visible cell does not move) and plays a 1.2 s accent ring drawn as a box shadow outside the cell, which moves nothing; with reduced motion the ring lasts 1 ms. It does nothing for 2.5 s after the person's last pointer, key or wheel in the window, so an agent never pulls the view from under someone working. Clicks inside the dock or the consent dialog do not count, or answering an agent's question would always suppress following its change. View, Follow Agents turns it off and is kept in local storage. Checked at 4x CPU with a slowed network: the cue appears and clears, the editor follows to the changed glyph, and the layout shift total stays 0.
+
 ## Build and export dialogs · 0.11.0 (src/ui/font/build-dialog.ts, src/ui/library.ts, src/styles/font.css)
 
 One dialog class serves Build Font, Build Icon Font and Export Icons, each made once and kept. The progress line follows the engine's `build` events while the dialog is open; the file list is patched by path. The Build button is disabled while a job runs and takes focus back afterwards, because a disabled button drops focus to the page and the dialog's Escape only listens inside the dialog. Font builds use Ctrl or Command B and icon fonts Ctrl or Command Alt B, so the two never share a key. The library's detail pane adds the selected icon to the export basket by its library id.
