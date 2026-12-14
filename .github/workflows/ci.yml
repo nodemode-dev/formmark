@@ -62,9 +62,9 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider tests
       - name: Boot the engine and probe it
         run: |
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8430 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8430/api/health && break; sleep 1; done
-          curl -sf http://127.0.0.1:8430/api/health
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8440 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8440/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8440/api/health
 
   scripts:
     runs-on: ubuntu-24.04
