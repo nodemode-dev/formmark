@@ -39,6 +39,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
 
+0.5.0 adds path operations and composites: remove overlap, union, subtract, intersect and exclude with curves kept, path direction, extremes, simplify, offset, outline stroke with dashes, rounded corners, ink traps, slant, a knife, align and distribute, live previews before applying, and accented glyphs built from components and anchors that follow every edit to their parts. FormMark's accent is gold. See [Paths and Components](.docs/wiki/Paths-and-Components.md).
+
 0.4.0 adds the canvas: draw icons and glyphs with the pen, curvature, rectangle, ellipse, polygon and star tools, edit points with smooth, tangent and G2 harmonized nodes, snap to metrics, guides and the icon grid, measure stems, scale with a selection box, trace over an image, and copy and paste as SVG. See [Drawing](.docs/wiki/Drawing.md).
 
 0.3.0 makes FormMark's own document: icon sets and fonts saved as `.fmark` projects (UFO 3 masters and a designspace inside), imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, a glyph grid that adds glyphs by name or Unicode value, and project and glyph commands for agents, who can draw any outline from SVG path data.
