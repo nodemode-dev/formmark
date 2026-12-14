@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The adapter offers Grok and Install · 0.2.0 (src/dock-adapter.ts, src/io/terminal-api.ts)
+
+`Extra` gains `grok`, so `tabs().builtin` lists it after Antigravity and `agentStatus()` passes the engine's Grok report through. An engine older than contract 2.3 is never offered Grok (and one older than 2.2 never Antigravity), read from `GET /api/terminal/contract` as before. `install(kind, {cols, rows})` posts to `/api/agents/install`; given it, the 2.3 module draws an Install button in each missing program's More agents row and in Claude Code's not-installed note, reopens the program when the install tab ends, and runs one install at a time. The dock toggle's sentence names the five programs.
+
 ## The shared dock module 2.3.1 from FormVis, byte for byte · 0.2.0 (src/dock/)
 
 `src/dock/` is FormVis's folder at `nodemode-dev/formvis` main of 2026-12-13, copied with `cp` over the template's 2.2.1. All sixteen files are identical to FormVis's, and every hash in `MANIFEST.json` (version 2.3.1) matches with none missing and none extra. 2.3.0 adds Grok as the fifth program, Install buttons when the adapter gives `install`, and Claude Code as the first tab; 2.3.1 gives the Install buttons the base button class. The adapter's new parts land in the commits after this one. The window type-checks with the new module as it is.
