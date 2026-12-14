@@ -2,6 +2,14 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Notices, the demos in the freeze, and the new ports · 0.13.0 (notices.py, freeze_backend, freeze_backend.bat, lib.sh and every boot script)
+
+`notices.py` reads only checked-in files (the npm lock, `backend/requirements.txt`, `Cargo.lock`), so CI can run `--check` with nothing installed and the result is the same everywhere. The Python licences come from the comments in `requirements.txt`, where each pin's licence was vetted when it was added; the Rust crates are listed by name and version, and their licence texts are collected by formcompiler at the desktop build. `--check` fails on any GPL or AGPL licence (LGPL and MPL pass); a dual licence that names GPL is flagged too, to be decided by a person.
+
+The freeze adds `assets/demo` as `demo` on both systems, so the frozen engine finds the demo projects.
+
+The ports are 5440, 5441 and 8440 from 0.13.0, in `lib.sh`, `boot_backend` on both systems, `boot_all.bat`, `serve.bat` and `doctor.bat`, with every clash message moved with them. Entries below keep the old numbers.
+
 ## The frozen engine carries the icon corpus · 0.7.0 (setup/freeze_backend, setup/freeze_backend.bat)
 
 The library reads its bundled sets from `app/library/corpus` beside its own module, so the freeze adds that folder at the same place inside the bundle. It is 20 MB of JSON; the library copies it into its SQLite index on first use, so the files are read once per data folder.
