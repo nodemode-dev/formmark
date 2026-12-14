@@ -75,8 +75,8 @@ def build_font(project: dict, master_index: int = 0, outlines: bool = False, tex
             addOpenTypeFeaturesFromString(fb.font, fea)
         except (FeatureLibError, Exception) as exc:
             line, column, message = _where(exc)
-            if line is not None and head < line <= head + mine:
-                error = {"line": line - head, "column": column, "message": message, "in": "features"}
+            if line is not None and head < line <= head + mine + 1 and mine:
+                error = {"line": min(line - head, mine), "column": column if line - head <= mine else None, "message": message, "in": "features"}
             else:
                 error = {"line": None, "column": column, "message": message, "in": "generated"}
             warning = "The features could not be built for the preview: %s" % message[:300]
