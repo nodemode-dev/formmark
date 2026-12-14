@@ -18,6 +18,10 @@ From FormVis 2.10.1: on newer Mesa (Arch, CachyOS, Fedora) the AppImage's own li
 
 Installing over a running copy failed with "Error opening file for writing" on `formmark-engine.exe`. `windows/hooks.nsh` (FormTools' file with the engine's name) runs `taskkill /F /T /IM formmark-engine.exe` in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its result and waits 800 ms; `bundle.windows.nsis.installerHooks` points at it. Not run: no Windows build here.
 
+## The icon set comes from the official dark tile · 0.3.0 (icons/)
+
+The owner's official icon replaced the placeholder. `npx tauri icon ../assets/app-icon/formmark_icon_dark.png -o <scratch>`, run from `frontend/`, wrote every size into a scratch folder and the same seven desktop files were copied over: `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.icns` and `icon.ico`. The dark tile is the app icon on every system; the light tile and the bare marks stay in `assets/app-icon/` for the window, the splash and the portal. The tile keeps its own transparent margin and shadow as drawn, so nothing was cropped or padded. Regenerate the same way if the tile changes.
+
 ## The icon set is generated from one 1024 pixel PNG, desktop sizes only · 0.1.0 (icons/)
 
 `npx tauri icon ../assets/app-icon/formmark-1024.png -o ../src-tauri/icons`, run from `frontend/`, wrote every size. Kept: `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png` (Linux and the AppImage's hicolor icons), `icon.icns` (macOS) and `icon.ico` (Windows), which `tauri.conf.json` lists or the Linux bundle takes. The Android, iOS and Windows Store sizes were removed, as FormMark ships no mobile or store build. Regenerate the same way after changing `assets/app-icon/formmark.svg` and its 1024 render.
