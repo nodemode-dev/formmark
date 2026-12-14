@@ -19,6 +19,7 @@ MAX_TEXT = 60000
 ICON_URI = "formmark://icon/%s.svg"
 RESOURCE_MAX = 2000
 ICON_TEMPLATE = {"uriTemplate": "formmark://icon/{name}.svg", "name": "icon-svg", "title": "An icon of the open set as SVG", "mimeType": "image/svg+xml"}
+LIBRARY_TEMPLATE = {"uriTemplate": "formmark://library/{set}/{name}.svg", "name": "library-svg", "title": "A library icon as SVG, like formmark://library/lucide/arrow-left.svg", "mimeType": "image/svg+xml"}
 SERVER_INFO = {"name": "formmark", "title": "FormMark", "version": __version__}
 INSTRUCTIONS = (
     "FormMark keeps one open project, an icon set or a font, whose glyphs are drawn on one grid; a revision number rises with every change. "
@@ -193,8 +194,15 @@ class Server:
     def read_resource(self, params: dict) -> dict:
         uri = params.get("uri") if isinstance(params, dict) else None
         found = re.match(r"^formmark://icon/(.+)\.svg$", uri or "")
+        library = re.match(r"^formmark://library/([^/]+)/(.+)\.svg$", uri or "")
+        if library:
+            try:
+                r = runner.run("library.get_svg", {"icon": "%s:%s" % library.groups(), "format": "svg"})
+            except registry.CommandError as err:
+                raise RpcError(INVALID_PARAMS, str(err)) from None
+            return {"contents": [{"uri": uri, "mimeType": "image/svg+xml", "text": r["result"]["text"]}]}
         if not found:
-            raise RpcError(INVALID_PARAMS, "FormMark's resources are formmark://icon/NAME.svg.")
+            raise RpcError(INVALID_PARAMS, "FormMark's resources are formmark://icon/NAME.svg and formmark://library/SET/NAME.svg.")
         r = runner.run("icon.svg", {"name": found.group(1)})
         if not r.get("ok"):
             raise RpcError(INVALID_PARAMS, r.get("error") or "The icon could not be read.")
@@ -253,7 +261,7 @@ class Server:
     def dispatch(self, method: str, params: dict, era: str) -> dict:
         lists = {"tools/list": "tools", "resources/list": "resources", "resources/templates/list": "resourceTemplates", "prompts/list": "prompts"}
         if method in lists:
-            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: [ICON_TEMPLATE]}.get(method, list)
+            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: [ICON_TEMPLATE, LIBRARY_TEMPLATE]}.get(method, list)
             out = {lists[method]: found()}
             if era == "modern":
                 out.update({"ttlMs": 60000, "cacheScope": "public"})

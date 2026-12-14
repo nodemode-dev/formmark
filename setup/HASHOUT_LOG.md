@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The frozen engine carries the icon corpus · 0.7.0 (setup/freeze_backend, setup/freeze_backend.bat)
+
+The library reads its bundled sets from `app/library/corpus` beside its own module, so the freeze adds that folder at the same place inside the bundle. It is 20 MB of JSON; the library copies it into its SQLite index on first use, so the files are read once per data folder.
+
 ## The frozen engine carries skia-pathops · 0.5.0 (setup/freeze_backend, setup/freeze_backend.bat)
 
 PyInstaller follows `import pathops` to the compiled `pathops._pathops` module on its own, but the package also loads submodules by name, so the freeze asks for all of them with `--collect-submodules pathops`, as it does for fontTools and glyphsLib. Skia is compiled into that one extension module in the wheel, so there is no separate shared library to collect.

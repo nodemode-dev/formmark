@@ -1,0 +1,221 @@
+{
+ "generated": "2026-07-16T19:58:50.919Z",
+ "total": 38971,
+ "categoryOrder": [
+  "Arrows & Direction",
+  "Navigation & Menus",
+  "Media & Playback",
+  "Audio & Sound",
+  "Communication",
+  "Social & Brands",
+  "Files & Folders",
+  "Text & Editing",
+  "Charts & Data",
+  "Commerce & Finance",
+  "Devices & Hardware",
+  "Development & Code",
+  "Design & Tools",
+  "Layout & Grid",
+  "Weather & Nature",
+  "Maps & Places",
+  "Time & Calendar",
+  "Users & People",
+  "Security & Privacy",
+  "Health & Medical",
+  "Food & Drink",
+  "Transport & Travel",
+  "Shapes & Symbols",
+  "Emoji & Faces",
+  "Games & Awards",
+  "Science & Education",
+  "Weather",
+  "Alerts & Status",
+  "Toggles & Controls",
+  "Connectivity",
+  "General"
+ ],
+ "sets": [
+  {
+   "prefix": "lucide",
+   "name": "Lucide",
+   "license": "ISC",
+   "family": "line",
+   "accent": "#f97316",
+   "count": 2023,
+   "styles": [
+    "default",
+    "fill",
+    "line",
+    "outline"
+   ],
+   "categories": 28,
+   "bytes": 780536,
+   "file": "set-lucide.json"
+  },
+  {
+   "prefix": "tabler",
+   "name": "Tabler",
+   "license": "MIT",
+   "family": "line",
+   "accent": "#22d3ee",
+   "count": 6378,
+   "styles": [
+    "broken",
+    "default",
+    "fill",
+    "light",
+    "line",
+    "outline"
+   ],
+   "categories": 28,
+   "bytes": 2259779,
+   "file": "set-tabler.json"
+  },
+  {
+   "prefix": "ph",
+   "name": "Phosphor",
+   "license": "MIT",
+   "family": "multi",
+   "accent": "#a78bfa",
+   "count": 9198,
+   "styles": [
+    "bold",
+    "broken",
+    "default",
+    "duotone",
+    "fill",
+    "light",
+    "line",
+    "line-duotone",
+    "outline",
+    "thin"
+   ],
+   "categories": 28,
+   "bytes": 4735803,
+   "file": "set-ph.json"
+  },
+  {
+   "prefix": "bi",
+   "name": "Bootstrap",
+   "license": "MIT",
+   "family": "multi",
+   "accent": "#8b5cf6",
+   "count": 2090,
+   "styles": [
+    "bold",
+    "default",
+    "fill",
+    "line"
+   ],
+   "categories": 28,
+   "bytes": 1134194,
+   "file": "set-bi.json"
+  },
+  {
+   "prefix": "heroicons",
+   "name": "Heroicons",
+   "license": "MIT",
+   "family": "multi",
+   "accent": "#34d399",
+   "count": 1297,
+   "styles": [
+    "default",
+    "fill",
+    "line"
+   ],
+   "categories": 26,
+   "bytes": 629667,
+   "file": "set-heroicons.json"
+  },
+  {
+   "prefix": "iconoir",
+   "name": "Iconoir",
+   "license": "MIT",
+   "family": "line",
+   "accent": "#fb7185",
+   "count": 2020,
+   "styles": [
+    "broken",
+    "default",
+    "fill",
+    "light",
+    "line",
+    "outline"
+   ],
+   "categories": 28,
+   "bytes": 798943,
+   "file": "set-iconoir.json"
+  },
+  {
+   "prefix": "ri",
+   "name": "Remix Icon",
+   "license": "Apache-2.0",
+   "family": "multi",
+   "accent": "#38bdf8",
+   "count": 3244,
+   "styles": [
+    "default",
+    "fill",
+    "line"
+   ],
+   "categories": 28,
+   "bytes": 1112922,
+   "file": "set-ri.json"
+  },
+  {
+   "prefix": "solar",
+   "name": "Solar",
+   "license": "CC-BY-4.0",
+   "family": "multi",
+   "accent": "#fbbf24",
+   "count": 7410,
+   "styles": [
+    "bold",
+    "bold-duotone",
+    "broken",
+    "line",
+    "line-duotone",
+    "outline"
+   ],
+   "categories": 28,
+   "bytes": 6590958,
+   "file": "set-solar.json"
+  },
+  {
+   "prefix": "bx",
+   "name": "Boxicons",
+   "license": "MIT",
+   "family": "multi",
+   "accent": "#4ade80",
+   "count": 2423,
+   "styles": [
+    "bold",
+    "default",
+    "fill",
+    "outline"
+   ],
+   "categories": 28,
+   "bytes": 1017579,
+   "file": "set-bx.json"
+  },
+  {
+   "prefix": "mynaui",
+   "name": "Myna UI",
+   "license": "MIT",
+   "family": "line",
+   "accent": "#f472b6",
+   "count": 2888,
+   "styles": [
+    "bold",
+    "broken",
+    "default",
+    "fill",
+    "line"
+   ],
+   "categories": 28,
+   "bytes": 1654091,
+   "file": "set-mynaui.json"
+  }
+ ],
+ "source": "IcoLab 1.5.1 public/data, without the LobeHub logos and the Customized set (both hold company brand marks)"
+}

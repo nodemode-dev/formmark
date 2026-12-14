@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.6.0" src="https://img.shields.io/badge/status-Live%20--%20v0.6.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.7.0" src="https://img.shields.io/badge/status-Live%20--%20v0.7.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -38,6 +38,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.7.0 adds the icon library: 38,971 open icons from ten sets built in, your own folders, icon fonts, sprites and projects beside them, instant search with filters and smart sets, tags and stars, licences and credits on every icon, similar and duplicate finding, placing and editing copies, copy and drag out as SVG, JSX or PNG, export, and daily backups. See [Library](.docs/wiki/Library.md).
 
 0.6.0 adds the icon studio: icon sets with a shared grid, padding and stroke style, live stroke icons edited as centre lines, Apple, Material and Play guide overlays, previews at 12 to 64 pixels and on the pixel grid, SVG import by drag and drop, bitmap tracing in one colour or in colour layers, text to outlines, colour palettes, linked variants, a consistency check for the whole set, corner components, and a 20-icon demo set. See [Icon Studio](.docs/wiki/Icon-Studio.md).
 
@@ -109,7 +111,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.6.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites and the icon studio; the icon library is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.7.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio and the icon library; the font view, metrics and spacing are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

@@ -2,7 +2,7 @@
 
 FormMark is the Form family's icon and font studio. You draw icons, symbols and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts, on your own computer with no account. Agent programs drive the same engine over MCP.
 
-These pages are a way in. They grow as each version lands; today FormMark makes, opens, imports and saves projects, draws their glyphs on the canvas, cleans, combines and composes outlines, and makes icon sets with live strokes, imports, tracing and colour (0.6.0).
+These pages are a way in. They grow as each version lands; today FormMark makes, opens, imports and saves projects, draws their glyphs on the canvas, cleans, combines and composes outlines, makes icon sets with live strokes, imports, tracing and colour, and keeps every icon in a searchable library (0.7.0).
 
 ## Start here
 
@@ -11,6 +11,7 @@ These pages are a way in. They grow as each version lands; today FormMark makes,
 - [[Drawing]] · the canvas, its tools and keys
 - [[Paths-and-Components]] · the Path menu, the knife, composites and anchors
 - [[Icon-Studio]] · icon sets, live strokes, SVG import, tracing, colour and the set check
+- [[Library]] · every icon you have, searchable, with licences and credits
 - [[Agents]] · the dock, the five agent programs, MCP and the command line
 
 For how the branches and releases of this repository work, read `.docs/BRANCHING.md`.
