@@ -95,7 +95,17 @@ def _ops():
     def slant(cs, p):
         return paths.transform(cs, paths.slant_matrix(float(p.get("angle", 10)), bool(p.get("correct"))))
 
-    return {"remove_overlap": overlap, "boolean": boolean, "correct_direction": direction, "add_extremes": extremes,
+    def knife(cs, p):
+        try:
+            a, b = (float(p["x1"]), float(p["y1"])), (float(p["x2"]), float(p["y2"]))
+        except (KeyError, TypeError, ValueError):
+            raise CommandError("The knife needs x1, y1, x2 and y2.") from None
+        out, cuts = paths.knife(cs, a, b)
+        if not cuts:
+            raise CommandError("The knife did not cross the outline.")
+        return out
+
+    return {"knife": knife,"remove_overlap": overlap, "boolean": boolean, "correct_direction": direction, "add_extremes": extremes,
             "remove_redundant": redundant, "simplify": simplify, "offset": offset, "stroke": stroke, "round_corners": corners,
             "ink_trap": trap, "slant": slant}
 
@@ -201,6 +211,14 @@ def ink_trap(doc, name: str, points: str, depth: float = 30, width: float = 20, 
          destructive=False, idempotent=False)
 def slant(doc, name: str, angle: float, correct: bool = False, master: str = "") -> dict:
     return apply(doc, name, master, "slant", {"angle": angle, "correct": correct})
+
+
+@command("path.knife", "Knife", "Cut the filled outline along a straight line from x1, y1 to x2, y2; both ends lie outside the fill, and the pieces share the cut exactly.",
+         params=(NAME, Param("x1", "number", "Where the cut starts, units from the left.", True), Param("y1", "number", "Where it starts, units above the baseline.", True),
+                 Param("x2", "number", "Where the cut ends, from the left.", True), Param("y2", "number", "Where it ends, above the baseline.", True), MASTER),
+         destructive=False, idempotent=False)
+def knife(doc, name: str, x1: float, y1: float, x2: float, y2: float, master: str = "") -> dict:
+    return apply(doc, name, master, "knife", {"x1": x1, "y1": y1, "x2": x2, "y2": y2})
 
 
 @command("path.preview", "Preview Path Operation",
