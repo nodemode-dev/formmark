@@ -37,7 +37,8 @@ const VIEW = `<section class="ui-library" aria-label="Icon library" hidden>
 <label class="ui-field">Tags<input class="ui-input" name="tags" autocomplete="off" spellcheck="false" placeholder="Words, separated by commas"></label>
 <label class="ui-field">Description<input class="ui-input" name="desc" autocomplete="off" maxlength="500"></label>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="star" aria-pressed="false">Star</button><button class="ui-btn ui-btn-primary" type="button" data-d="place">Place in open set</button><button class="ui-btn" type="button" data-d="edit">Edit a copy</button></div>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-copy="svg">Copy SVG</button><button class="ui-btn" type="button" data-copy="jsx">Copy JSX</button><button class="ui-btn" type="button" data-copy="data_uri">Copy data URI</button><button class="ui-btn" type="button" data-copy="name">Copy name</button></div>
+<div class="ui-seg" data-group="out"><button class="ui-btn" type="button" data-out="svg" aria-pressed="true">Drag as SVG</button><button class="ui-btn" type="button" data-out="png" aria-pressed="false">Drag as PNG</button></div>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-copy="png">Copy PNG</button><button class="ui-btn" type="button" data-copy="svg">Copy SVG</button><button class="ui-btn" type="button" data-copy="jsx">Copy JSX</button><button class="ui-btn" type="button" data-copy="data_uri">Copy data URI</button><button class="ui-btn" type="button" data-copy="name">Copy name</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-d="similar">Similar icons</button><button class="ui-btn" type="button" data-d="dups">Duplicates in this set</button></div></aside></section>`;
 
 class Library {
@@ -61,6 +62,7 @@ class Library {
   private sets: Sets | null = null;
   private timer = 0;
   private frame = 0;
+  private out: 'svg' | 'png' = 'svg';
 
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
@@ -259,6 +261,7 @@ class Library {
     this.selected = it;
     this.paint();
     this.paintDetail();
+    if (this.out === 'png') void this.png(it).catch(() => undefined);
     void api.run('library.get', { icon: String(it.id) }).then((r) => {
       const full = (r as { result: LibIcon }).result;
       if (this.selected?.id === full.id) { this.selected = full; this.paintDetail(); }
@@ -317,9 +320,35 @@ class Library {
     } catch (err) { noticeError(err); }
   }
 
+  private async png(it: LibIcon): Promise<string> {
+    const key = `${it.id}:${this.size}:${this.bg}`;
+    const hit = pngCache.get(key);
+    if (hit) return hit;
+    const ink = getComputedStyle(this.root).getPropertyValue(this.bg === 'light' || this.bg === 'white' || this.bg === 'check' ? '--sample-light-ink' : '--text-primary').trim() || '#000';
+    const svg = it.svg.replace(/width="[^"]*" height="[^"]*"/, `width="${this.size * 2}" height="${this.size * 2}"`).replace(/currentColor/g, ink);
+    const img = new Image();
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = this.size * 2;
+    canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/png');
+    pngCache.set(key, url);
+    if (pngCache.size > 200) pngCache.delete(pngCache.keys().next().value as string);
+    return url;
+  }
+
   private async copy(format: string): Promise<void> {
     const it = this.selected;
     if (!it) return;
+    if (format === 'png') {
+      try {
+        const blob = await (await fetch(await this.png(it))).blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        notice(`Copied a ${this.size * 2} pixel PNG.`, 'ok');
+      } catch (err) { noticeError(err); }
+      return;
+    }
     try {
       const r = await api.run('library.get_svg', { icon: String(it.id), format, size: this.size }) as { result: { text: string } };
       await navigator.clipboard.writeText(r.result.text);
@@ -335,7 +364,9 @@ class Library {
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData('image/svg+xml', svg);
     e.dataTransfer.setData('text/plain', svg);
-    e.dataTransfer.setData('DownloadURL', `image/svg+xml:${it.name}.svg:data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`);
+    const png = this.out === 'png' ? pngCache.get(`${it.id}:${this.size}:${this.bg}`) : undefined;
+    if (png) e.dataTransfer.setData('DownloadURL', `image/png:${it.name}.png:${png}`);
+    else e.dataTransfer.setData('DownloadURL', `image/svg+xml:${it.name}.svg:data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`);
   }
 
   private key(e: KeyboardEvent): void {
@@ -372,6 +403,13 @@ class Library {
     if (size) { this.size = Number(size.dataset.size); this.root.querySelectorAll<HTMLElement>('[data-size]').forEach((b) => setAttr(b, 'aria-pressed', String(b === size))); this.layout(); return; }
     const bg = t.closest<HTMLElement>('[data-bgset]');
     if (bg) { this.bg = bg.dataset.bgset!; this.root.querySelectorAll<HTMLElement>('[data-bgset]').forEach((b) => setAttr(b, 'aria-pressed', String(b === bg))); this.paint(); this.paintDetail(); return; }
+    const out = t.closest<HTMLElement>('[data-out]');
+    if (out) {
+      this.out = out.dataset.out === 'png' ? 'png' : 'svg';
+      this.root.querySelectorAll<HTMLElement>('[data-out]').forEach((b) => setAttr(b, 'aria-pressed', String(b === out)));
+      if (this.out === 'png' && this.selected) void this.png(this.selected).catch(() => undefined);
+      return;
+    }
     const copy = t.closest<HTMLElement>('[data-copy]');
     if (copy) { await this.copy(copy.dataset.copy!); return; }
     const d = t.closest<HTMLElement>('[data-d]')?.dataset.d;
@@ -568,6 +606,7 @@ class AskDialog extends Dialog {
 }
 
 let library: Library | null = null;
+const pngCache = new Map<string, string>();
 let quick: QuickLook;
 let smartDialog: SmartDialog;
 let setDialog: SetDialog;
