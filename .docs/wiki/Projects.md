@@ -1,7 +1,16 @@
 # Projects
 
-A FormMark project is a `.fmark` folder: a designspace file, one UFO 3 package per master, and `formmark.json` with the icon-set data (sets, tags, licences, grids, export presets). Both UFO and designspace are open formats other font tools read, and a project folder diffs well in git.
+A FormMark project is a `.fmark` folder: `formmark.json` (the kind, the name, the masters and the icon-set data), one UFO 3 package per master under `masters/`, and a designspace file when the project has axes. Both UFO and designspace are open formats other font tools read, and a project folder diffs well in git.
 
 Everything FormMark exports is a single file: SVG, PNG, PDF, ICO and ICNS per icon, and OTF, TTF and WOFF2 per font.
 
-The project model lands in 0.3.0; until then the engine keeps the template's list of notes.
+## Making and opening
+
+- File, New Icon Set (Ctrl or Command and N) or New Font (with Shift): a name, units per em, and for an icon set the grid.
+- File, Open or Import (Ctrl or Command and O): a `.fmark` project opens as it is. A UFO, designspace, `.glyphs`, `.glyphspackage`, OTF, TTF, WOFF or WOFF2 becomes a new project that is not saved until you save it. TrueType outlines stay quadratic unless you ask for cubic ones.
+- File, Save and Save As write the `.fmark` folder. Saving writes a new copy beside the old one first, so a failed save never leaves half a project.
+- Unsaved work is kept in FormMark's data folder: if FormMark stops, the project opens again with its changes and its undo history.
+
+## Glyphs
+
+Add a glyph by name (A, arrow-right) or by Unicode value (U+2318). A known name gets its Unicode value, and a Unicode value alone gets the standard name. Arrows move between glyphs and Delete removes the selected one; every change is one undo step. Agents draw outlines with `glyph.set_outline` from SVG path data or points.

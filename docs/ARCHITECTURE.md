@@ -18,13 +18,15 @@ A FormMark project is a `.fmark` folder:
 
 ```
 MyIcons.fmark/
-  font.designspace      axes, masters and instances (designspace 5)
+  formmark.json         kind, name, axes, each master's file and location, and the icon-set data
+  project.designspace   axes, masters and their locations (designspace 5), written when there are axes
   masters/
     Regular.ufo/        one UFO 3 package per master: glyphs, metrics, kerning, groups, features
-  formmark.json         icon-set data: sets, tags, licences, grids, export presets
 ```
 
 Icons and glyphs are the same thing in the model: a glyph with contours, components and anchors, and, for an icon, its tags, grid and export sizes in `formmark.json`. Everything FormMark exports is a single file: SVG, PNG, PDF, ICO and ICNS per icon, and OTF, TTF and WOFF2 per font.
+
+In the engine (`backend/app/doc/`) the open project is plain data (`model.py`), changed only through `Project.set` and `Project.delete` inside a command, so the undo journal keeps the before and after of exactly the parts a command touched and each change event names those parts (`project.py`). The open project, with its history, is kept in the data folder between runs, so the command line and a crash lose nothing. `fmark.py` saves and opens `.fmark` folders through ufoLib2 and imports UFO, designspace, `.glyphs` and `.glyphspackage` (glyphsLib) and OTF, TTF, WOFF and WOFF2 (fontTools); `outline.py` draws outlines through fontTools pens. The window keeps a copy of the project's summary and refetches only the glyphs a change names (`frontend/src/ui/project-store.ts`).
 
 ## Where each part of the studio lives
 
