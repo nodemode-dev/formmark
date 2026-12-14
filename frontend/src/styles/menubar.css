@@ -1,4 +1,5 @@
 .ui-menubar { display: flex; align-items: center; gap: 0; min-width: 0; }
+:root.has-native-menus .ui-menubar { display: none; }
 .ui-menubar-btn { height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-12); cursor: default; }
 .ui-menubar-btn:hover, .ui-menubar-btn.is-open, .ui-menubar-btn:focus-visible { outline: none; background: var(--bg-hover); color: var(--text-primary); }
 .is-menu-mnemonics .ui-menubar-btn::first-letter { text-decoration: underline; }

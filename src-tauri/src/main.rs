@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
@@ -224,17 +224,14 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: Option<String>) {
         });
     let builder = if place.width > 0.0 { builder.position(place.x, place.y) } else { builder.center() };
     #[cfg(target_os = "macos")]
-    let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
-    let builder = builder.on_page_load(|window, payload| {
-        ui_scale::apply(window.as_ref());
-        if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-            traffic_lights::place(&window.as_ref().window());
-        }
-    });
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(traffic_lights::LEFT, traffic_lights::DROP));
+    let builder = builder.on_page_load(|window, _payload| ui_scale::apply(window.as_ref()));
     match builder.build() {
         Ok(window) => {
             reveal::conceal(&window);
-            traffic_lights::place(&window.as_ref().window());
             window_state::restore(&window, &place);
         }
         Err(_) => fail(handle, "The FormMark window could not be opened. Please relaunch the app."),
@@ -254,14 +251,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     let app = app.manage(desktop_entry::DesktopEntry::default());
     let app = app
-        .on_window_event(|window, event| {
-            window_state::track(window, event);
-            if window.label() == "main"
-                && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::ThemeChanged(_) | WindowEvent::ScaleFactorChanged { .. })
-            {
-                traffic_lights::place(window);
-            }
-        })
+        .on_window_event(|window, event| window_state::track(window, event))
         .invoke_handler(tauri::generate_handler![traffic_lights::set_window_title, reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, open_paths::take_open_paths])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

@@ -7,6 +7,7 @@ import './ui/prefs';
 import './ui/about';
 import './ui/topbar';
 import './ui/menubar';
+import './ui/native-menu';
 import './ui/sidebar';
 import './ui/project-dialogs';
 import './ui/project-view';
