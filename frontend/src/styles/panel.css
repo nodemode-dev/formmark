@@ -1,4 +1,9 @@
 .ui-panel { display: flex; flex-direction: column; }
+.ui-home-brand { display: flex; align-items: center; gap: var(--space-3); flex: none; height: var(--ctl-lg); margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-4); color: var(--text-primary); }
+.ui-home-brand > img { flex: none; display: block; width: 26px; height: 26px; }
+.ui-home-brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.ui-home-brand-text b { font-size: var(--fs-14); font-weight: var(--fw-bold); white-space: nowrap; }
+.ui-home-brand-text span { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
 .ui-panel-head { flex: none; display: flex; align-items: center; height: var(--ctl-lg); padding: 0 var(--space-4); border-bottom: var(--line-w) solid var(--line-1); color: var(--text-secondary); font-size: var(--fs-12); font-weight: var(--fw-bold); }
 .ui-panel-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-hair); padding: var(--space-2); }
 .ui-panel-row { display: grid; grid-template-columns: var(--icon-lg) minmax(0, 1fr); align-items: center; column-gap: var(--space-2); min-height: var(--row-h); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }

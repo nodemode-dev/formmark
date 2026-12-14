@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
+import shutil
 import subprocess
 import threading
 import time
@@ -10,9 +12,9 @@ from pathlib import Path
 from app.core import config, guard
 from app.services import agent_lookup, batch_words, terminal
 
-CONTRACT = "2.2.1"
-KINDS = ("claude", "codex", "cursor", "antigravity")
-OVERRIDES = {"claude": ("FORMMARK_CLAUDE_BIN",), "codex": ("FORMMARK_CODEX_BIN",), "cursor": ("FORMMARK_CURSOR_BIN",), "antigravity": ("FORMMARK_ANTIGRAVITY_BIN",)}
+CONTRACT = "2.3.1"
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
+OVERRIDES = {"claude": ("FORMMARK_CLAUDE_BIN",), "codex": ("FORMMARK_CODEX_BIN",), "cursor": ("FORMMARK_CURSOR_BIN",), "antigravity": ("FORMMARK_ANTIGRAVITY_BIN",), "grok": ("FORMMARK_GROK_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 CACHE_SECONDS = 60.0
@@ -21,10 +23,11 @@ TOKEN_VAR = "FORMMARK_TAB_TOKEN"
 MCP_URL_VAR = "FORMMARK_MCP_URL"
 HEADER = "X-FormMark-Token"
 SCOPE = ("/mcp",)
-OWN_FOLDER = ("cursor", "antigravity")
+OWN_FOLDER = ("cursor", "antigravity", "grok")
 SKILL = "formmark-driving"
 SKIP_FILES = {".DS_Store"}
-TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity"}
+TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
+GROK_PLAN = "Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it."
 NOTE = ("You are running in a tab of the agent dock inside FormMark, the app open on this computer. "
         "The formmark_tab MCP server is that window's engine: its formmark_* tools act on the notes shown there, and the person sees every change. "
         "Use the formmark-driving skill when it is available.")
@@ -95,7 +98,7 @@ def report(fresh: bool = False) -> dict:
         signed = ask(found.path) if ask and found.state == "runs" and found.path else None
         out[kind] = agent_lookup.answer(found, install, "") | {"signedIn": signed, "install": install, "title": found.title}
         if found.state != "runs":
-            out[kind]["note"] = brief(found)
+            out[kind]["note"] = brief(found) + (" " + GROK_PLAN if kind == "grok" else "")
     _cache.update(at=time.time(), value=out)
     return out
 
@@ -146,6 +149,23 @@ def remove_antigravity(folder: Path, token: str) -> None:
         return
 
 
+def grok_folder() -> Path:
+    folder = tab_folder("grok") / secrets.token_hex(6)
+    folder.mkdir(mode=0o700)
+    return folder
+
+
+def write_grok(folder: Path, port: int, token: str) -> None:
+    path = folder / ".mcp.json"
+    data = _servers(path)
+    data.setdefault("mcpServers", {})[SERVER] = {"type": "http", "url": mcp_url(port), "headers": {HEADER: token}}
+    _write_private(path, data)
+
+
+def remove_grok(folder: Path) -> None:
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def write_cursor(folder: Path) -> None:
     path = folder / ".cursor" / "mcp.json"
     entry = {"url": "${env:" + MCP_URL_VAR + "}", "headers": {HEADER: "${env:" + TOKEN_VAR + "}"}}
@@ -191,9 +211,26 @@ def write_guide(kind: str, folder: Path) -> None:
         _write_text(folder / ".cursor" / "rules" / "formmark.mdc", "---\ndescription: FormMark's agent dock tab\nalwaysApply: true\n---\n\n" + guide_text(kind))
 
 
-def claude_args(port: int, prompt: str | None, resume: str | None) -> list[str]:
-    config_json = json.dumps({"mcpServers": {SERVER: {"type": "http", "url": mcp_url(port), "headers": {HEADER: "${" + TOKEN_VAR + "}"}}}})
-    args = ["--mcp-config", config_json, "--allowedTools", f"mcp__{SERVER}", "--append-system-prompt", NOTE]
+def claude_files(port: int, note: str = NOTE) -> tuple[Path, Path]:
+    folder = tab_folder("claude")
+    stem = secrets.token_hex(6)
+    config_file, note_file = folder / f"mcp-{stem}.json", folder / f"note-{stem}.md"
+    _write_private(config_file, {"mcpServers": {SERVER: {"type": "http", "url": mcp_url(port), "headers": {HEADER: "${" + TOKEN_VAR + "}"}}}})
+    with os.fdopen(os.open(note_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
+        fh.write(note + "\n")
+    return config_file, note_file
+
+
+def remove_files(*paths: Path) -> None:
+    for path in paths:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+
+def claude_args(files: tuple[Path, Path], prompt: str | None, resume: str | None) -> list[str]:
+    args = ["--mcp-config", str(files[0]), "--allowedTools", f"mcp__{SERVER}", "--append-system-prompt-file", str(files[1])]
     if resume:
         args += ["--resume", resume]
     if prompt:
@@ -228,9 +265,23 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
         found = usable(kind)
         if found.state != "runs" or not found.path:
             raise LookupError(said(found))
-        extra = claude_args(port, prompt, resume) if kind == "claude" else codex_args(port) if kind == "codex" else []
-        argv = start_words([found.path, *extra])
-        own = tab_folder(kind) if kind in OWN_FOLDER else None
+        files = claude_files(port) if kind == "claude" else None
+        typed = None if kind == "claude" else prompt
+        try:
+            extra = claude_args(files, prompt, resume) if files else codex_args(port) if kind == "codex" else []
+            argv = start_words([found.path, *extra])
+        except LookupError:
+            if not (files and prompt):
+                if files:
+                    remove_files(*files)
+                raise
+            typed = prompt
+            try:
+                argv = start_words([found.path, *claude_args(files, None, resume)])
+            except LookupError:
+                remove_files(*files)
+                raise
+        own = (grok_folder() if kind == "grok" else tab_folder(kind)) if kind in OWN_FOLDER else None
         folder = own or Path(terminal.workdir())
         token = guard.issue_run_token(SCOPE, kind)
         env = agent_lookup.child_env(found.path, base=terminal.base_env(), extra={TOKEN_VAR: token, MCP_URL_VAR: mcp_url(port)}, shell_timeout=SHELL_WAIT)
@@ -242,15 +293,66 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
                 write_cursor(own)
             if filed:
                 write_antigravity(own, port, token)
+            if kind == "grok":
+                write_grok(own, port, token)
             session = terminal.open_session(str(folder), cols, rows, found.title, argv, env, kind)
         except BaseException:
             guard.revoke_run_token(token)
             if filed:
                 remove_antigravity(own, token)
+            if kind == "grok":
+                remove_grok(own)
+            if files:
+                remove_files(*files)
             raise
-        if kind == "claude" and prompt:
-            session.argv = start_words([found.path, *claude_args(port, None, resume)])
-        session.on_close.append(lambda: guard.revoke_run_token(token))
+        if files and prompt and typed is None:
+            session.argv = start_words([found.path, *claude_args(files, None, resume)])
+        if typed:
+            terminal.type_when_ready(session, typed)
+        if files:
+            session.on_close.append(lambda: remove_files(*files))
+        held = {"token": token}
+
+        def renew() -> None:
+            fresh = guard.issue_run_token(SCOPE, kind)
+            session.env = dict(session.env or {}) | {TOKEN_VAR: fresh}
+            if filed:
+                write_antigravity(own, port, fresh)
+            if kind == "grok":
+                write_grok(own, port, fresh)
+            guard.revoke_run_token(held["token"])
+            held["token"] = fresh
+
+        session.renew = renew
+        session.on_close.append(lambda: guard.revoke_run_token(held["token"]))
         if filed:
-            session.on_close.append(lambda: remove_antigravity(own, token))
+            session.on_close.append(lambda: remove_antigravity(own, held["token"]))
+        if kind == "grok":
+            session.on_close.append(lambda: remove_grok(own))
         return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    if kind not in KINDS:
+        raise ValueError(f"There is no agent program called {kind}.")
+    env = terminal.base_env()
+    argv, line = agent_lookup.install_argv(kind, env), agent_lookup.install(kind)
+    if not argv:
+        raise LookupError(f"FormMark has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe() | {"install": line}
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, env, "shell")
+    terminal.announce(session, f"\x1b[1m> {line}\x1b[0m\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": line}

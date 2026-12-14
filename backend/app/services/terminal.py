@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import threading
+import time
 import uuid
 from collections import deque
 from pathlib import Path
@@ -20,7 +21,7 @@ except ImportError:
 SCROLLBACK = 256 * 1024
 MIN_COLS, MIN_ROWS = 10, 4
 MAX_SESSIONS = 16
-RESTARTABLE = ("shell", "claude", "codex", "cursor", "antigravity")
+RESTARTABLE = ("shell", "claude", "codex", "cursor", "antigravity", "grok")
 ENGINE_SECRETS = ("FORMMARK_TOKEN", "FORMMARK_WINDOW_KEY_STDOUT", "FORMMARK_WINDOW_CLAIM", "FORMMARK_TAB_TOKEN", "FORMMARK_MCP_URL")
 
 
@@ -42,6 +43,7 @@ class Session:
         self.argv = argv
         self.env = env
         self.on_close: list = []
+        self.renew = None
         self.status = ""
 
     def describe(self) -> dict:
@@ -181,6 +183,8 @@ def restart(sid: str) -> Session:
     except Exception:
         pass
     where = session.cwd if os.path.isdir(session.cwd) else workdir()
+    if session.renew is not None:
+        session.renew()
     proc = _spawn(where, session.cols, session.rows, session.argv, session.env)
     with session.lock:
         session.chunks.clear()
@@ -190,6 +194,23 @@ def restart(sid: str) -> Session:
     _send(session, "\x1bc")
     threading.Thread(target=_pump, args=(session, proc, gen), name=f"pty-{sid}-{gen}", daemon=True).start()
     return session
+
+
+def announce(session: Session, text: str) -> None:
+    session.keep(text)
+    _send(session, text)
+
+
+def type_when_ready(session: Session, text: str, settle: float = 1.5, limit: float = 30.0) -> None:
+    def wait() -> None:
+        start = time.monotonic()
+        while session.alive and session.size == 0 and time.monotonic() - start < limit:
+            time.sleep(0.1)
+        time.sleep(settle)
+        if session.alive:
+            body = text.replace("\r\n", "\n").replace("\r", "\n")
+            session.proc.write("\x1b[200~" + body + "\x1b[201~\r")
+    threading.Thread(target=wait, name=f"type-{session.id}", daemon=True).start()
 
 
 def write(sid: str, data: str) -> None:

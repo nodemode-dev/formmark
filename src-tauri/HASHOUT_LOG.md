@@ -2,6 +2,22 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## Interface size is the web view's own zoom, saved by the shell and applied as each page loads · 0.2.0 (src/ui_scale.rs, src/main.rs, build.rs, capabilities/default.json)
+
+`ui_scale.rs` is FormTools' file unchanged: the scale lives in `ui-scale.json` in the app config folder, `ui_scale::apply` runs first in the builder's `on_page_load` so a reload or a second window never paints at the wrong size, and `ui_scale_set` sets every web view's zoom through `webview_windows()` (not `webviews()`, which needs Tauri's unstable feature). Page zoom keeps text sharp, and each monitor's own scaling still applies on top. The default capability allows `ui_scale_get`, `ui_scale_set`, `core:webview:allow-set-webview-zoom`, and `core:window:allow-set-min-size` for the window side's minimum size. Not built here (no webkit2gtk).
+
+## An AppImage adds itself to the applications menu, once, and can be taken out · 0.2.0 (src/desktop_entry.rs, src/main.rs, build.rs, capabilities/menus.json)
+
+`desktop_entry.rs` is FormTools' file, unchanged. On Linux, `desktop_entry::sync` runs in `setup` after the Wayland restart and writes `~/.local/share/applications/ai.nodemode.formmark.desktop` with `Exec` and `TryExec` at the AppImage, the hicolor icons copied out of it, `Categories=Graphics;VectorGraphics;Development;` and `StartupWMClass`; a moved AppImage gets its entry rewritten on the next start; the file `desktop-entry-off` in the config folder turns it off. `desktop_entry_status` and `desktop_entry_set(on)` are the window's two commands, allowed for the main window only in `capabilities/menus.json` and listed in `build.rs`; on macOS and Windows they are stand-ins answering `{outcome: "none", appimage: false}`. deb and rpm get their entry from the package. Not built here (no webkit2gtk); the window's notice and Settings switch come with the Settings dialog.
+
+## The Linux AppImage uses the system's Wayland libraries · 0.2.0 (src/system_wayland.rs, src/main.rs)
+
+From FormVis 2.10.1: on newer Mesa (Arch, CachyOS, Fedora) the AppImage's own libwayland makes WebKitGTK stop with "Could not create default EGL display: EGL_BAD_PARAMETER". When `APPDIR` is set and the AppImage carries libwayland, `use_system_wayland()` starts the program once more with the system's libwayland-client, -cursor, -egl and -server in `LD_PRELOAD`; `FORMMARK_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is called first in `main()`, Linux only, after `mark_launch`. The file is FormVis's with its opt-out variable and message prefix renamed; its doc comment, part of the shared file, stays. deb, rpm and Flatpak are not affected. Checked here: the module compiles on its own with rustc; the whole shell was not built (no webkit2gtk). CI does not run `cargo fmt --check`, so the file keeps FormVis's formatting.
+
+## The Windows installer stops the engine before it installs or uninstalls · 0.2.0 (windows/hooks.nsh, tauri.conf.json)
+
+Installing over a running copy failed with "Error opening file for writing" on `formmark-engine.exe`. `windows/hooks.nsh` (FormTools' file with the engine's name) runs `taskkill /F /T /IM formmark-engine.exe` in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its result and waits 800 ms; `bundle.windows.nsis.installerHooks` points at it. Not run: no Windows build here.
+
 ## The icon set is generated from one 1024 pixel PNG, desktop sizes only · 0.1.0 (icons/)
 
 `npx tauri icon ../assets/app-icon/formmark-1024.png -o ../src-tauri/icons`, run from `frontend/`, wrote every size. Kept: `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png` (Linux and the AppImage's hicolor icons), `icon.icns` (macOS) and `icon.ico` (Windows), which `tauri.conf.json` lists or the Linux bundle takes. The Android, iOS and Windows Store sizes were removed, as FormMark ships no mobile or store build. Regenerate the same way after changing `assets/app-icon/formmark.svg` and its 1024 render.

@@ -6,7 +6,7 @@ import { ApiError, keyHeaders } from './io/api';
 import { chatApi, chatSocket } from './io/chat-api';
 import { live } from './io/live';
 import { outsideAgents } from './io/outside-agents';
-import { terminalApi, termSocket } from './io/terminal-api';
+import { terminalApi, termSocket, type ProgramKind } from './io/terminal-api';
 import { comboOf, commands, keyLabel } from './ui/commands';
 import { anyDialogOpen } from './ui/dialogs';
 import { holdPageFocus } from './ui/dock-focus';
@@ -22,14 +22,15 @@ const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
 import { icon } from './ui/icons';
 import { onTheme } from './ui/themes';
 
-type Extra = 'antigravity';
+type Extra = 'antigravity' | 'grok';
 
 const WORDS = { app: 'FormMark', noun: 'notes', start: './formmark' } as const;
 const LEAD = "Ask Claude Code about your notes. It works through FormMark's commands, and every change shows in the window.";
 
 const CODES: Record<string, DockErrorKind> = { refused: 'refused', unreachable: 'unreachable', not_installed: 'notInstalled', old_engine: 'oldEngine', busy: 'busy' };
-const ALL: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
+const ALL: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
 const AGENT_KINDS_FROM = [2, 2];
+const GROK_FROM = [2, 3];
 let offered: Array<DockKind | Extra> = [...ALL];
 
 const atLeast = (version: string, want: number[]): boolean => {
@@ -42,7 +43,8 @@ async function engineOffers(): Promise<Array<DockKind | Extra>> {
   try {
     const c = await terminalApi.contract();
     if (!c.available) return ['chat'];
-    return atLeast(c.contract, AGENT_KINDS_FROM) ? [...ALL] : ALL.filter((k) => k !== 'antigravity');
+    if (atLeast(c.contract, GROK_FROM)) return [...ALL];
+    return atLeast(c.contract, AGENT_KINDS_FROM) ? ALL.filter((k) => k !== 'grok') : ALL.filter((k) => k !== 'antigravity' && k !== 'grok');
   } catch (err) {
     return errorKind(err) === 'oldEngine' ? ['chat', 'shell', 'claude'] : [...ALL];
   }
@@ -121,6 +123,7 @@ export function formmarkDock(): DockAdapter<Extra> {
       close: (id) => terminalApi.close(id),
       channel: (id) => socketChannel(termSocket(id)),
     },
+    install: async (kind, o) => (await terminalApi.install(kind, o.cols, o.rows)) as DockTerminal<Extra>,
     agentStatus: async () => {
       try {
         const { contract: _contract, ...programs } = await terminalApi.status();
@@ -170,7 +173,7 @@ onShellMounted(({ hosts }) => {
     {
       id: 'dock.toggle',
       title: 'Agent Dock',
-      summary: `Show or hide the agent dock (${keyLabel(DOCK_KEYS)}): a terminal, Claude Code, Codex, Cursor and Antigravity with FormMark connected. Tabs keep running while it is hidden.`,
+      summary: `Show or hide the agent dock (${keyLabel(DOCK_KEYS)}): a terminal, Claude Code, Codex, Cursor, Antigravity and Grok with FormMark connected. Tabs keep running while it is hidden.`,
       icon: 'terminal',
       group: 'Window',
       run: () => {
@@ -190,6 +193,18 @@ onShellMounted(({ hosts }) => {
       },
     },
   );
+  const programs: Array<[ProgramKind, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+  commands.add(...programs.map(([kind, title]) => ({
+    id: `agents.install.${kind}`,
+    title: `Install ${title}`,
+    summary: `Run ${title}'s own install command in a new dock tab, where you see every line it runs. The dock opens ${title} when the install ends.`,
+    icon: 'terminal',
+    group: 'Agents',
+    run: () => {
+      focus.invite();
+      void dock.install(kind);
+    },
+  })));
   const button = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="dock.toggle">${icon('terminal')}</button>`);
   button.title = `Agent Dock · ${keyLabel(DOCK_KEYS)}`;
   button.setAttribute('aria-label', 'Agent Dock');

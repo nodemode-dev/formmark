@@ -23,6 +23,7 @@ class Conversation:
         self.session: str | None = None
         self.state = "idle"
         self.token = ""
+        self.files: tuple = ()
         self.log: list[dict] = []
         self.subscribers: set[asyncio.Queue] = set()
         self.lock = threading.Lock()
@@ -233,6 +234,9 @@ def _drop_token() -> None:
     if CHAT.token:
         guard.revoke_run_token(CHAT.token)
         CHAT.token = ""
+    if CHAT.files:
+        agent_programs.remove_files(*CHAT.files)
+        CHAT.files = ()
 
 
 def start(mode: str = "ask", fresh: bool = False, port: int | None = None) -> dict:
@@ -252,10 +256,11 @@ def start(mode: str = "ask", fresh: bool = False, port: int | None = None) -> di
         publish({"type": "reset"}, keep=False)
     CHAT.mode = mode
     url = agent_programs.mcp_url(port or terminal.note_port(None))
-    config_json = json.dumps({"mcpServers": {agent_programs.SERVER: {"type": "http", "url": url, "headers": {agent_programs.HEADER: "${" + agent_programs.TOKEN_VAR + "}"}}}})
+    _drop_token()
+    CHAT.files = agent_programs.claude_files(port or terminal.note_port(None), NOTE)
     args = [found.path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], "--mcp-config", config_json, "--strict-mcp-config",
-            "--allowedTools", f"mcp__{agent_programs.SERVER}", "--append-system-prompt", NOTE]
+            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], "--mcp-config", str(CHAT.files[0]), "--strict-mcp-config",
+            "--allowedTools", f"mcp__{agent_programs.SERVER}", "--append-system-prompt-file", str(CHAT.files[1])]
     if CHAT.session:
         args += ["--resume", CHAT.session]
     CHAT.gen += 1

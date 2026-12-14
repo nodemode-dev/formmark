@@ -4,12 +4,11 @@ import { comboOf, commands } from './ui/commands';
 import { anyDialogOpen } from './ui/dialogs';
 import { docStore } from './ui/doc-store';
 import { q, revealApp } from './ui/dom';
-import { icon } from './ui/icons';
 
 const SHELL = `<div class="ui-app">
 <header class="ui-topbar">
-<div class="ui-menu-wrap"><button class="ui-icon-btn ui-menu-btn" type="button" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">${icon('menu')}</button><div class="ui-menu" role="menu" aria-label="Menu" hidden></div></div>
-<span class="ui-brand">FormMark</span>
+<nav class="ui-menubar" aria-label="Menus"></nav>
+<span class="ui-brand" aria-hidden="true"></span>
 <div class="ui-topbar-tools"></div>
 </header>
 <aside class="ui-panel" aria-label="Commands"></aside>
@@ -20,8 +19,7 @@ const SHELL = `<div class="ui-app">
 export interface ShellHosts {
   root: HTMLElement;
   topbar: HTMLElement;
-  menuButton: HTMLButtonElement;
-  menu: HTMLElement;
+  menubar: HTMLElement;
   tools: HTMLElement;
   panel: HTMLElement;
   main: HTMLElement;
@@ -48,8 +46,7 @@ function mountShell(appHost: HTMLElement): ShellHosts {
   return {
     root,
     topbar: q(root, '.ui-topbar'),
-    menuButton: q<HTMLButtonElement>(root, '.ui-menu-btn'),
-    menu: q(root, '.ui-menu'),
+    menubar: q(root, '.ui-menubar'),
     tools: q(root, '.ui-topbar-tools'),
     panel: q(root, '.ui-panel'),
     main: q(root, '.ui-main'),
