@@ -14,7 +14,7 @@ export interface Anchor { name: string; x: number; y: number }
 export interface Component { base: string; transform: number[] }
 export interface LiveStroke { width?: number; cap?: string; join?: string }
 export interface ColourLayer { glyph: string; palette: number; colour: string; svgPath: string }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[] }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string }
 export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number }
 export interface Tool {
   id: string;
@@ -212,6 +212,7 @@ export class Editor {
       name, master: String(g.master ?? ''), width: Number(g.width ?? 0), contours: live ? live.source ?? [] : (g.contours as Contour[]) ?? [],
       stroke: live ? { width: live.width, cap: live.cap, join: live.join } : null,
       layers,
+      ligature: String((g.icon as { ligature?: string } | undefined)?.ligature ?? ''),
       guidelines: ((g.guidelines as Guide[]) ?? []).map((x) => ({ x: x.x ?? 0, y: x.y ?? 0, angle: x.angle ?? 0, name: x.name ?? '' })),
       componentsPath: String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
       anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),

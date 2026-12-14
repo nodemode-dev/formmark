@@ -121,9 +121,7 @@ def _icon_liga(project: dict, glyphs: dict, have: set, cmap: dict) -> dict:
         text = icon_ligature_text(n, glyphs[n])
         if len(text) < 2:
             continue
-        names = [cmap.get(ord(ch)) for ch in text]
-        if all(names):
-            items.append((names, n))
+        items.append(([cmap.get(ord(ch)) or charsets.nice_name(ord(ch)) for ch in text], n))
     if not items:
         return {}
     items.sort(key=lambda x: -len(x[0]))

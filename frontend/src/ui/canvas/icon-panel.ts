@@ -11,6 +11,7 @@ const PIXEL_BOX = 192;
 const INKS: Array<[string, string]> = [['text', 'Ink'], ['accent', 'Accent']];
 
 const SECTION = `<section class="ui-insp-section" data-part="icon"><h3 class="ui-insp-head">Icon</h3>
+<label class="ui-insp-field" title="With ligatures on, typing this word in the icon font shows the icon"><span>Ligature word</span><input class="ui-input" name="iliga" autocomplete="off" spellcheck="false"></label>
 <label class="ui-check"><input type="checkbox" name="live">Live stroke (edit the centre lines)</label>
 <div class="ui-insp-grid" data-live><label class="ui-insp-field"><span>Width (cells)</span><input class="ui-input" name="iwidth" inputmode="decimal" autocomplete="off"></label>
 <label class="ui-insp-field"><span>Caps</span><select class="ui-input" name="icap"><option value="">Set's</option><option>butt</option><option>round</option><option>square</option></select></label>
@@ -206,6 +207,8 @@ export function mountIconPanel(ed: Editor): void {
     const g = ed.glyph, style = ed.doc.iconStyle;
     if (!icons || !g || !style) return;
     input('live').checked = !!g.stroke;
+    setValue(input('iliga'), g.ligature ?? '');
+    setAttr(input('iliga'), 'placeholder', g.name.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
     setHidden(liveRow, !g.stroke);
     setValue(input('iwidth'), String(g.stroke?.width ?? style.stroke.width));
     if (document.activeElement !== select('icap')) select('icap').value = g.stroke?.cap ?? '';
@@ -234,6 +237,7 @@ export function mountIconPanel(ed: Editor): void {
     const g = ed.glyph;
     if (!g) return;
     if (t.name === 'live') { run('icon.set_stroke', { name: g.name, live: t.checked, master: g.master }); return; }
+    if (t.name === 'iliga') { run('icon.set_ligature', { name: g.name, text: t.value.trim() }); return; }
     if (t.name === 'iwidth') { const v = num(t.value); if (v !== null) run('icon.set_stroke', { name: g.name, width: v, master: g.master }); return; }
     if (t.name === 'icap' || t.name === 'ijoin') { if (t.value) run('icon.set_stroke', { name: g.name, [t.name === 'icap' ? 'cap' : 'join']: t.value, master: g.master }); return; }
     if (t.name === 'sgrid') { const v = num(t.value); if (v !== null) run('icon.set_grid', { grid: Math.round(v) }); return; }
