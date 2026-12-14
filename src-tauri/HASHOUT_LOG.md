@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## An AppImage adds itself to the applications menu, once, and can be taken out · 0.2.0 (src/desktop_entry.rs, src/main.rs, build.rs, capabilities/menus.json)
+
+`desktop_entry.rs` is FormTools' file, unchanged. On Linux, `desktop_entry::sync` runs in `setup` after the Wayland restart and writes `~/.local/share/applications/ai.nodemode.formmark.desktop` with `Exec` and `TryExec` at the AppImage, the hicolor icons copied out of it, `Categories=Graphics;VectorGraphics;Development;` and `StartupWMClass`; a moved AppImage gets its entry rewritten on the next start; the file `desktop-entry-off` in the config folder turns it off. `desktop_entry_status` and `desktop_entry_set(on)` are the window's two commands, allowed for the main window only in `capabilities/menus.json` and listed in `build.rs`; on macOS and Windows they are stand-ins answering `{outcome: "none", appimage: false}`. deb and rpm get their entry from the package. Not built here (no webkit2gtk); the window's notice and Settings switch come with the Settings dialog.
+
 ## The Linux AppImage uses the system's Wayland libraries · 0.2.0 (src/system_wayland.rs, src/main.rs)
 
 From FormVis 2.10.1: on newer Mesa (Arch, CachyOS, Fedora) the AppImage's own libwayland makes WebKitGTK stop with "Could not create default EGL display: EGL_BAD_PARAMETER". When `APPDIR` is set and the AppImage carries libwayland, `use_system_wayland()` starts the program once more with the system's libwayland-client, -cursor, -egl and -server in `LD_PRELOAD`; `FORMMARK_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is called first in `main()`, Linux only, after `mark_launch`. The file is FormVis's with its opt-out variable and message prefix renamed; its doc comment, part of the shared file, stays. deb, rpm and Flatpak are not affected. Checked here: the module compiles on its own with rustc; the whole shell was not built (no webkit2gtk). CI does not run `cargo fmt --check`, so the file keeps FormVis's formatting.

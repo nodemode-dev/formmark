@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "menus",
+  "description": "The applications menu entry commands (desktop_entry_status, desktop_entry_set) are allowed for the main window only, from the engine page on 127.0.0.1.",
+  "windows": ["main"],
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": [
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set"
+  ]
+}
