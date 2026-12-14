@@ -1,7 +1,7 @@
 import { attrs, type Editor, type Guide, Pool, type Pointer, svg, type Tool } from './editor';
 import {
   boundsOf, type Contour, copyContours, ellipseContour, hitPoint, hitSegment, insertPoint, isClosed, isOn, key, moveHandle,
-  movePoints, nextIndex, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, unkey, withHandles,
+  movePoints, nextIndex, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
 } from './geometry';
 import { snapPoint } from './snap';
 
@@ -27,10 +27,33 @@ function marquee(layer: SVGGElement, ed: Editor, a: Pointer | null, b: Pointer |
   void ed;
 }
 
+const BOX_PAD = 6;
+const BOX_HANDLE = 4;
+
+interface BoxHandle { sx: number; sy: number; fx: number; fy: number }
+
+function selectionBox(ed: Editor): { x0: number; y0: number; x1: number; y1: number } | null {
+  if (ed.sel.size < 2) return null;
+  const b = boundsOf(selected(ed.contours, ed.sel));
+  if (!b || (b.x1 - b.x0) * ed.camera.scale < 4 && (b.y1 - b.y0) * ed.camera.scale < 4) return null;
+  return b;
+}
+
+function boxHandles(ed: Editor): BoxHandle[] {
+  const b = selectionBox(ed);
+  if (!b) return [];
+  const a = ed.camera.toScreen(b.x0, b.y1), z = ed.camera.toScreen(b.x1, b.y0);
+  const xs = [a.x - BOX_PAD, (a.x + z.x) / 2, z.x + BOX_PAD], ys = [a.y - BOX_PAD, (a.y + z.y) / 2, z.y + BOX_PAD];
+  const out: BoxHandle[] = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== 1 || j !== 1) out.push({ sx: xs[i], sy: ys[j], fx: i / 2, fy: 1 - j / 2 });
+  return out;
+}
+
 export function selectTool(ed: Editor): Tool {
   let start: Pointer | null = null;
   let now: Pointer | null = null;
-  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' = 'none';
+  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' | 'scale' = 'none';
+  let scaleFrom: { box: { x0: number; y0: number; x1: number; y1: number }; h: BoxHandle } | null = null;
   let grabbed: { c: number; i: number } | null = null;
   let base: Contour[] = [];
   let baseSel = new Set<string>();
@@ -42,6 +65,9 @@ export function selectTool(ed: Editor): Tool {
     cursor: 'default',
     down(p) {
       start = p; now = p; moved = false; base = copyContours(ed.contours);
+      const grip = boxHandles(ed).find((h) => Math.abs(h.sx - p.sx) <= BOX_HANDLE + 2 && Math.abs(h.sy - p.sy) <= BOX_HANDLE + 2);
+      const box = selectionBox(ed);
+      if (grip && box) { mode = 'scale'; scaleFrom = { box, h: grip }; return; }
       const hit = hitPoint(ed.contours, p.x, p.y, ed.tol);
       if (hit) {
         const k = key(hit);
@@ -104,6 +130,21 @@ export function selectTool(ed: Editor): Tool {
         const t = snapPoint(p.x, p.y, ed.snapSources(new Set([key(grabbed)])), ed.camera.scale, ed.snapOn && !p.mod);
         ed.draft = moveHandle(base, grabbed, t.x, t.y);
         ed.invalidate('glyph', 'overlay');
+      } else if (mode === 'scale' && scaleFrom) {
+        const { box, h } = scaleFrom;
+        const w = box.x1 - box.x0, ht = box.y1 - box.y0;
+        const ax = p.alt ? (box.x0 + box.x1) / 2 : box.x0 + (1 - h.fx) * w;
+        const ay = p.alt ? (box.y0 + box.y1) / 2 : box.y0 + (1 - h.fy) * ht;
+        const gx = box.x0 + h.fx * w, gy = box.y0 + h.fy * ht;
+        let kx = h.fx === 0.5 || Math.abs(gx - ax) < 1e-6 ? 1 : (p.x - ax) / (gx - ax);
+        let ky = h.fy === 0.5 || Math.abs(gy - ay) < 1e-6 ? 1 : (p.y - ay) / (gy - ay);
+        if (p.shift) {
+          if (h.fx === 0.5) kx = Math.abs(ky);
+          else if (h.fy === 0.5) ky = Math.abs(kx);
+          else { const k = Math.max(Math.abs(kx), Math.abs(ky)); kx = Math.sign(kx || 1) * k; ky = Math.sign(ky || 1) * k; }
+        }
+        ed.draft = transformPoints(base, ed.sel, [kx, 0, 0, ky, ax - kx * ax, ay - ky * ay]);
+        ed.invalidate('glyph', 'overlay');
       } else if (mode === 'width' && ed.glyph) {
         ed.glyph.width = Math.max(0, Math.round(snapPoint(p.x, 0, ed.snapSources(new Set()), ed.camera.scale, ed.snapOn && !p.mod).x));
         ed.invalidate('metrics');
@@ -130,7 +171,8 @@ export function selectTool(ed: Editor): Tool {
       mode = 'none';
       ed.hoverLine = { lineX: null, lineY: null };
       if (!moved) { ed.tool.paint?.(ed.layers.tool); start = null; return; }
-      if ((was === 'points' || was === 'handle') && ed.draft) void ed.commit(ed.draft);
+      scaleFrom = null;
+      if ((was === 'points' || was === 'handle' || was === 'scale') && ed.draft) void ed.commit(ed.draft);
       else if (was === 'width' && ed.glyph) void ed.commitWidth(ed.glyph.width);
       else if (was === 'guide' && ed.glyph) {
         const r = ed.canvas.getBoundingClientRect();
@@ -144,6 +186,20 @@ export function selectTool(ed: Editor): Tool {
     cancel() { if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } mode = 'none'; start = null; now = null; },
     paint(layer) {
       marquee(layer, ed, mode === 'marquee' ? start : null, mode === 'marquee' ? now : null);
+      let frame = layer.querySelector<SVGGElement>('.ui-selbox');
+      const handles = mode === 'marquee' ? [] : boxHandles(ed);
+      if (!handles.length) frame?.remove();
+      else {
+        if (!frame) { frame = svg('g', { class: 'ui-selbox' }); frame.append(svg('rect', { class: 'ui-selbox-frame' })); layer.appendChild(frame); }
+        const corners = [handles[0], handles[handles.length - 1]];
+        attrs(frame.querySelector('rect')!, { x: corners[0].sx, y: corners[0].sy, width: corners[1].sx - corners[0].sx, height: corners[1].sy - corners[0].sy });
+        const grips = Array.from(frame.querySelectorAll<SVGRectElement>('.ui-selbox-grip'));
+        handles.forEach((h, i) => {
+          let g = grips[i];
+          if (!g) { g = svg('rect', { class: 'ui-selbox-grip', width: BOX_HANDLE * 2, height: BOX_HANDLE * 2 }); frame!.appendChild(g); }
+          attrs(g, { x: h.sx - BOX_HANDLE, y: h.sy - BOX_HANDLE });
+        });
+      }
       let snapLine = layer.querySelector<SVGPathElement>('.ui-snap-line');
       const { lineX, lineY } = ed.hoverLine;
       if (lineX === null && lineY === null) { snapLine?.remove(); return; }

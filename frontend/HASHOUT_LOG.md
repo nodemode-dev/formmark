@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Node types, G2, curve tension, join, duplicate and the selection box · 0.4.0 (src/ui/canvas/geometry.ts, src/ui/canvas/tools.ts, src/ui/canvas/index.ts, src/styles/canvas.css)
+
+A smooth node between a line and a curve is a tangent point: its curve handle can only slide along the line's direction, so the join stays smooth without bending the line. Harmonize Smooth Points moves each smooth node between two curves along the line through its handles to where the two curves' curvatures meet: with the outer handles' lines crossing at X, the ratio is the square root of (outer leg over inner leg on each side) and the node goes that share of the way between the handles; nodes without curves on both sides, or with parallel outer handles, are left. Curve tension sets both handles of each selected curve (both ends selected, or every curve when nothing is) to a share of the way to where the end tangents cross: 55.23 percent draws a circle's quarter, 75 percent the softer squircle of app icons. Join Contours joins two selected end points of open contours (reversing either as needed, with a line between them when they do not touch) or closes one contour whose ends are both selected. Duplicate Contours (Mod and D) copies contours with a selected point 20 units right and up and selects the copies. With two or more points selected, the select tool draws the selection's box with eight grips 6 pixels outside it: dragging one scales from the opposite side or edge (Alt from the centre, Shift keeps proportions, edge grips scale one axis), one undo step on release. Checked headless: a 400-unit square selected whole and scaled by its corner grip from the opposite corner, then duplicated.
+
 ## Keyboard Shortcuts · 0.4.0 (src/ui/shortcuts.ts)
 
 Help, Keyboard Shortcuts (Mod and slash) lists every window command that has a key (read from the command list, so it never goes stale), the canvas tools with their letters, and the canvas's own keys, with Cmd and Option on a Mac and Ctrl and Alt elsewhere. Built once on first open.
