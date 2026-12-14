@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The official mark in the tab, the side panel, About and the splash · 0.3.0 (public/formmark-mark.png, public/favicon.png, public/splash.html, index.html, src/ui/side-panel.ts, src/ui/about.ts)
+
+The owner's official icon replaced the placeholder drawing everywhere the window shows it. `formmark-mark.png` (256 pixels) and `favicon.png` (64) are the bare mark without its shadow (`assets/app-icon/formmark_dark_transparent_noshadow.png`), cut to its drawn extent, centred on a square with 4 percent room and scaled down with Lanczos; the same file reads on dark and light looks, so neither the panel nor About switches images with the theme. The splash's inline SVG of the old M (`<svg width="72" height="72" viewBox="64 64 896 896" ...>` with its tile, letter, handle and nodes, and the three `svg` rules) became one `<img src="formmark-mark.png">` at the same 72 pixels, by a relative path as its font is, so nothing on it moves; the splash's policy allows the app's own images. `favicon.svg` is gone. Looked at in headless Chrome: the splash at 360 by 200 and the panel and About at 1280 by 800.
+
 ## The brand header at the top of the side panel · 0.2.0 (src/ui/side-panel.ts, src/styles/panel.css, src/app.ts)
 
 The family's home brand header, as FormDeck draws it (`fd-home-brand`): the 26 pixel mark, FormMark, and "by nodemode.ai" under it, above the Commands heading. The name in the top bar was removed so it is not shown twice now that the bar holds the menus; its span stays, empty and hidden from screen readers, because it is the middle column of the bar and the macOS drag region.
