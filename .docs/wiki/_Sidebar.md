@@ -4,4 +4,5 @@
 - [[Drawing]]
 - [[Paths-and-Components]]
 - [[Icon-Studio]]
+- [[Library]]
 - [[Agents]]
