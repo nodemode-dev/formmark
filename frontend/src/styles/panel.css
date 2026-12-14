@@ -32,7 +32,10 @@
 :root[data-side="rail"] .ui-side-title::before { display: none; }
 :root[data-side="rail"] .ui-side-nav { align-items: center; }
 :root[data-side="rail"] .ui-nav { justify-content: center; width: 40px; height: 40px; padding: 0; }
-@media (max-width: 720px) { .ui-side-fold { display: none; } }
+@media (max-width: 719px) {
+  .ui-side-fold { display: none; }
+  :root[data-side="rail"] .ui-app { grid-template-columns: 0 minmax(0, 1fr) var(--ui-dock-w); }
+}
 
 .ui-main[data-commands] > :not(.ui-commands-page) { display: none; }
 .ui-commands-page { grid-area: 1 / 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; height: 100%; background: var(--bg-primary); }

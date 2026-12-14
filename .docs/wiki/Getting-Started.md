@@ -18,7 +18,7 @@ On Windows use `formmark_oc_install.bat` and `formmark.bat`. The desktop app: `.
 
 ## The window
 
-FormMark's window is the family's: the mark and name at the top left (a click goes Home), the menu bar from File to Help, the current page's name in the middle of the top bar, and undo, redo, search, the theme and the agent dock at the right.
+FormMark's window is the family's: the mark and name at the top left (a click goes Home), the menu bar from File to Help, the current page's name in the middle of the top bar, and undo, redo, search, the theme and the agent dock at the right. In a window too narrow for all eleven menus, the ones that do not fit are under More at the end of the bar.
 
 The sidebar holds the pages and the project's steps:
 
@@ -29,7 +29,7 @@ The sidebar holds the pages and the project's steps:
 | Create | New Icon Set, New Font, Open or Import |
 | At the foot | Local only (what FormMark sends, which is nothing on its own), Preferences and Help, the keyboard shortcuts |
 
-The handle on the sidebar's edge folds it to a minirail of icons, with each name in its tooltip; FormMark remembers which you chose.
+The handle on the sidebar's edge folds it to a minirail of icons, with each name in its tooltip; FormMark remembers which you chose. In a window 900 pixels wide or less it folds by itself, and comes back when the window is wider.
 
 Preferences opens as two floating panels joined by a wire: the sections at the left (General, Interface, Agents, Network) and the settings at the right. General has the applications menu entry on Linux and Reset; Interface the 26 family themes, the accent and the interface size; Agents the agent dock, Follow Agents and the outside agents; Network what FormMark sends.
 

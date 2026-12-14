@@ -2,6 +2,62 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Kerning opens with letters the font has · 0.16.0 (src/ui/font/kerning.ts, src/styles/kerning.css)
+
+Kerning opened on the line `AVATAR Toyota WAVE LYNX Type To Ta Te Yo` for every font. A font that has few of those letters (Demo Sans has H, O, F, M, n, m, o, r, a and k) showed a nearly empty line: each missing letter took the width of the font's empty glyph, so three letters stood far to the right of a blank canvas, which reads as a broken view. `sample` keeps that line when the font has at least half of its letters, and otherwise makes one from the font's own letters and digits, capitals first (`HOFM nmorak`). `ownText` puts it in the box when Kerning opens, before the shaper is loaded, so the first line drawn is the right one, and again when the project changes; it never touches a line the person typed or chose (`auto` holds the last line FormMark put there).
+
+The word list's select is 132 pixels wide from the start. Its width followed its longest option, and the options arrive after the view opens, so the text box beside it moved by a few pixels on every open (a layout shift under throttling); none now.
+
+The entry below is corrected in this commit: the detail panel's buttons did nothing with no icon chosen, they did not report an error.
+
+## The Icon Library fits the room it has, and its detail panel waits for an icon · 0.16.0 (src/ui/library.ts, src/styles/library.css)
+
+The library's three columns were 220, the rest and 280 pixels at every size. In an 820 pixel window the middle had 88 pixels: the search box and the filters ran under the detail panel, and the icons were drawn through it. The columns now follow the main area's width (`@container ui-main`): 184 and 236 at 900 and under, 164 and 212 at 720 and under, where the search box takes a row and the three filters share the next. These rules are at the end of the file because they have the same weight as the rules they change, and the later one wins.
+
+The bar was five rows tall at the window's starting size. The filters now share rows (`flex: 1 1 92px`, no wider than 170), the count takes what is left beside the swatches and shortens with an ellipsis, and the six background swatches are 28 pixels wide: `.ui-lib-bg` asked for 24, but `.ui-seg > button { min-width: 52px }` won, so they took twice the room. Removed:
+
+`.ui-lib-bar select.ui-input { width: auto; max-width: 170px; }`
+`.ui-lib-count { min-width: 150px; ... }`
+`.ui-lib-bg { width: var(--ctl-sm); padding: 0; }`
+
+Bar height in the built window, before and after: 117 and 81 pixels at 1440, 189 and 117 at 1200, 257 and 153 at 1000, and at 720 it is 189 where the bar could not be used before.
+
+The set list keeps at least half of its column (`minmax(50%, 1fr) minmax(0, auto)`), and the eight buttons under it scroll when the window is too short for both; before, a 480 pixel window left the list about four rows. A first version let the list and the buttons scroll as one, which moved the buttons when the sets arrived (a layout shift of 0.07); they stay pinned.
+
+The detail panel starts hidden, as it is after a selection is cleared. It was shown from the start with an empty picture, empty fields and buttons that looked ready (Star, Copy SVG, Similar icons and the rest) and did nothing, since each returns when no icon is chosen. The template's `aside` lacked the `hidden` that `paintDetail` sets.
+
+Checked at 1440, 1200, 1000, 900, 800 and 720 wide: no column over another, nothing in the bar cut off, no layout shift on opening the library or choosing an icon with the processor slowed four times and a slow network.
+
+## The side panel folds by itself in a small window, and stays at the smallest · 0.16.0 (index.html, src/ui/sidebar.ts, src/styles/panel.css, src/styles/shell.css)
+
+At 900 pixels and under, the side panel is the minirail without being asked: the first-paint script sets `data-side="rail"` when `window.innerWidth <= 900` or the saved choice is the rail, and `sidebar.ts` follows `matchMedia('(max-width: 900px)')` afterwards, going back to the saved choice when the window is wide again. Nothing is saved by this, so a person who keeps the full panel gets it back; the handle still opens the full panel in a small window. It gives the page 176 more pixels where it has least.
+
+The panel was hidden altogether at 720 pixels and under, and 720 is the smallest the desktop window goes, so at its smallest FormMark had no Home, no Icon Library and none of the project's steps on screen. The two rules were:
+
+`@media (max-width: 720px) {` in `shell.css`, and `@media (max-width: 720px) { .ui-side-fold { display: none; } }` in `panel.css`.
+
+Both are `719px` now, so the smallest window keeps the minirail and only a browser tab narrower than the app can be goes without. The `panel.css` block also gives the folded panel no column there (`:root[data-side="rail"] .ui-app`), because the rail's own rule is more specific than the one that hides the panel and left a blank 56 pixel strip.
+
+`.ui-main` is a size container named `ui-main`, so a page can arrange itself by the room it has, whatever the side panel and the agent dock take. Dialogs, menus and cards are in `#overlay-root`, outside it, so nothing fixed is placed against it.
+
+## Menus that do not fit the top bar fold into More · 0.16.0 (src/ui/menubar.ts)
+
+FormMark has eleven menus. With the wordmark and the buttons at the right, the bar needs about 790 pixels, and the window goes down to 720 (and loses about 78 more to the window buttons on a Mac). Below that width the menu buttons ran on under Undo, Redo, Search, the theme button and the agent button: at 720, Window and Help were drawn through them and could not be clicked.
+
+`MenuBar` now keeps one more button after the last menu, More, hidden while everything fits. `fit` measures each button once (again when the fonts have loaded), takes the room from the bar's left edge to the tools less the bar's two column gaps, and keeps as many menus from the left as fit beside More; the rest get `hidden`, and More lists them as submenus built from the same definitions, so their rows, keys and disabled states are the ones the menus themselves show. A `ResizeObserver` on the bar and on the tools calls it, which runs before the frame is painted, so the bar is never seen in the wrong state; it writes `hidden` only on a button whose state changes, and closes an open menu first.
+
+The keyboard skips folded menus: the arrows, Home, End and F10 move over the buttons that show (`near`), and a menu's letter (alone on the bar, or with Alt) opens More when its menu is folded there (`byLetter`). The room is not the bar's own width, because the bar's column is only as wide as the buttons that show, so a bar that had folded would never see room to unfold.
+
+Measured in the built window: all eleven at 900 pixels and wider, nine and More at 800, seven and More at 720, never closer than 47 pixels to the tools; no layout shift at first paint at 1200, 800 and 720 with the processor slowed four times and a slow network.
+
+## Nothing in the inspector shows while it is marked hidden · 0.16.0 (src/styles/canvas.css)
+
+Two parts of the glyph inspector were on screen though their code had hidden them: the Masters section in an icon set or a font with one master, with its empty master list and "Show the interpolation over the master", and the button "Fix order, starts and directions" for every glyph, whether or not the masters disagree. Both carry the `hidden` attribute, and both have a class that sets `display` (`.ui-insp-section` is a grid, `.ui-btn` an inline flex), which wins over the browser's own rule for `hidden`. The stylesheet answered this one part at a time, and these two were not on the list. The removed line:
+
+`.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden], .ui-insp [data-part="ginfo"][hidden] { display: none; }`
+
+It is now `.ui-insp [hidden] { display: none; }`, so a part added to the inspector later cannot repeat the fault. Found by asking the built window, in every page and dialog, for each element that has `hidden` and a computed `display` other than `none`: two before, none after.
+
 ## Preferences is the family's: two floating panels joined by a wire · 0.15.0 (src/ui/prefs.ts, src/styles/prefs.css, src/main.ts, index.html, src/styles/dialogs.css; src/ui/settings.ts removed)
 
 The single-column Settings dialog is replaced by FormDeck's Preferences, written for FormMark's `Dialog`. A rail of section tabs floats to the left of the dialog (232px, or 76px of icons when folded; the fold is kept in `formmark.prefsRailCollapsed`), and a wire runs from the current tab to a port on the dialog's head. The wire is one SVG path drawn in a frame after layout changes: its `d` and the port's `translateY` are written only when they change. Scrolling the pages marks the section in view; a tab scrolls its section in, and each section folds from its head.

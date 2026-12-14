@@ -9,6 +9,7 @@
 .ui-kern-pane { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; }
 .ui-kern-pane[hidden] { display: none; }
 .ui-kern-text { flex: 1 1 320px; min-width: 220px; font-size: var(--fs-14); }
+.ui-kern-pane .ui-preview-bar select[name="klang"] { flex: none; width: 132px; }
 .ui-kern-pair { min-height: 36px; }
 .ui-kern-names { min-width: 12ch; font-family: var(--font-mono); font-size: var(--fs-13); color: var(--text-primary); }
 .ui-kern-hint { margin-left: auto; }
