@@ -4,7 +4,8 @@
 usage: mcp_smoke.py [--root DIR] [--timeout SECONDS]
 Starts "./formmark mcp --headless" with a throwaway data folder in which the person has allowed this one client (as the
 window's "always allow" would), runs initialize, tools/list, formmark_status,
-formmark_get_doc, the note.add tool, formmark_get_doc, formmark_undo and formmark_get_doc, then closes stdin.
+the project.new tool, formmark_get_doc, the glyph.add tool, formmark_get_doc, formmark_undo and formmark_get_doc,
+then closes stdin.
 exit 0 every step passed, 1 a step failed, 2 the server could not be started.
 """
 import argparse
@@ -20,7 +21,8 @@ import threading
 
 DEFAULT_TIMEOUT = 60.0
 FIXED_TOOLS = ("formmark_status", "formmark_list_commands", "formmark_execute", "formmark_undo", "formmark_redo", "formmark_get_doc")
-NOTE_TEXT = "mcp smoke note"
+GLYPH_NAME = "smoke"
+ALLOWED_TOOLS = ("cmd_project_new", "cmd_glyph_add", "formmark_undo")
 CLIENT = "mcp_smoke"
 
 
@@ -74,7 +76,7 @@ class Session:
 
 def allow_in(folder, client):
     key = secrets.token_urlsafe(32)
-    body = {"choice": "ask", "clients": [client]}
+    body = {"choice": "ask", "clients": [client], "tools": sorted(ALLOWED_TOOLS)}
     text = json.dumps(body, sort_keys=True, separators=(",", ":"))
     body["seal"] = hmac.new(key.encode("utf-8"), text.encode("utf-8"), hashlib.sha256).hexdigest()
     with open(os.path.join(folder, "agents.key"), "w", encoding="utf-8") as f:
@@ -83,11 +85,11 @@ def allow_in(folder, client):
         f.write(json.dumps(body, indent=2) + "\n")
 
 
-def note_count(doc):
+def glyph_count(doc):
     for holder in (doc, doc.get("doc") if isinstance(doc, dict) else None):
-        if isinstance(holder, dict) and isinstance(holder.get("notes"), list):
-            return len(holder["notes"])
-    raise RuntimeError("the document has no notes list: %s" % json.dumps(doc)[:300])
+        if isinstance(holder, dict) and isinstance(holder.get("glyphCount"), int):
+            return holder["glyphCount"]
+    raise RuntimeError("the project summary has no glyph count: %s" % json.dumps(doc)[:300])
 
 
 def main():
@@ -115,17 +117,20 @@ def main():
         names = [t["name"] for t in session.rpc("tools/list")["result"]["tools"]]
         missing = [n for n in FIXED_TOOLS if n not in names]
         steps.append(("tools/list", not missing, "%d tools%s" % (len(names), "; missing " + ", ".join(missing) if missing else "")))
-        add = next((n for n in names if n.endswith("note_add")), None)
-        if add is None:
-            raise RuntimeError("no tool for note.add in %s" % ", ".join(names))
+        make = next((n for n in names if n.endswith("project_new")), None)
+        add = next((n for n in names if n.endswith("glyph_add")), None)
+        if make is None or add is None:
+            raise RuntimeError("no tool for project.new or glyph.add in %s" % ", ".join(names))
         session.call("formmark_status")
         steps.append(("formmark_status", True, "answered"))
-        before = note_count(session.call("formmark_get_doc"))
-        session.call(add, {"text": NOTE_TEXT})
-        after = note_count(session.call("formmark_get_doc"))
-        steps.append((add, after == before + 1, "%d notes, then %d" % (before, after)))
+        session.call(make, {"kind": "icons", "name": "Smoke"})
+        before = glyph_count(session.call("formmark_get_doc"))
+        steps.append((make, before == 0, "an icon set with %d glyphs" % before))
+        session.call(add, {"name": GLYPH_NAME})
+        after = glyph_count(session.call("formmark_get_doc"))
+        steps.append((add, after == before + 1, "%d glyphs, then %d" % (before, after)))
         session.call("formmark_undo")
-        back = note_count(session.call("formmark_get_doc"))
+        back = glyph_count(session.call("formmark_get_doc"))
         steps.append(("formmark_undo", back == before, "back to %d" % back))
     except (RuntimeError, KeyError, ValueError, OSError, StopIteration) as err:
         steps.append(("step failed", False, str(err)))
