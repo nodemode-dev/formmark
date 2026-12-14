@@ -8,4 +8,5 @@
 - [[Font-Basics]]
 - [[Kerning-and-Features]]
 - [[Variable-Fonts]]
+- [[Build-and-Export]]
 - [[Agents]]
