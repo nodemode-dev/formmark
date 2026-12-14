@@ -22,6 +22,14 @@ It began as the Form family's app template, so every law below holds from its fi
 12. Versions are `x.yy.z`, bumped by hand at every version site in one commit: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/version.ts`, `backend/app/__init__.py`, and the first heading of `CHANGELOG.md`.
 13. Planning documents (DEV_PLAN, BUILD_NOTES, TEST_PLAN, a root HASHOUT_LOG) live in the planning sidecar, not in this tree.
 
+## FormMark's own decisions
+
+- Icons are glyphs. An icon set and a font are the same kind of project, drawn with the same tools and built by the same pipeline; an icon font is an icon set exported with codepoints.
+- A project is a `.fmark` folder: a UFO 3 font package plus a designspace 5 file, with `formmark.json` beside them for icon-set data (sets, tags, licences, grids, export presets). Exports are single files (`.svg`, `.png`, `.ico`, `.icns`, `.pdf`, `.otf`, `.ttf`, `.woff2` and the rest).
+- Committed geometry (remove overlap, booleans, offset, outline stroke, simplify) runs in the engine with skia-pathops and fontTools pens, so the window and agents get the same points; the window only previews.
+- Fonts are built in the engine with ufo2ft and fontmake, in process. CFF fonts are hinted with otfautohint (AFDKO, Apache-2.0). TrueType hinting uses ttfautohint, which never enters this repository or its build: it is published by `nodemode-dev/formai-binaries` (`formmark/`, tag `ttfautohint-<release>`), downloaded on first use and checked against the record FormMark ships.
+- The bundled icon corpus comes from IcoLab's open sets without the LobeHub brand logos; the Solar set's CC BY 4.0 credit is shown wherever its icons are.
+
 ## Layout notes
 
 - Ports: the window on http://localhost:5430 (Vite, `server.host` false, `strictPort`), its preview on 5431, the engine on http://127.0.0.1:8430 (`FORMMARK_PORT`). Identifier `ai.nodemode.formmark`.
