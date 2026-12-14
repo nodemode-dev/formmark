@@ -5,7 +5,7 @@ from app import __version__
 from app.automation import forms
 from app.cmd import registry, runner
 from app.core import config
-from app.doc.document import document
+from app.doc.project import project as document
 from app.services import consent
 
 MODERN = "2026-07-28"
@@ -17,8 +17,9 @@ META_INFO = "io.modelcontextprotocol/serverInfo"
 MAX_TEXT = 60000
 SERVER_INFO = {"name": "formmark", "title": "FormMark", "version": __version__}
 INSTRUCTIONS = (
-    "FormMark keeps one document: a list of notes, each with an id and a text, and a revision number that rises with every change. "
-    "Start with formmark_status, then read the notes with formmark_get_doc. formmark_list_commands lists every command with its "
+    "FormMark keeps one open project, an icon set or a font, whose glyphs are drawn on one grid; a revision number rises with every change. "
+    "Start with formmark_status, then read the project with formmark_get_doc and one glyph with cmd_glyph_get. With no project open, "
+    "make one with project.new or open one with project.open. formmark_list_commands lists every command with its "
     "parameters; each also has its own cmd_* tool, and formmark_execute runs any of them by name. Every change is one undo step: "
     "formmark_undo and formmark_redo take them back and put them back. A change you make from outside the FormMark window waits "
     "until the person allows it there; if they decline, say what you wanted to do instead of trying again."
@@ -65,7 +66,9 @@ def t_status(server, a):
         "app": config.APP_ID,
         "version": __version__,
         "revision": doc.revision,
-        "notes": len(doc.notes),
+        "project": doc.data["name"] if doc.data else None,
+        "glyphs": len(doc.data["glyphOrder"]) if doc.data else 0,
+        "unsaved": doc.dirty,
         "commands": len(registry.commands()),
         "data_folder": str(config.data_dir()),
         "engine": "headless" if server.who == HEADLESS else "running",
@@ -102,14 +105,14 @@ def t_redo(server, a):
 
 
 FIXED = [
-    ("formmark_status", "Read what this FormMark is: its version, the document's revision and note count, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first.", _obj({}),
+    ("formmark_status", "Read what this FormMark is: its version, the revision, the open project's name, glyph count and whether it has unsaved changes, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first.", _obj({}),
      forms.hints(title="Read the app's status", read_only=True, destructive=False, idempotent=True, open_world=False), t_status),
     ("formmark_list_commands", "List the command catalogue: each command's name, title, one-sentence summary, typed parameters, whether it only reads, and the cmd_* tool that runs it. An optional filter keeps the commands whose name, title or summary contains the word.", _obj({"filter": {"type": "string", "maxLength": 80}}),
      forms.hints(title="List the commands", read_only=True, destructive=False, idempotent=True, open_world=False), t_list_commands),
-    ("formmark_get_doc", "Read the document: {notes: [{id, text}], revision}. The revision rises by one with every change, undo and redo included.", _obj({}),
-     forms.hints(title="Read the notes", read_only=True, destructive=False, idempotent=True, open_world=False), t_get_doc),
+    ("formmark_get_doc", "Read the open project: {open, kind, name, path, dirty, unitsPerEm, ascender, descender, masters, axes, glyphCount, glyphs: [{name, unicodes, width, contours, points, components}], revision, recent, recovery}. open is false when no project is open. The revision rises by one with every change, undo and redo included.", _obj({}),
+     forms.hints(title="Read the project", read_only=True, destructive=False, idempotent=True, open_world=False), t_get_doc),
     ("formmark_execute",
-     "Run any command by name with a JSON object of its parameters, for example {command: 'note.add', params: {text: 'Buy milk'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes.",
+     "Run any command by name with a JSON object of its parameters, for example {command: 'glyph.add', params: {name: 'A'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes.",
      _obj({"command": {"type": "string", "maxLength": 120}, "params": {"type": "object"}}, ["command"]),
      forms.hints(title="Run a command by name", read_only=False, destructive=True, idempotent=False, open_world=False), t_execute),
     ("formmark_undo", "Undo the last changes, one step per command. Returns {revision, labels, label}: the new revision and the titles of the commands taken back, newest first. Nothing to undo answers an empty labels list.", _obj(STEPS),

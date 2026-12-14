@@ -29,7 +29,7 @@ SKIP_FILES = {".DS_Store"}
 TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
 GROK_PLAN = "Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it."
 NOTE = ("You are running in a tab of the agent dock inside FormMark, the app open on this computer. "
-        "The formmark_tab MCP server is that window's engine: its formmark_* tools act on the notes shown there, and the person sees every change. "
+        "The formmark_tab MCP server is that window's engine: its formmark_* tools act on the project open there, and the person sees every change. "
         "Use the formmark-driving skill when it is available.")
 _cache: dict = {"at": 0.0, "value": None}
 _open_lock = threading.Lock()
