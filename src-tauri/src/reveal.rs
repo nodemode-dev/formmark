@@ -51,7 +51,6 @@ fn show_main<R: Runtime>(app: &tauri::AppHandle<R>) {
         set_seen(&main, true);
         let _ = main.show();
         let _ = main.set_focus();
-        crate::traffic_lights::place(&main.as_ref().window());
     }
     if let Some(splash) = app.get_webview_window("splash") {
         let _ = splash.close();
