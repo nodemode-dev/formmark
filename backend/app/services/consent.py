@@ -156,13 +156,13 @@ def _finish(question: Question, allowed: bool, reason: str) -> None:
     events.publish({"type": "consent_done", "id": question.id, "allowed": allowed, "reason": reason})
 
 
-def ask(client: str, tool: str, what: str = "", lines: tuple = ()) -> None:
+def ask(client: str, tool: str, what: str = "", lines: tuple = (), every_time: bool = False) -> None:
     standing = allowed_without_asking(tool)
-    if standing is True:
+    if standing is True and not every_time:
         return
     if standing is False:
         raise Refused("The person has blocked outside agents in FormMark. Nothing was changed.")
-    question = Question(client[:NAME_MAX], tool, what, lines)
+    question = Question(client[:NAME_MAX], tool, what, lines, always=not every_time)
     with _lock:
         if len(_waiting) >= MAX_WAITING:
             raise Refused("%d changes are already waiting for the person in the FormMark window, so this one was not asked. Wait for an answer, then try again." % MAX_WAITING)

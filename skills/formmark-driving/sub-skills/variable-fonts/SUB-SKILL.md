@@ -1,3 +1,8 @@
+---
+name: variable-fonts
+description: Axes and mappings, masters, named instances, interpolation and compatibility, alternate and intermediate layers, and icon weight and optical size axes in a running FormMark. Use when a project has or needs more than one master.
+---
+
 # Variable fonts
 
 Axes, masters, named instances, alternate and intermediate layers, interpolation and compatibility, and weight and optical size axes for icon sets. Every change is one undo step.

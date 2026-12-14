@@ -30,7 +30,7 @@ Windows uses the `.bat` twins: `formmark_oc_install.bat`, `formmark.bat`, `build
 | `./formmark build` then `./formmark serve` | The window built into `frontend/dist`, served by the engine on 8430. |
 | `./formmark desktop dev` | The Tauri shell with the frozen engine beside it (freezes once if there is none). |
 | `./formmark mcp` | The MCP server on stdio (the formmark-driving pack). |
-| `./formmark cli <command> [args]` | One catalogue command from the shell. |
+| `./formmark cli [command] [args]` | One catalogue command from the shell. |
 
 After booting, `python3 skills/formmark-harness/scripts/health_probe.py --wait 30` waits for `GET /api/health`. A busy port stops the boot with a sentence. Move the engine with `FORMMARK_PORT` (the window's proxy follows it) instead of stopping a process you did not start; other agents may boot from the same tree.
 

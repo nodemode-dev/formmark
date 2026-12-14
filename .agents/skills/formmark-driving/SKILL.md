@@ -1,10 +1,10 @@
 ---
 name: formmark-driving
-description: "Operates a running FormMark through its MCP server (./formmark mcp, or the engine's /mcp route from a dock tab) to make, open, import and save icon sets and fonts, add, outline, rename and delete glyphs, remove overlap, combine, offset, stroke or cut paths, round corners, build accented glyphs from components and anchors, import, trace and check icons, make live stroke and colour icons, find library icons, set font info, undo and redo, and run any command of the catalogue by name. Use when asked to draw or add an icon or glyph in FormMark, import an SVG path, open or save a .fmark project, import a UFO, .glyphs or font file, run a FormMark command, register the formmark MCP server with an agent program, or work from a tab of FormMark's agent dock. Covers the first call (formmark_status), the six fixed tools and the cmd_ tool made for each command, the person's approval of changes, results and refusals. Not for changing FormMark's source code, installing or building it (formmark-harness)."
+description: "Use when asked to work in FormMark through its MCP server (./formmark mcp, or the engine's /mcp route from a dock tab): make, open, import and save icon sets and fonts, add, outline, rename and delete glyphs, remove overlap, combine, offset, stroke or cut paths, round corners, build accented glyphs from components and anchors, import, trace and check icons, make live stroke and colour icons, find library icons, set font info, undo and redo, and run any command of the catalogue by name. Use when asked to draw or add an icon or glyph in FormMark, import an SVG path, open or save a .fmark project, import a UFO, .glyphs or font file, run a FormMark command, register the formmark MCP server with an agent program, or work from a tab of FormMark's agent dock. Covers the first call (formmark_status), the six fixed tools and the cmd_ tool made for each command, the person's approval of changes, results and refusals. Not for changing FormMark's source code, installing or building it (formmark-harness)."
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.7.0"
+  pack-version: "0.12.0"
   audience: operating agent
 ---
 
@@ -31,10 +31,10 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 
 0. `formmark_status` first: the version, the revision, the open project's name, glyph count and whether it has unsaved changes, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Plan only what it allows.
 1. Discover: `formmark_list_commands` (with an optional `filter`), or `scripts/list_tools.py` for every tool with its arguments. Never invent a tool or an argument; `references/command-catalogue.md` is the catalogue as `agents sync` last wrote it, and the live list wins.
-2. Read: `formmark_get_doc` gives the project summary (`open`, `kind`, `name`, `dirty`, `unitsPerEm`, masters and every glyph's name, Unicode values, width and point count); `cmd_glyph_get` gives one glyph's points.
-3. Act with the command's own tool (`cmd_glyph_add`, `cmd_glyph_set_outline`, `cmd_project_save`: the name with `.` and `-` turned into `_`), or with `formmark_execute` and `{command, params}` for any command.
-4. Check every result: a refusal comes back as an error with one sentence. Read it before the next step; a declined change is not retried.
-5. Verify by reading the document again; take back a mistake with `formmark_undo`.
+2. Read: `formmark_get_doc` gives the project summary (`open`, `kind`, `name`, `dirty`, `unitsPerEm`, masters and every glyph's name, Unicode values, width and point count); `cmd_agent_glyphs` gives every glyph on one line (width, sidebearings, and with `outline: true` the rounded path); `cmd_agent_kerning` and `cmd_agent_metrics` do the same for kerning and metrics; `cmd_glyph_get` gives one glyph's points; `cmd_agent_window` says what the person has open.
+3. Act with the command's own tool (`cmd_glyph_add`, `cmd_glyph_set_outline`, `cmd_project_save`: the name with `.` and `-` turned into `_`), or with `formmark_execute` and `{command, params}` for any command. For more than a few changes, send them as one `formmark_batch`: one undo step, one question to the person, all or nothing.
+4. Check every result: a failed call answers `error` and `fix`, the change to make. Read both before the next step; a declined change is not retried.
+5. Verify by looking: `formmark://png/128/NAME.png` for one glyph, `formmark://proof.html` for the project. Take back a mistake with `formmark_undo`.
 
 ## The tools
 
@@ -44,12 +44,16 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | `formmark_list_commands` | The command catalogue: name, title, summary, typed parameters, read-only flag and the `cmd_` tool. Read only. |
 | `formmark_get_doc` | The open project's summary and the revision. Read only. |
 | `formmark_execute` | Runs any command by name: `{command: "glyph.add", params: {name: "A"}}`. |
+| `formmark_batch` | Runs up to 500 `{command, params}` steps as one change: one undo step and one question to the person. Commands that write files cannot be batched. |
 | `formmark_undo`, `formmark_redo` | Take back or put back changes, one step per command; optional `steps`. |
-| `cmd_project_*`, `cmd_glyph_*`, `cmd_font_set_info` | One tool per command, its parameters as the schema. |
+| `cmd_*` | One tool per command, its parameters as the schema and example arguments in its description. |
+
+Resources: `formmark://glyph/NAME.svg`, `formmark://icon/NAME.svg`, `formmark://png/SIZE/NAME.png` (16 to 512), `formmark://proof.html` and `formmark://library/SET/NAME.svg`. Prompts: `make_icon_set`, `space_font` and `build_release` give a tested plan for each job. For the design judgement behind a font or an icon set, load `formmark-type-design` or `formmark-icon-design`.
 
 ## Traps
 
 - A change from outside the window waits until the person allows it there. Reading never waits.
+- Builds, exports, installs and saves write files, so the person is asked first with every argument shown, even from a dock tab. Say what will be written before the call.
 - Glyph names are the project's: read them from `formmark_get_doc`, never guess a font's naming.
 - `discard: true` throws away the person's unsaved work; ask before you send it.
 - Project commands (new, open, save, close, revert) are not undo steps.

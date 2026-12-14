@@ -23,6 +23,7 @@ import './ui/font/build-dialog';
 import './ui/font/kerning';
 import './ui/font/features-view';
 import './ui/canvas/index';
+import './ui/agent-follow';
 import './ui/shortcuts';
 import './ui/open-from-system';
 import './ui/status';

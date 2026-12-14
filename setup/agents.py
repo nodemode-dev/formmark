@@ -22,7 +22,7 @@ LAUNCHER = "formmark"
 DISPLAY = "FormMark"
 SERVER = "formmark"
 APP = "formmark"
-USE_SKILLS = ("formmark-driving",)
+USE_SKILLS = ("formmark-driving", "formmark-type-design", "formmark-icon-design")
 BACKEND = os.path.join(ROOT, "backend")
 ENGINE = os.path.join(BACKEND, "formmark_engine.py")
 MCP_STDIO = os.path.join(ROOT, "setup", "mcp")
@@ -180,7 +180,7 @@ def build_manifest(tools, commands):
 
 
 def cell(text):
-    return str(text).replace("|", "\\|").replace("\n", " ")
+    return str(text).replace("|", "\\|").replace("\n", " ").replace("<", "&lt;")
 
 
 def reference_text(tools, commands):
@@ -210,12 +210,37 @@ def reference_text(tools, commands):
     return "\n".join(lines) + "\n"
 
 
+SURFACE_HEAD = "## Tool surface"
+
+
+def agents_text(tools, commands):
+    if BACKEND not in sys.path:
+        sys.path.insert(0, BACKEND)
+    from app.automation import forms, prompts, resources
+
+    hand = (read_text("AGENTS.md") or "").split("\n" + SURFACE_HEAD + "\n", 1)[0].rstrip("\n")
+    fixed = [t["name"] for t in tools if not t["name"].startswith(forms.PREFIX)]
+    writes = sorted(own_tool(c["name"]) for c in commands if forms.writes_disk(c["name"]))
+    lines = [
+        hand, "", SURFACE_HEAD, "",
+        f"Written by `./{LAUNCHER} agents sync` from the command catalogue; `./{LAUNCHER} agents check` fails when it differs.",
+        "",
+        f"- {len(tools)} MCP tools: {len(fixed)} fixed ({', '.join(f'`{n}`' for n in fixed)}) and one `cmd_` tool for each of the {len(commands)} commands, with example arguments in each description.",
+        f"- Asked every time, with every argument shown, because they write files: {', '.join(f'`{n}`' for n in writes)}.",
+        f"- Prompts: {', '.join(f'`{p['name']}` ({p['title'].lower()})' for p in prompts.listing())}.",
+        f"- Resources: {', '.join(f'`{t['uriTemplate']}`' for t in resources.TEMPLATES)}.",
+        f"- Skill packs: {', '.join(f'`{n}`' for n in USE_SKILLS)} for operating agents; `formmark-harness` for changing FormMark itself.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def generated():
     tools = mcp_tools()
     commands = catalogue()
     return {
         MANIFEST_REL: (MANIFEST, json.dumps(build_manifest(tools, commands), indent=2, ensure_ascii=False) + "\n"),
         REFERENCE_REL: (REFERENCE, reference_text(tools, commands)),
+        "AGENTS.md": (os.path.join(ROOT, "AGENTS.md"), agents_text(tools, commands)),
     }
 
 
@@ -694,6 +719,106 @@ def install(clients, dry):
     return 0
 
 
+def stamp():
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def remove_skills(root, dry, said):
+    for name in USE_SKILLS:
+        at = root / name
+        if not at.exists():
+            continue
+        keep = at.with_name(f"{name}.bak-{stamp()}")
+        said.append(f"  skill {at} -> {keep}")
+        if not dry:
+            os.replace(at, keep)
+
+
+def remove_toml(label, cfg, home, dry, said):
+    said.append(f"{label}:")
+    text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+    found = re.search(rf"(?ms)^\[mcp_servers\.{SERVER}\]\n.*?(?=^\[|\Z)", text)
+    if not found:
+        said.append(f"  no {SERVER} server in {cfg}")
+    else:
+        command = re.search(r'(?m)^command\s*=\s*"([^"]*)"', found.group(0))
+        args = re.search(r'(?m)^args\s*=\s*(\[.*\])', found.group(0))
+        try:
+            entry = {"command": json.loads(f'"{command.group(1)}"') if command else "", "args": json.loads(args.group(1)) if args else None}
+        except ValueError:
+            entry = None
+        if not ours(entry):
+            said.append(f"  {cfg} has a server named {SERVER} that {DISPLAY} did not write; left alone")
+        else:
+            said.append(f"  MCP server {SERVER} removed from {cfg} (backup beside it)")
+            if not dry:
+                backup(cfg, dry)
+                cfg.write_text((text[:found.start()] + text[found.end():]).rstrip("\n") + "\n", encoding="utf-8")
+    remove_skills(home / ".agents" / "skills", dry, said)
+
+
+def remove_json(label, cfg, home, dry, said, skills=True):
+    said.append(f"{label}:")
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}
+    except ValueError:
+        data = None
+    have = data.get("mcpServers", {}).get(SERVER) if isinstance(data, dict) and isinstance(data.get("mcpServers", {}), dict) else None
+    if have is None:
+        said.append(f"  no {SERVER} server in {cfg}")
+    elif not ours(have):
+        said.append(f"  {cfg} has a server named {SERVER} that {DISPLAY} did not write; left alone")
+    else:
+        said.append(f"  MCP server {SERVER} removed from {cfg} (backup beside it)")
+        if not dry:
+            backup(cfg, dry)
+            del data["mcpServers"][SERVER]
+            part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+            part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(part, cfg)
+    if skills:
+        remove_skills(home / ".agents" / "skills", dry, said)
+
+
+def remove_claude(home, dry, said):
+    said.append("Claude Code:")
+    lookup = finder()
+    claude = lookup.find("claude", override_vars=(CLAUDE_BIN,)).path
+    if claude:
+        env = lookup.child_env(claude)
+        have = subprocess.run([claude, "mcp", "get", SERVER], capture_output=True, text=True, timeout=60, env=env)
+        user = have.returncode == 0 and re.search(r"(?mi)^\s*Scope:\s*User", have.stdout) is not None
+        if user and LAUNCH in have.stdout:
+            said.append(f"  claude mcp remove --scope user {SERVER}")
+            if not dry:
+                subprocess.run([claude, "mcp", "remove", "--scope", "user", SERVER], capture_output=True, text=True, timeout=60, env=env).check_returncode()
+        elif user:
+            said.append(f"  a server named {SERVER} that {DISPLAY} did not write is set in Claude Code; left alone")
+        else:
+            said.append(f"  no user-scope {SERVER} server in Claude Code")
+    else:
+        said.append(f"  the claude program was not found; if it has the server, run: claude mcp remove --scope user {SERVER}")
+    remove_skills(home / ".claude" / "skills", dry, said)
+
+
+def remove(clients, dry):
+    home = Path(os.environ.get("HOME", str(Path.home())))
+    said = []
+    actions = {
+        "claude": remove_claude,
+        "codex": lambda h, d, s: remove_toml("Codex", Path(os.environ.get("CODEX_HOME", h / ".codex")) / "config.toml", h, d, s),
+        "grok": lambda h, d, s: remove_toml("Grok", h / ".grok" / "config.toml", h, d, s),
+        "cursor": lambda h, d, s: remove_json("Cursor", h / ".cursor" / "mcp.json", h, d, s),
+        "antigravity": lambda h, d, s: (remove_json("Antigravity", h / ".gemini" / "config" / "mcp_config.json", h, d, s, skills=False), remove_skills(user_skills("antigravity", h), d, s)),
+    }
+    for client in clients or list(actions):
+        actions[client](home, dry, said)
+    print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
+    if not dry:
+        print(f"\nEvery file changed has a .bak copy beside it; restart the clients so they stop {DISPLAY}'s MCP server.")
+    return 0
+
+
 PROGRAM_TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
 
 
@@ -802,6 +927,9 @@ def main():
     inst = sub.add_parser("install", help=f"register {DISPLAY}'s MCP server with Claude Code, Codex, Cursor and Antigravity for this user")
     inst.add_argument("clients", nargs="*", choices=["claude", "codex", "cursor", "antigravity", "grok"], help="which clients (default all five)")
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
+    rem = sub.add_parser("remove", help=f"take {DISPLAY}'s MCP server and skills out of the clients install wrote them to, keeping a backup of every file changed")
+    rem.add_argument("clients", nargs="*", choices=["claude", "codex", "cursor", "antigravity", "grok"], help="which clients (default all five)")
+    rem.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
     stat = sub.add_parser("status", help=f"for each agent program: found or not, its version, and where {DISPLAY}'s server, skills and instructions are for it")
     stat.add_argument("--json", action="store_true", help="print one JSON object")
     words = sys.argv[1:]
@@ -810,6 +938,8 @@ def main():
         return status(args.json)
     if args.action == "install":
         return install(args.clients, args.dry_run)
+    if args.action == "remove":
+        return remove(args.clients, args.dry_run)
     if args.action == "sync" and not args.check:
         return sync()
     return check()

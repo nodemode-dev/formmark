@@ -1,3 +1,8 @@
+---
+name: kerning-and-features
+description: Kerning groups, pairs, exceptions and locks, spacing and kerning proposals, OpenType feature code and generated features, and icon ligatures in a running FormMark. Use when kerning, spacing or writing features.
+---
+
 # Kerning and features
 
 Kerning groups, pairs, exceptions and locks, rule-based proposals, and OpenType feature code with FormMark's generated features. Every change is one undo step; reads change nothing.

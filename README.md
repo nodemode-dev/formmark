@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.11.0" src="https://img.shields.io/badge/status-Live%20--%20v0.11.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.12.0" src="https://img.shields.io/badge/status-Live%20--%20v0.12.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -38,6 +38,8 @@ FormMark is where icons and type are made in the Form family. An icon is a glyph
 ### What works in this version
 
 0.1.0 is the foundation: FormMark's launcher, engine, window, desktop shell, MCP server, skill packs, agent dock and check workflow, under its own name, ports, icon and accent. The drawing canvas, the library and font building arrive in the versions that follow, and this section says so as each one lands.
+
+0.12.0 adds agents in depth: batches of up to 500 commands as one undo step and one question, compact reads, glyphs as SVG, PNG and a proof page, prompts for an icon set, spacing and a release, example arguments and fixes in every error, the window following an agent's changes, your approval before every file an agent writes, `agents remove`, and the type design and icon design skill packs. See [Agents](.docs/wiki/Agents.md).
 
 0.11.0 adds building and exporting: OTF, TTF, variable TTF and CFF2, WOFF and WOFF2 through ufo2ft with checks before the build, CFF hinting with otfautohint and TrueType hinting with a separately fetched ttfautohint, COLR and SVG colour tables, icon fonts with stable code points, CSS, JSON and a cheatsheet, and icon exports to SVG, PNG, WebP, JPEG, PDF, ICO, ICNS, Xcode, Android, SF Symbols, TypeScript, React, Vue, Svelte, sprites and web favicons, with presets, an export basket and test installs. See [Build and export](.docs/wiki/Build-and-Export.md).
 
@@ -88,10 +90,12 @@ Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/P
 ./formmark mcp                       # the MCP server on stdio
 ./formmark cli help                  # the command line over the same catalogue
 ./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity and Grok
-./formmark agents sync | check       # write or check agents/manifest.json, the command reference and the mirrors
+./formmark agents remove [--dry-run]    # take it back out, keeping a .bak of every file changed
+./formmark agents sync | check       # write or check agents/manifest.json, AGENTS.md's tool surface, the command reference and the mirrors
+./formmark cli batch steps.json      # many commands as one undo step
 ```
 
-A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Two skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code, and `formmark-driving`, for using the running app; its `references/command-catalogue.md` lists every tool and command and is written by `agents sync`. The agent dock in the window runs a terminal and five agent programs beside your work (Claude Code, Codex, Cursor, Antigravity and Grok), each tab connected to this engine with its own key. Window, Install an agent program runs a missing program's own installer in a dock tab, where you see every line. Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it.
+A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)) and Codex ([`.codex/config.toml`](.codex/config.toml)). Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets. Agents batch hundreds of changes into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock in the window runs a terminal and five agent programs beside your work (Claude Code, Codex, Cursor, Antigravity and Grok), each tab connected to this engine with its own key. Window, Install an agent program runs a missing program's own installer in a dock tab, where you see every line. Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it.
 
 ## What FormMark sends over the network
 
@@ -119,7 +123,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.11.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, and building and exporting fonts, icon fonts and icon files; deeper agent tools and skill packs are next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.12.0: projects, imports, the glyph grid, the drawing canvas, path operations, composites, the icon studio, the icon library, the font core (font view, font info, character sets, spacing, metrics keys and the text preview), kerning with OpenType features, masters, axes and variable fonts, building and exporting fonts, icon fonts and icon files, and agent tools in depth with type and icon design skill packs; the 1.0.0 release is next. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

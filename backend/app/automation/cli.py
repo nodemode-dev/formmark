@@ -11,6 +11,9 @@ HELP = """usage: formmark-engine <command> [options]
   doc                                print the open project's summary and the revision
   undo [N]                           undo the last N changes (1 when omitted)
   redo [N]                           redo N changes undo took back
+  batch FILE|-                       run a JSON list of {command, params} steps as one undo step
+  prompt [NAME] [PARAMS]             list the agent prompts, or print one filled in
+  resource list|URI                  list the formmark:// resources, or read one (PNG as base64)
   mcp [--connect HOST:PORT|auto] [--headless]
                                      MCP server on standard input and output: a bridge to the
                                      running engine when one answers, else headless
@@ -230,7 +233,61 @@ def cmd_mcp(pos: list, opts: dict) -> int:
     return stdio.serve_headless()
 
 
-COMMANDS = {"commands": cmd_commands, "run": cmd_run, "doc": cmd_doc, "undo": history("undo"), "redo": history("redo")}
+def cmd_batch(pos: list, opts: dict) -> dict:
+    if len(pos) != 1:
+        raise Usage("batch needs one JSON file of steps, or - to read them from standard input.")
+    try:
+        text = sys.stdin.read() if pos[0] == "-" else open(pos[0], encoding="utf-8").read()
+        steps = json.loads(text)
+    except OSError as exc:
+        raise Usage("The steps file could not be read: %s." % exc.strerror)
+    except ValueError as exc:
+        raise Usage("The steps are not JSON: %s." % exc)
+    if isinstance(steps, dict):
+        steps = steps.get("steps")
+    if not isinstance(steps, list):
+        raise Usage("The steps are a JSON list like [{\"command\": \"glyph.add\", \"params\": {\"name\": \"a\"}}].")
+    url = engine()
+    if url:
+        return call(url, "formmark_batch", {"steps": steps})
+    from app.cmd import registry, runner
+
+    try:
+        return runner.run_batch(steps)
+    except (LookupError, registry.CommandError) as exc:
+        raise Failed(str(exc))
+
+
+def cmd_prompt(pos: list, opts: dict) -> dict:
+    from app.automation import prompts
+
+    if not pos:
+        return {"prompts": prompts.listing()}
+    try:
+        got = prompts.get(pos[0], params_of(pos[1:]))
+    except (LookupError, ValueError) as exc:
+        raise Failed(str(exc))
+    return {"prompt": pos[0], "text": got["messages"][0]["content"]["text"]}
+
+
+def cmd_resource(pos: list, opts: dict) -> dict:
+    if len(pos) != 1:
+        raise Usage("resource needs one formmark:// address; run resource list to see the templates.")
+    from app.automation import resources
+
+    if pos[0] == "list":
+        return {"templates": resources.TEMPLATES}
+    try:
+        found = resources.read(pos[0])
+    except (LookupError, ValueError) as exc:
+        raise Failed(str(exc))
+    if found is None:
+        raise Failed("FormMark has no resource %s; run resource list to see the templates." % pos[0])
+    return found
+
+
+COMMANDS = {"commands": cmd_commands, "run": cmd_run, "doc": cmd_doc, "undo": history("undo"), "redo": history("redo"),
+            "batch": cmd_batch, "prompt": cmd_prompt, "resource": cmd_resource}
 
 
 def main(argv: list) -> int:

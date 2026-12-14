@@ -1,3 +1,8 @@
+---
+name: font-basics
+description: A font's info and vertical metrics, the glyph table, character sets and missing glyphs, sidebearings, tabular figures, metrics keys and the preview font in a running FormMark. Use when working in a project of kind font.
+---
+
 # Font basics
 
 Font info, glyph data, character sets, spacing and metrics keys in an open font project. Each change is one undo step; read commands change nothing.

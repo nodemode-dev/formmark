@@ -1,3 +1,8 @@
+---
+name: icon-library
+description: Finding icons in FormMark's library, placing them in the open set, copying them as SVG or JSX, their licences and credit, and organizing the library when asked. Use when searching for or reusing library icons.
+---
+
 # Icon library
 
 Finding and using icons from FormMark's library: ten bundled open sets (38,971 icons), the person's imports and added projects. The library is separate from the open project; searching and reading change nothing.

@@ -1,3 +1,6 @@
+import json
+import re
+
 from app.cmd import registry
 
 PREFIX = "cmd_"
@@ -35,10 +38,56 @@ def command_hints(entry) -> dict:
     return hints(title=entry.title, read_only=entry.read_only, destructive=destructive, idempotent=idempotent, open_world=False)
 
 
+DISK = ("build.", "export.icons", "project.save", "project.save_as", "library.export", "library.backup", "library.restore")
+READS_ONLY = ("build.validate", "build.hinters", "build.verify")
+SAMPLES = {
+    "name": "A", "names": "A B C", "glyph": "A", "left": "T", "right": "o", "pairs": "T o, A V", "kind": "font",
+    "svg_path": "M100 0 L300 700 L500 0 Z", "points": "100,0 300,700 500,0", "svg": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 4h16v16H4z\"/></svg>",
+    "path": "/Users/me/Fonts/Sample.fmark", "icon": "lucide:arrow-left", "query": "arrow", "text": "Hamburgefonstiv",
+    "group": "public.kern1.O", "axis": "wght", "tag": "wght", "code": "languagesystem DFLT dflt;", "value": "1", "unicodes": "0041",
+    "anchors": "[]", "guidelines": "[]", "components": "[{\"base\": \"A\"}]", "colours": "[\"#111111\", \"#e0a800\"]", "colour": "#e0a800",
+    "base": "A", "new_name": "A.alt", "old": "#111111", "new": "#e0a800", "field": "familyName", "font": "Helvetica",
+    "source": "Regular", "target": "Bold", "set": "lucide", "sets": "lucide, tabler", "id": "my-set", "folder": "/Users/me/Exports",
+    "paths": "/Users/me/Fonts/Build", "corner": "corner.round", "layer": "A.brace.wght_500", "side": "left",
+}
+LIKE = re.compile(r"\blike ([^.;]+?)(?: or [^.;]+)?(?:[.;]|$)")
+FIRST = re.compile(r"^(\w+)(?:,| or) ")
+
+
+def _sample(p) -> str:
+    if p.name in SAMPLES:
+        return SAMPLES[p.name]
+    found = LIKE.search(p.summary or "")
+    if found:
+        return found.group(1).strip()
+    first = FIRST.match(p.summary or "")
+    return first.group(1) if first else "value"
+
+
+def writes_disk(name: str) -> bool:
+    return any(name == d or (d.endswith(".") and name.startswith(d)) for d in DISK) and name not in READS_ONLY
+
+
+def example(entry) -> dict:
+    params = {}
+    for p in entry.params:
+        if not p.required:
+            continue
+        if p.type == "boolean":
+            params[p.name] = True
+        elif p.type in ("integer", "number"):
+            params[p.name] = 24 if "grid" in p.name else 100
+        else:
+            params[p.name] = _sample(p)
+    return {"command": entry.name, "params": params}
+
+
 def command_tools() -> list[dict]:
     out = []
     for entry in registry.commands():
-        if entry.read_only:
+        if writes_disk(entry.name):
+            note = " Writes files on disk, so the person is asked first with every argument shown, even from a FormMark tab."
+        elif entry.read_only:
             note = " Only reads."
         elif entry.session:
             note = " Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window."
@@ -47,7 +96,7 @@ def command_tools() -> list[dict]:
         out.append({
             "name": tool_name(entry.name),
             "title": entry.title,
-            "description": entry.summary + note,
+            "description": entry.summary + note + " Example arguments: %s" % json.dumps(example(entry)["params"]),
             "inputSchema": entry.schema(),
             "annotations": command_hints(entry),
         })

@@ -4,12 +4,17 @@
   "app": "formmark",
   "mcp": {
     "tools": [
+      "formmark_batch",
       "formmark_execute",
       "formmark_get_doc",
       "formmark_list_commands",
       "formmark_redo",
       "formmark_status",
       "formmark_undo",
+      "cmd_agent_glyphs",
+      "cmd_agent_kerning",
+      "cmd_agent_metrics",
+      "cmd_agent_window",
       "cmd_assist_kern",
       "cmd_assist_space",
       "cmd_axis_add",
@@ -170,6 +175,10 @@
       "formmark_get_doc",
       "formmark_list_commands",
       "formmark_status",
+      "cmd_agent_glyphs",
+      "cmd_agent_kerning",
+      "cmd_agent_metrics",
+      "cmd_agent_window",
       "cmd_assist_kern",
       "cmd_assist_space",
       "cmd_build_hinters",
@@ -218,6 +227,7 @@
       "cmd_project_info"
     ],
     "approval_gated": [
+      "formmark_batch",
       "formmark_execute",
       "formmark_redo",
       "formmark_undo",
@@ -361,6 +371,26 @@
         "install-and-boot",
         "laws-and-logs",
         "verify"
+      ]
+    },
+    {
+      "name": "formmark-icon-design",
+      "sub_skills": [
+        "delivery",
+        "grid-and-keylines",
+        "making-a-set",
+        "metaphor-and-names",
+        "style"
+      ]
+    },
+    {
+      "name": "formmark-type-design",
+      "sub_skills": [
+        "character-sets",
+        "drawing-letters",
+        "release",
+        "spacing-and-kerning",
+        "variable-families"
       ]
     }
   ],

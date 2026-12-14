@@ -3,9 +3,12 @@ import re
 import threading
 
 from app import __version__
-from app.automation import forms
+from app.automation import forms, prompts
+from app.automation.resources import TEMPLATES
+from app.automation import resources as extra
 from app.cmd import registry, runner
 from app.core import config
+from app.doc.model import ModelError
 from app.doc.project import project as document
 from app.services import consent
 
@@ -18,8 +21,6 @@ META_INFO = "io.modelcontextprotocol/serverInfo"
 MAX_TEXT = 60000
 ICON_URI = "formmark://icon/%s.svg"
 RESOURCE_MAX = 2000
-ICON_TEMPLATE = {"uriTemplate": "formmark://icon/{name}.svg", "name": "icon-svg", "title": "An icon of the open set as SVG", "mimeType": "image/svg+xml"}
-LIBRARY_TEMPLATE = {"uriTemplate": "formmark://library/{set}/{name}.svg", "name": "library-svg", "title": "A library icon as SVG, like formmark://library/lucide/arrow-left.svg", "mimeType": "image/svg+xml"}
 SERVER_INFO = {"name": "formmark", "title": "FormMark", "version": __version__}
 INSTRUCTIONS = (
     "FormMark keeps one open project, an icon set or a font, whose glyphs are drawn on one grid; a revision number rises with every change. "
@@ -86,7 +87,8 @@ def t_list_commands(server, a):
     word = str(a.get("filter") or "").lower()
     if word:
         items = [i for i in items if word in i["name"].lower() or word in i["title"].lower() or word in i["summary"].lower()]
-    return _result({"total": len(items), "commands": [i | {"tool": forms.tool_name(i["name"])} for i in items]})
+    by_name = {e.name: e for e in registry.commands()}
+    return _result({"total": len(items), "commands": [i | {"tool": forms.tool_name(i["name"]), "writes_files": forms.writes_disk(i["name"]), "example": forms.example(by_name[i["name"]])} for i in items]})
 
 
 def t_get_doc(server, a):
@@ -109,6 +111,37 @@ def t_redo(server, a):
     return _result(runner.redo(int(a.get("steps", 1))))
 
 
+BATCH_MAX = 500
+
+
+def t_batch(server, a):
+    steps = a.get("steps") or []
+    if not isinstance(steps, list) or not steps or len(steps) > BATCH_MAX:
+        return _result({"ok": False, "error": "Give steps as a list of 1 to %d objects like {command: 'glyph.add', params: {name: 'a'}}." % BATCH_MAX}, True)
+    groups: dict = {}
+    for i, s in enumerate(steps):
+        if not isinstance(s, dict) or not isinstance(s.get("command"), str):
+            return _result({"ok": False, "error": "Step %d needs a command name." % (i + 1)}, True)
+        if writes_disk(s["command"]):
+            return _result({"ok": False, "error": "Step %d (%s) writes files; run it on its own so the person can see it." % (i + 1, s["command"])}, True)
+        entry = registry.resolve(s["command"])
+        if entry is None:
+            return _result({"ok": False, "error": "Step %d: there is no command %s. formmark_list_commands lists them." % (i + 1, s["command"])}, True)
+        if not entry.read_only:
+            p = s.get("params") or {}
+            target = p.get("name") or p.get("names") or p.get("left") or ""
+            groups.setdefault(entry.name, []).append(str(target))
+    if groups:
+        if len(groups) > consent.LINES_MAX:
+            return _result({"ok": False, "error": "A batch can mix at most %d kinds of change so the person can read them; split it." % consent.LINES_MAX}, True)
+        lines = tuple(("%s, %d step%s: %s" % (c, len(t), "" if len(t) == 1 else "s", ", ".join(x for x in t if x)))[: consent.LINE_MAX] for c, t in groups.items())
+        server.gate("formmark_batch", "run %d commands as one change (one undo step)" % len(steps), lines)
+    r = runner.run_batch(steps, str(a.get("label") or "")[:80])
+    for c in groups:
+        follow(c, {"names": ",".join(n for n in groups[c] if n)})
+    return _result(r)
+
+
 FIXED = [
     ("formmark_status", "Read what this FormMark is: its version, the revision, the open project's name, glyph count and whether it has unsaved changes, how many commands there are, its data folder, whether the window's engine is running, and the person's standing choice for outside agents (ask, allowed or blocked). Call it first.", _obj({}),
      forms.hints(title="Read the app's status", read_only=True, destructive=False, idempotent=True, open_world=False), t_status),
@@ -120,6 +153,10 @@ FIXED = [
      "Run any command by name with a JSON object of its parameters, for example {command: 'glyph.add', params: {name: 'A'}}. formmark_list_commands gives the names and parameters. Returns {ok, command, result, revision}. Prefer the command's own cmd_* tool, whose hints say what it changes.",
      _obj({"command": {"type": "string", "maxLength": 120}, "params": {"type": "object"}}, ["command"]),
      forms.hints(title="Run a command by name", read_only=False, destructive=True, idempotent=False, open_world=False), t_execute),
+    ("formmark_batch",
+     "Run many commands as one change: one undo step and one question to the person, who sees each kind of change and what it touches. Steps are {command, params} like formmark_execute takes, up to 500; reads may be mixed in. If any step fails, nothing in the batch is changed and the error names the step. Commands that write files cannot be batched. Returns {ok, steps, results, revision}.",
+     _obj({"steps": {"type": "array", "maxItems": BATCH_MAX, "items": {"type": "object"}}, "label": {"type": "string", "maxLength": 80}}, ["steps"]),
+     forms.hints(title="Run commands as one change", read_only=False, destructive=True, idempotent=False, open_world=False), t_batch),
     ("formmark_undo", "Undo the last changes, one step per command. Returns {revision, labels, label}: the new revision and the titles of the commands taken back, newest first. Nothing to undo answers an empty labels list.", _obj(STEPS),
      forms.hints(title="Undo the last changes", read_only=False, destructive=False, idempotent=False, open_world=False), t_undo),
     ("formmark_redo", "Redo changes that formmark_undo took back, one step each. A new change after an undo empties what can be redone. Returns {revision, labels, label}.", _obj(STEPS),
@@ -147,6 +184,38 @@ def read_only_names() -> list[str]:
     return [t["name"] for t in tool_list() if t["annotations"]["readOnlyHint"]]
 
 
+writes_disk = forms.writes_disk
+HINTS = (
+    (re.compile(r"no project is open|open a project", re.I), "Open or make a project first: cmd_project_open with an absolute path, or cmd_project_new."),
+    (re.compile(r"there is no glyph", re.I), "Read the glyph names with cmd_agent_glyphs, or add the glyph with cmd_glyph_add."),
+    (re.compile(r"there is no command", re.I), "Find the command with formmark_list_commands and a filter word."),
+    (re.compile(r"master", re.I), "Read the master names with cmd_agent_metrics."),
+    (re.compile(r"unsaved", re.I), "Save with cmd_project_save, or pass discard true if the person agreed to lose the changes."),
+)
+
+
+def fix_hint(name: str, tool: dict, error: str) -> str:
+    for pattern, hint in HINTS:
+        if pattern.search(error):
+            return hint
+    command = forms.command_of(name)
+    entry = registry.resolve(command) if command else None
+    if entry is not None:
+        return "%s Example: %s" % (forms.takes(tool["inputSchema"]), json.dumps(forms.example(entry)["params"]))
+    return forms.takes(tool["inputSchema"])
+
+
+def follow(command: str, params: dict) -> None:
+    from app.doc import events
+
+    names = []
+    for key in ("name", "names", "glyph"):
+        v = (params or {}).get(key)
+        if isinstance(v, str):
+            names += [n for n in re.split(r"[\s,]+", v) if n]
+    events.publish({"type": "agent", "command": command, "glyphs": names[:50]})
+
+
 class Server:
     def __init__(self, who: str = OUTSIDE, client: str = ""):
         self.who = who
@@ -154,7 +223,12 @@ class Server:
         self.legacy = False
         self.handlers = {n: h for n, _, _, _, h in FIXED}
 
-    def gate(self, tool: str, what: str = "", lines: tuple = ()) -> None:
+    def gate(self, tool: str, what: str = "", lines: tuple = (), disk: bool = False) -> None:
+        if disk:
+            if self.who == HEADLESS:
+                raise consent.Refused("This writes files, and FormMark is not open, so nobody can allow it. Ask the person to start the app, or to run it from FormMark's command line themselves.")
+            consent.ask(self.client or "an agent tab", tool, what, lines, every_time=True)
+            return
         if self.who == TAB:
             if consent.allowed_without_asking(tool) is False:
                 raise consent.Refused("The person has blocked agents in FormMark. Nothing was changed.")
@@ -174,14 +248,17 @@ class Server:
             return _result({"ok": False, "error": "There is no command %s. formmark_list_commands lists them." % name}, True)
         if entry.window_only:
             return _result({"ok": False, "error": entry.window_only_refusal(), "refused": True, "window_only": True}, True)
-        if not entry.read_only:
+        disk = writes_disk(entry.name)
+        if not entry.read_only or disk:
             clean = entry.clean(params)
-            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE else ())
+            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE or disk else (), disk)
         r = runner.run(name, params)
+        if r["ok"] and not entry.read_only:
+            follow(entry.name, params)
         return _result(r, not r["ok"])
 
     def capabilities(self) -> dict:
-        return {"tools": {"listChanged": False}, "resources": {"listChanged": False}}
+        return {"tools": {"listChanged": False}, "resources": {"listChanged": False}, "prompts": {"listChanged": False}}
 
     def resources(self) -> list:
         r = runner.run("project.info", {})
@@ -193,6 +270,12 @@ class Server:
 
     def read_resource(self, params: dict) -> dict:
         uri = params.get("uri") if isinstance(params, dict) else None
+        try:
+            more = extra.read(uri or "")
+        except (LookupError, ValueError, ModelError) as err:
+            raise RpcError(INVALID_PARAMS, str(err)) from None
+        if more is not None:
+            return {"contents": [more]}
         found = re.match(r"^formmark://icon/(.+)\.svg$", uri or "")
         library = re.match(r"^formmark://library/([^/]+)/(.+)\.svg$", uri or "")
         if library:
@@ -202,7 +285,7 @@ class Server:
                 raise RpcError(INVALID_PARAMS, str(err)) from None
             return {"contents": [{"uri": uri, "mimeType": "image/svg+xml", "text": r["result"]["text"]}]}
         if not found:
-            raise RpcError(INVALID_PARAMS, "FormMark's resources are formmark://icon/NAME.svg and formmark://library/SET/NAME.svg.")
+            raise RpcError(INVALID_PARAMS, "FormMark's resources are " + ", ".join(t["uriTemplate"] for t in TEMPLATES) + ".")
         r = runner.run("icon.svg", {"name": found.group(1)})
         if not r.get("ok"):
             raise RpcError(INVALID_PARAMS, r.get("error") or "The icon could not be read.")
@@ -253,15 +336,15 @@ class Server:
             return self.run_command(forms.command_of(name) or "", args, name)
         except consent.Refused as err:
             return _result({"ok": False, "error": str(err), "refused": True}, True)
-        except (LookupError, registry.CommandError) as err:
-            return _result({"ok": False, "error": str(err)}, True)
+        except (LookupError, registry.CommandError, ModelError) as err:
+            return _result({"ok": False, "error": str(err), "fix": fix_hint(name, tool, str(err))}, True)
         except Exception as err:
-            return _result({"ok": False, "error": "%s: %s" % (type(err).__name__, err)}, True)
+            return _result({"ok": False, "error": "FormMark could not finish %s (%s: %s). Nothing was changed if it was a change; check the arguments against the example, then try again." % (name, type(err).__name__, err), "fix": fix_hint(name, tool, str(err))}, True)
 
     def dispatch(self, method: str, params: dict, era: str) -> dict:
         lists = {"tools/list": "tools", "resources/list": "resources", "resources/templates/list": "resourceTemplates", "prompts/list": "prompts"}
         if method in lists:
-            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: [ICON_TEMPLATE, LIBRARY_TEMPLATE]}.get(method, list)
+            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: TEMPLATES, "prompts/list": prompts.listing}[method]
             out = {lists[method]: found()}
             if era == "modern":
                 out.update({"ttlMs": 60000, "cacheScope": "public"})
@@ -270,6 +353,11 @@ class Server:
             return self.call_tool(params)
         if method == "resources/read":
             return self.read_resource(params)
+        if method == "prompts/get":
+            try:
+                return prompts.get(str((params or {}).get("name") or ""), (params or {}).get("arguments") or {})
+            except (LookupError, ValueError) as err:
+                raise RpcError(INVALID_PARAMS, str(err)) from None
         raise RpcError(METHOD_NOT_FOUND, "Method not found: %s." % method)
 
     def handle(self, msg, era_hint: str = "") -> dict | None:

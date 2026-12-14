@@ -2,6 +2,24 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.12.0
+
+Agents in depth.
+
+For the person using it:
+
+- Anything an agent does that writes files (a build, an icon export, installing a test font, saving, exporting or restoring the library) asks you every time, with every argument shown, even when you have allowed agents or the agent runs in a dock tab.
+- An agent can make hundreds of changes as one step: one question to you, one undo.
+- The window follows an agent to the glyph it changes while you are not working in it: the grid scrolls to the glyph and rings it, or the canvas opens it. View, Follow Agents turns it off.
+- `./formmark agents remove` takes FormMark out of Claude Code, Codex, Cursor, Antigravity and Grok, keeping a backup of every file it changes.
+
+For developers:
+
+- MCP: `formmark_batch` (up to 500 steps, one undo step, all or nothing); prompts `make_icon_set`, `space_font` and `build_release`; resources for any glyph as SVG, glyphs as PNG at eight sizes and a proof page; example arguments on every command tool and `writes_files` in `formmark_list_commands`; failed calls answer `fix` beside `error`.
+- Four new read commands: `agent.glyphs`, `agent.kerning`, `agent.metrics` and `agent.window`; 159 commands and 166 MCP tools in all. `POST /api/window` carries the window's state.
+- CLI: `batch`, `prompt` and `resource`.
+- Skill packs: `formmark-type-design` and `formmark-icon-design`; `formmark-driving` 0.12.0; every pack passes the skill validator with no failure. `agents install` copies all three operating packs. `agents sync` writes AGENTS.md's tool surface from the catalogue.
+
 ## 0.11.0
 
 Build and export.

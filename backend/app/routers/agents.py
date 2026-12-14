@@ -24,6 +24,21 @@ class ResultBody(BaseModel):
     result: Result
 
 
+class WindowBody(BaseModel):
+    glyph: str = Field("", max_length=63)
+    selection: str = Field("", max_length=20000)
+    master: str = Field("", max_length=63)
+    view: str = Field("", max_length=40)
+
+
+@router.post("/window")
+def window(body: WindowBody) -> dict:
+    from app.cmd.commands import agent
+
+    agent.window_report(body.glyph, body.selection, body.master, body.view)
+    return {"ok": True}
+
+
 @router.get("/agents")
 def read() -> dict:
     return consent.state()
