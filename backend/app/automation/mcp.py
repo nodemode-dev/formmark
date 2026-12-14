@@ -3,9 +3,12 @@ import re
 import threading
 
 from app import __version__
-from app.automation import forms
+from app.automation import forms, prompts
+from app.automation.resources import TEMPLATES
+from app.automation import resources as extra
 from app.cmd import registry, runner
 from app.core import config
+from app.doc.model import ModelError
 from app.doc.project import project as document
 from app.services import consent
 
@@ -18,8 +21,6 @@ META_INFO = "io.modelcontextprotocol/serverInfo"
 MAX_TEXT = 60000
 ICON_URI = "formmark://icon/%s.svg"
 RESOURCE_MAX = 2000
-ICON_TEMPLATE = {"uriTemplate": "formmark://icon/{name}.svg", "name": "icon-svg", "title": "An icon of the open set as SVG", "mimeType": "image/svg+xml"}
-LIBRARY_TEMPLATE = {"uriTemplate": "formmark://library/{set}/{name}.svg", "name": "library-svg", "title": "A library icon as SVG, like formmark://library/lucide/arrow-left.svg", "mimeType": "image/svg+xml"}
 SERVER_INFO = {"name": "formmark", "title": "FormMark", "version": __version__}
 INSTRUCTIONS = (
     "FormMark keeps one open project, an icon set or a font, whose glyphs are drawn on one grid; a revision number rises with every change. "
@@ -240,7 +241,7 @@ class Server:
         return _result(r, not r["ok"])
 
     def capabilities(self) -> dict:
-        return {"tools": {"listChanged": False}, "resources": {"listChanged": False}}
+        return {"tools": {"listChanged": False}, "resources": {"listChanged": False}, "prompts": {"listChanged": False}}
 
     def resources(self) -> list:
         r = runner.run("project.info", {})
@@ -252,6 +253,12 @@ class Server:
 
     def read_resource(self, params: dict) -> dict:
         uri = params.get("uri") if isinstance(params, dict) else None
+        try:
+            more = extra.read(uri or "")
+        except (LookupError, ValueError, ModelError) as err:
+            raise RpcError(INVALID_PARAMS, str(err)) from None
+        if more is not None:
+            return {"contents": [more]}
         found = re.match(r"^formmark://icon/(.+)\.svg$", uri or "")
         library = re.match(r"^formmark://library/([^/]+)/(.+)\.svg$", uri or "")
         if library:
@@ -261,7 +268,7 @@ class Server:
                 raise RpcError(INVALID_PARAMS, str(err)) from None
             return {"contents": [{"uri": uri, "mimeType": "image/svg+xml", "text": r["result"]["text"]}]}
         if not found:
-            raise RpcError(INVALID_PARAMS, "FormMark's resources are formmark://icon/NAME.svg and formmark://library/SET/NAME.svg.")
+            raise RpcError(INVALID_PARAMS, "FormMark's resources are " + ", ".join(t["uriTemplate"] for t in TEMPLATES) + ".")
         r = runner.run("icon.svg", {"name": found.group(1)})
         if not r.get("ok"):
             raise RpcError(INVALID_PARAMS, r.get("error") or "The icon could not be read.")
@@ -320,7 +327,7 @@ class Server:
     def dispatch(self, method: str, params: dict, era: str) -> dict:
         lists = {"tools/list": "tools", "resources/list": "resources", "resources/templates/list": "resourceTemplates", "prompts/list": "prompts"}
         if method in lists:
-            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: [ICON_TEMPLATE, LIBRARY_TEMPLATE]}.get(method, list)
+            found = {"tools/list": tool_list, "resources/list": self.resources, "resources/templates/list": lambda: TEMPLATES, "prompts/list": prompts.listing}[method]
             out = {lists[method]: found()}
             if era == "modern":
                 out.update({"ttlMs": 60000, "cacheScope": "public"})
@@ -329,6 +336,11 @@ class Server:
             return self.call_tool(params)
         if method == "resources/read":
             return self.read_resource(params)
+        if method == "prompts/get":
+            try:
+                return prompts.get(str((params or {}).get("name") or ""), (params or {}).get("arguments") or {})
+            except (LookupError, ValueError) as err:
+                raise RpcError(INVALID_PARAMS, str(err)) from None
         raise RpcError(METHOD_NOT_FOUND, "Method not found: %s." % method)
 
     def handle(self, msg, era_hint: str = "") -> dict | None:
