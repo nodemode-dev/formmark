@@ -59,12 +59,12 @@
     "identifier": "ai.nodemode.formmark",
     "licence": "Apache-2.0",
     "state": "prelaunch",
-    "project_extensions": [],
+    "project_extensions": [".fmark"],
     "minimum_os": {
       "macos": "macOS 14",
       "windows": "",
       "linux": "glibc 2.35"
     }
   },
-  "notes_for_owner": "Made from FormAnything's template. Windows runs ./formmark in Git Bash; if that fails on its first run, set windows_shell to cmd (formmark.bat passes --config on). install_args --lite installs everything, as the app has no optional part. The app's icons are in src-tauri/icons from 0.1.0. minimum_os repeats FormCAD's, built by the same pipeline. TrueType hinting (from 0.11.0) uses ttfautohint, which is never bundled: the app downloads it from formai-binaries (tag ttfautohint-<release>) on first use."
+  "notes_for_owner": "Made from FormAnything's template. Windows runs ./formmark in Git Bash; if that fails on its first run, set windows_shell to cmd (formmark.bat passes --config on). install_args --lite installs everything, as the app has no optional part. The app's icons are in src-tauri/icons from 0.1.0. minimum_os repeats FormCAD's, built by the same pipeline. TrueType hinting (from 0.11.0) uses ttfautohint, which is never bundled: the app downloads it from formai-binaries (tag ttfautohint-<release>) on first use. From 0.13.0 the frozen engine carries assets/demo (the demo projects); .fmark is the project folder the Tauri bundle associates; THIRD-PARTY-NOTICES.txt is written by setup/notices.py and checked in ci.yml; the engine serves the window with its own Content-Security-Policy, since the main window loads from the engine and not from frontendDist."
 }
