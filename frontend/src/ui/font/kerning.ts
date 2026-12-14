@@ -56,10 +56,17 @@ class Kerning {
   private timer = 0;
   private readonly table: KernTable;
   private readonly groups: KernGroups;
+  private readonly menu = el(`<div class="ui-pop ui-kern-menu" role="menu" aria-label="Pair" hidden><div class="ui-pop-list" role="none">
+<button class="ui-pop-item" type="button" role="menuitem" data-km="exception"><span>Make exception</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="lock"><span>Lock pair</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="propose"><span>Propose by rule</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="words"><span>Words with this pair</span></button>
+<div class="ui-pop-sep"></div><button class="ui-pop-item" type="button" role="menuitem" data-km="remove"><span>Remove pair</span></button></div></div>`);
 
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
     main.append(this.root);
+    (document.getElementById('overlay-root') ?? document.body).appendChild(this.menu);
     this.svg = q<SVGSVGElement>(this.root, '.ui-kern-svg');
     this.defs = q<SVGDefsElement>(this.svg, 'defs');
     this.layer = q<SVGGElement>(this.svg, '[data-kn="glyphs"]');
@@ -78,7 +85,24 @@ class Kerning {
       if (t.name === 'kvalue') void this.setValue(Number(t.value.replace(',', '.')));
     });
     q(this.root, '[data-kpane="words"]').addEventListener('keydown', (e) => { if (!(e.target as HTMLElement).matches('input, select, textarea')) this.key(e); });
-    this.svg.addEventListener('pointerdown', (e) => this.down(e));
+    this.svg.addEventListener('pointerdown', (e) => { if (e.button === 0) this.down(e); });
+    this.svg.addEventListener('contextmenu', (e) => this.context(e));
+    this.menu.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-km]')?.dataset.km;
+      this.hideMenu();
+      const p = this.pair();
+      if (!act || !p) return;
+      if (act === 'exception') void this.exception();
+      if (act === 'lock') void this.lock();
+      if (act === 'words') void this.fillWords(this.charOf(p.left), this.charOf(p.right), '');
+      if (act === 'remove') void api.run('kern.set', { left: p.pair[0], right: p.pair[1], value: 0 }).catch(noticeError);
+      if (act === 'propose') void api.run('assist.kern', { pairs: `${p.left} ${p.right}` }).then((r) => {
+        const got = (r as { result: { proposals: Array<{ proposal: number | null }> } }).result.proposals[0];
+        setText(q(this.root, '[data-kn="source"]'), got?.proposal === null || got === undefined ? 'No proposal: one of the glyphs has no outline.' : `Proposed by rule: ${got.proposal}`);
+      }, noticeError);
+    });
+    document.addEventListener('pointerdown', (e) => { if (!this.menu.hidden && !this.menu.contains(e.target as Node)) this.hideMenu(); }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menu.hidden) { e.preventDefault(); e.stopPropagation(); this.hideMenu(); } }, true);
     document.addEventListener('formmark:view', (e) => { if ((e as CustomEvent).detail !== 'kerning' && this.isOpen) this.close(); });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.isOpen && !e.defaultPrevented && !openOverlay()) { this.close(); e.preventDefault(); }
@@ -324,6 +348,22 @@ class Kerning {
     this.svg.addEventListener('pointermove', move);
     this.svg.addEventListener('pointerup', up, { once: true });
   }
+
+  private context(e: MouseEvent): void {
+    const i = this.slotAt(e.clientX);
+    if (i <= 0 || !this.pairAt(i)) return;
+    e.preventDefault();
+    this.select(i);
+    const p = this.pair()!;
+    setText(q(this.menu, '[data-km="lock"] span'), p.locked ? 'Unlock pair' : 'Lock pair');
+    q<HTMLButtonElement>(this.menu, '[data-km="remove"]').disabled = !p.source;
+    this.menu.style.left = `${Math.min(e.clientX, window.innerWidth - 220)}px`;
+    this.menu.style.top = `${Math.min(e.clientY, window.innerHeight - 220)}px`;
+    this.menu.hidden = false;
+    q<HTMLButtonElement>(this.menu, '.ui-pop-item').focus();
+  }
+
+  private hideMenu(): void { if (!this.menu.hidden) this.menu.hidden = true; }
 
   private slotAt(clientX: number): number {
     const x = clientX - this.svg.getBoundingClientRect().left;
