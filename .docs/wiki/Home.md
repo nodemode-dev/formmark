@@ -13,6 +13,7 @@ These pages are a way in. They grow as each version lands; today FormMark makes,
 - [[Icon-Studio]] · icon sets, live strokes, SVG import, tracing, colour and the set check
 - [[Library]] · every icon you have, searchable, with licences and credits
 - [[Font-Basics]] · font info, character sets, spacing, metrics keys and the text preview
+- [[Kerning-and-Features]] · kerning groups and pairs, proposals by rule, and OpenType features
 - [[Agents]] · the dock, the five agent programs, MCP and the command line
 
 For how the branches and releases of this repository work, read `.docs/BRANCHING.md`.
