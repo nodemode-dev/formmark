@@ -5,9 +5,7 @@
 <h1 align="center">FormMark</h1>
 
 <p align="center">
-  <b>FormMark - instead of IconJar, Glyphs & FontLab: the local first icon and font studio from the FormAI family of apps.</b><br>
-  Draw icons and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts.<br>
-  Built and released for macOS, Windows and Linux. Runs on your own computer, no account. Free & open-source under Apache-2.0.
+  <b>FormMark - instead of IconJar, Glyphs & FontLab: the local first icon and font studio from the FormAI family of apps. Draw icons and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts. Built and released for macOS, Windows and Linux. Runs on your own computer, no account. Free & open-source under Apache-2.0.<br>
 </p>
 
 <p align="center">
