@@ -86,3 +86,14 @@ TrueType hinting uses ttfautohint 1.8.4 (with FreeType and HarfBuzz built in). I
 | tauri-build 2 | MIT OR Apache-2.0; build tool only, run by `src-tauri/build.rs` | `src-tauri/Cargo.toml` (`build-dependencies`), exact version in `src-tauri/Cargo.lock` |
 | windows-sys 0.61.2 (Windows) | MIT OR Apache-2.0 | `src-tauri/Cargo.toml` |
 | objc2, objc2-app-kit (macOS) | MIT OR Apache-2.0 OR Zlib | `src-tauri/Cargo.toml` |
+
+## Licence vetting, 0.13.0
+
+`THIRD-PARTY-NOTICES.txt` lists every package that ships, written by `setup/notices.py`, which CI runs with `--check` so the list cannot drift from the lock files and no GPL or AGPL package can enter what ships.
+
+For 0.13.0 every dependency was read at its source, not only the ones named above:
+
+- The window: 8 npm packages ship (OFL-1.1 fonts, MIT, and Apache-2.0 OR MIT); the rest of the lock file is build tooling that never ships.
+- The engine: 53 installed Python distributions, read from their metadata. None is GPL or AGPL. `ufonormalizer` declares no licence field; it is BSD-3-Clause by its own LICENSE file. `tqdm` (MPL-2.0 and MIT) is used unedited.
+- The desktop shell: 469 Rust crates, read with `cargo metadata`. None is GPL or AGPL and every crate declares a licence: MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0, Unlicense and their dual forms, and MPL-2.0 for 5 crates used unedited.
+- ttfautohint is not part of FormMark or its build; it is downloaded only on request from formai-binaries, as described above.
