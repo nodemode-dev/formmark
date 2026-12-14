@@ -72,15 +72,9 @@ def agent_metrics(doc) -> dict:
     return {"kind": data.get("kind"), "masters": [{"name": m.get("name"), "location": m.get("location") or {}, **{k: m["info"].get(k) for k in keys if m["info"].get(k) is not None}} for m in data["masters"]]}
 
 
-@command("window.report", "Report Window State",
-         "The window tells the engine which glyph is open, what is selected, which master shows and which view is up, so agents can read it with agent.window.",
-         params=(Param("glyph", "string", "The open glyph.", False, 63), Param("selection", "string", "Selected glyph names separated by spaces.", False, 20000),
-                 Param("master", "string", "The master that shows.", False, 63), Param("view", "string", "The view that is up, like glyph, overview, kerning or features.", False, 40)),
-         read_only=True, window_only=True, destructive=False, idempotent=True)
-def window_report(doc, glyph: str = "", selection: str = "", master: str = "", view: str = "") -> dict:
+def window_report(glyph: str = "", selection: str = "", master: str = "", view: str = "") -> None:
     with _lock:
         _window.update({"glyph": glyph or None, "selection": [n for n in selection.split() if n][:500], "master": master or None, "view": view or None, "at": time.time()})
-    return {"ok": True}
 
 
 @command("agent.window", "What the Person Sees",
