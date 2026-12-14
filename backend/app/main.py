@@ -1,5 +1,8 @@
 import asyncio
+import base64
+import hashlib
 import importlib
+import re
 import mimetypes
 import os
 from contextlib import asynccontextmanager
@@ -56,13 +59,35 @@ def register(app: FastAPI) -> None:
         app.include_router(module.router, prefix=prefix)
 
 
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
+
+
+def policy(html: str) -> str:
+    hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii") for body in INLINE_SCRIPT.findall(html)]
+    port = config.BACKEND_PORT
+    return "; ".join((
+        "default-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval' " + " ".join(hashes),
+        "style-src-elem 'self' 'unsafe-inline'",
+        "style-src-attr 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data: blob:",
+        "connect-src 'self' ws://127.0.0.1:%d ws://localhost:%d ipc: http://ipc.localhost" % (port, port),
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ))
+
+
 class Frontend(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
         target = getattr(response, "path", None)
         if target and os.path.basename(str(target)) == "index.html":
             html = Path(target).read_text(encoding="utf-8")
-            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+            return HTMLResponse(html, headers={"Cache-Control": "no-store", "Content-Security-Policy": policy(html)})
         return response
 
 
