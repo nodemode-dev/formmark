@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## A browser tab shows the app icon · 0.1.0 (index.html, public/favicon.svg)
+
+`public/favicon.svg` is a copy of `assets/app-icon/formmark.svg`, served from the window's own origin, so the shell's `img-src 'self'` allows it. The empty `data:,` icon stopped the browser asking for `/favicon.ico`; the real icon does the same and labels the tab.
+
 ## The splash shows FormMark's mark in place of the template's letter · 0.1.0 (public/splash.html)
 
 The splash draws the app icon's M, nodes and handle inline (the same paths as `assets/app-icon/formmark.svg`, viewBox cropped to the tile) at the 72 pixel size the letter had, so nothing moves, and its loading bar takes the accent `#99e05a`. The splash loads before any stylesheet, so its colours are written into it. Looked at in headless Chrome at 420 by 300.
