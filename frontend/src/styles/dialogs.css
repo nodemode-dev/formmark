@@ -16,6 +16,12 @@
 .ui-card-actions { display: flex; align-items: center; gap: var(--space-1); }
 
 .ui-dialog-settings { --dialog-w: 560px; }
+.ui-about { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: var(--space-3) var(--space-4); }
+.ui-about-mark { display: block; width: 56px; height: 56px; }
+.ui-about-name { color: var(--text-primary); font-size: var(--fs-16); font-weight: var(--fw-bold); }
+.ui-about-version { color: var(--text-secondary); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+.ui-about > p { grid-column: 1 / -1; margin: 0; }
+.ui-about-text { color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.5; }
 .ui-settings-body { display: grid; gap: var(--space-3); }
 .ui-settings-section { display: grid; gap: var(--space-2); }
 .ui-settings-section + .ui-settings-section { padding-top: var(--space-3); border-top: var(--line-w) solid var(--border-color); }

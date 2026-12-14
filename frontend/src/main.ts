@@ -4,6 +4,7 @@ import './ui/themes';
 import './ui/interface-size';
 import './ui/desktop-entry';
 import './ui/settings';
+import './ui/about';
 import './ui/topbar';
 import './ui/menubar';
 import './ui/side-panel';
