@@ -180,7 +180,7 @@ def build_manifest(tools, commands):
 
 
 def cell(text):
-    return str(text).replace("|", "\\|").replace("\n", " ")
+    return str(text).replace("|", "\\|").replace("\n", " ").replace("<", "&lt;")
 
 
 def reference_text(tools, commands):
