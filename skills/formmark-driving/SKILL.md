@@ -1,10 +1,10 @@
 ---
 name: formmark-driving
-description: "Operates a running FormMark through its MCP server (./formmark mcp, or the engine's /mcp route from a dock tab) to make, open, import and save icon sets and fonts, add, outline, rename and delete glyphs, remove overlap, combine, offset, stroke or cut paths, round corners, build accented glyphs from components and anchors, set font info, undo and redo, and run any command of the catalogue by name. Use when asked to draw or add an icon or glyph in FormMark, import an SVG path, open or save a .fmark project, import a UFO, .glyphs or font file, run a FormMark command, register the formmark MCP server with an agent program, or work from a tab of FormMark's agent dock. Covers the first call (formmark_status), the six fixed tools and the cmd_ tool made for each command, the person's approval of changes, results and refusals. Not for changing FormMark's source code, installing or building it (formmark-harness)."
+description: "Operates a running FormMark through its MCP server (./formmark mcp, or the engine's /mcp route from a dock tab) to make, open, import and save icon sets and fonts, add, outline, rename and delete glyphs, remove overlap, combine, offset, stroke or cut paths, round corners, build accented glyphs from components and anchors, import SVG icons, trace images, make live stroke and colour icons, check an icon set, set font info, undo and redo, and run any command of the catalogue by name. Use when asked to draw or add an icon or glyph in FormMark, import an SVG path, open or save a .fmark project, import a UFO, .glyphs or font file, run a FormMark command, register the formmark MCP server with an agent program, or work from a tab of FormMark's agent dock. Covers the first call (formmark_status), the six fixed tools and the cmd_ tool made for each command, the person's approval of changes, results and refusals. Not for changing FormMark's source code, installing or building it (formmark-harness)."
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.5.0"
+  pack-version: "0.6.0"
   audience: operating agent
 ---
 
@@ -19,6 +19,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | Registering the server, the first call, the person's approval, results and refusals | `sub-skills/connect-and-status/SUB-SKILL.md` |
 | Making, opening and saving projects, adding and outlining glyphs, font info, running a command by name, undo and redo | `sub-skills/projects-and-glyphs/SUB-SKILL.md` |
 | Remove overlap, booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife, previews; accented and composite glyphs, components and anchors | `sub-skills/paths-and-composites/SUB-SKILL.md` |
+| An icon set's grid and style, live stroke icons, importing SVG, tracing images, text to outlines, colour layers and palettes, variants, the set check, icon SVG resources | `sub-skills/icon-sets/SUB-SKILL.md` |
 | Working from a tab of the agent dock, beside a person in the open window | `sub-skills/agent-dock/SUB-SKILL.md` |
 
 ## Core loop
