@@ -10,7 +10,7 @@
   <link rel="preload" href="/fonts/inter/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    :root { background: #111111; }
+    :root { background: #000000; }
     :root[data-theme="light"] { background: #ecebe6; }
     html, body { height: 100%; margin: 0; overflow: hidden; }
     #app { visibility: hidden; }
@@ -18,7 +18,12 @@
   </style>
   <script>
 try {
-  if (localStorage.getItem('formmark.theme') === 'light') document.documentElement.dataset.theme = 'light';
+  var look = JSON.parse(localStorage.getItem('formmark.lookVars') || 'null'), root = document.documentElement, name;
+  if (look && look.vars) {
+    for (name in look.vars) root.style.setProperty(name, look.vars[name]);
+    if (look.mode === 'light') root.dataset.theme = 'light';
+    root.style.background = look.vars['--bg-primary'];
+  } else if (localStorage.getItem('formmark.theme') === 'light') root.dataset.theme = 'light';
 } catch (e) {}
 if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) document.documentElement.dataset.shell = 'mac';
   </script>
