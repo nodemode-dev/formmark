@@ -210,12 +210,37 @@ def reference_text(tools, commands):
     return "\n".join(lines) + "\n"
 
 
+SURFACE_HEAD = "## Tool surface"
+
+
+def agents_text(tools, commands):
+    if BACKEND not in sys.path:
+        sys.path.insert(0, BACKEND)
+    from app.automation import forms, prompts, resources
+
+    hand = (read_text("AGENTS.md") or "").split("\n" + SURFACE_HEAD + "\n", 1)[0].rstrip("\n")
+    fixed = [t["name"] for t in tools if not t["name"].startswith(forms.PREFIX)]
+    writes = sorted(own_tool(c["name"]) for c in commands if forms.writes_disk(c["name"]))
+    lines = [
+        hand, "", SURFACE_HEAD, "",
+        f"Written by `./{LAUNCHER} agents sync` from the command catalogue; `./{LAUNCHER} agents check` fails when it differs.",
+        "",
+        f"- {len(tools)} MCP tools: {len(fixed)} fixed ({', '.join(f'`{n}`' for n in fixed)}) and one `cmd_` tool for each of the {len(commands)} commands, with example arguments in each description.",
+        f"- Asked every time, with every argument shown, because they write files: {', '.join(f'`{n}`' for n in writes)}.",
+        f"- Prompts: {', '.join(f'`{p['name']}` ({p['title'].lower()})' for p in prompts.listing())}.",
+        f"- Resources: {', '.join(f'`{t['uriTemplate']}`' for t in resources.TEMPLATES)}.",
+        f"- Skill packs: {', '.join(f'`{n}`' for n in USE_SKILLS)} for operating agents; `formmark-harness` for changing FormMark itself.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def generated():
     tools = mcp_tools()
     commands = catalogue()
     return {
         MANIFEST_REL: (MANIFEST, json.dumps(build_manifest(tools, commands), indent=2, ensure_ascii=False) + "\n"),
         REFERENCE_REL: (REFERENCE, reference_text(tools, commands)),
+        "AGENTS.md": (os.path.join(ROOT, "AGENTS.md"), agents_text(tools, commands)),
     }
 
 
