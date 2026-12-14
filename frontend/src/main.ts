@@ -10,6 +10,8 @@ import './ui/menubar';
 import './ui/side-panel';
 import './ui/project-dialogs';
 import './ui/project-view';
+import './ui/canvas/index';
+import './ui/shortcuts';
 import './ui/open-from-system';
 import './ui/status';
 import './dock-adapter';

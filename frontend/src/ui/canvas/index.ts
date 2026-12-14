@@ -1,0 +1,212 @@
+import { onShellMounted } from '../../app';
+import { api } from '../../io/api';
+import { commands, keyLabel } from '../commands';
+import { el, q, setAttr, setText } from '../dom';
+import { icon } from '../icons';
+import { notice, noticeError } from '../notice';
+import { projectStore } from '../project-store';
+import { mountContext } from './context';
+import { Editor, type Pointer } from './editor';
+import { closeContour, copyContours, deletePoints, isClosed, isOn, key, openAt, pathD, reverseContour, setStart, unkey } from './geometry';
+import { mountInspector } from './inspector';
+import { mountRulers } from './rulers';
+import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
+
+interface ToolSpec { id: string; title: string; key: string; icon: string }
+
+export const TOOLS: ToolSpec[] = [
+  { id: 'select', title: 'Select and move points', key: 'V', icon: 'toolSelect' },
+  { id: 'pen', title: 'Pen: click for corners, drag for curves', key: 'P', icon: 'toolPen' },
+  { id: 'curvature', title: 'Curvature: click smooth points', key: 'C', icon: 'toolCurve' },
+  { id: 'rect', title: 'Rectangle (Shift square, Alt from centre)', key: 'R', icon: 'toolRect' },
+  { id: 'ellipse', title: 'Ellipse (Shift circle, Alt from centre)', key: 'E', icon: 'toolEllipse' },
+  { id: 'polygon', title: 'Polygon and star', key: 'Y', icon: 'toolPolygon' },
+  { id: 'measure', title: 'Measure distances and stems', key: 'M', icon: 'toolMeasure' },
+  { id: 'hand', title: 'Hand: pan (or hold Space)', key: 'H', icon: 'toolHand' },
+  { id: 'zoom', title: 'Zoom: click in, Alt-click out, drag an area', key: 'Z', icon: 'toolZoom' },
+];
+
+let editor: Editor | null = null;
+export const glyphEditor = (): Editor | null => editor;
+
+function typing(e: KeyboardEvent): boolean {
+  const t = e.target;
+  return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+}
+
+function svgDocument(ed: Editor, contoursIdx: number[]): string {
+  const cs = (contoursIdx.length ? contoursIdx.map((i) => ed.contours[i]) : ed.contours).map((c) => c.map((p) => ({ ...p, y: ed.ascender - p.y })));
+  const height = ed.ascender - ed.descender;
+  const width = Math.max(1, ed.glyph?.width ?? height);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><path d="${pathD(cs)}"/></svg>`;
+}
+
+function mount(main: HTMLElement): Editor {
+  const ed = new Editor(main);
+  for (const t of [selectTool(ed), penTool(ed), curvatureTool(ed), shapeTool(ed, 'rect'), shapeTool(ed, 'ellipse'), shapeTool(ed, 'polygon'), measureTool(ed), handTool(ed), zoomTool(ed)]) ed.addTool(t);
+  const bar = q(ed.section, '.ui-editor-bar');
+  bar.append(el(`<div class="ui-editor-bar-inner"><button class="ui-btn" type="button" data-act="back">${icon('back')}<span>All glyphs</span></button>
+<button class="ui-icon-btn" type="button" data-act="prev" title="Previous glyph" aria-label="Previous glyph">${icon('chevronLeft')}</button><span class="ui-editor-name"></span><button class="ui-icon-btn" type="button" data-act="next" title="Next glyph" aria-label="Next glyph">${icon('chevronRight')}</button>
+<label class="ui-editor-context">Context<input class="ui-input" name="context" placeholder="nn@nn or /a/b" autocomplete="off" spellcheck="false" maxlength="200"></label>
+<span class="ui-editor-status" aria-live="polite"></span><button class="ui-btn" type="button" data-act="fit">Fit</button><span class="ui-editor-zoom"></span></div>`));
+  const rail = q(ed.section, '.ui-rail');
+  for (const t of TOOLS) rail.append(el(`<button class="ui-icon-btn ui-rail-btn" type="button" data-tool="${t.id}" title="${t.title} (${t.key})" aria-label="${t.title}" aria-pressed="false">${icon(t.icon)}</button>`));
+  const paintRail = (): void => rail.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => setAttr(b, 'aria-pressed', String(b.dataset.tool === ed.tool.id)));
+  rail.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tool]'); if (b?.dataset.tool) { ed.useTool(b.dataset.tool); paintRail(); ed.canvas.focus({ preventScroll: true }); } });
+  mountRulers(ed);
+  mountContext(ed);
+  mountInspector(ed);
+  const name = q(bar, '.ui-editor-name');
+  const zoom = q(bar, '.ui-editor-zoom');
+  const contextInput = q<HTMLInputElement>(bar, '[name="context"]');
+  contextInput.addEventListener('input', () => { ed.context = contextInput.value; ed.invalidate('context'); });
+  contextInput.addEventListener('keydown', (e) => e.stopPropagation());
+  ed.onRender((what) => {
+    if (what.has('view')) setText(zoom, `${Math.round(ed.camera.scale * 1000) / 10}%`);
+    if (what.has('glyph') && ed.glyph) setText(name, ed.glyph.name);
+    if (what.has('view')) paintRail();
+  });
+  const step = (by: number): void => {
+    const list = projectStore.doc.glyphs ?? [];
+    const at = list.findIndex((g) => g.name === ed.glyph?.name);
+    const next = list[(at + by + list.length) % list.length];
+    if (next) void ed.open(next.name);
+  };
+  bar.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'back') ed.close();
+    else if (b.dataset.act === 'prev') step(-1);
+    else if (b.dataset.act === 'next') step(1);
+    else if (b.dataset.act === 'fit') ed.fit();
+  });
+
+  let held = false;
+  let spaceHand: string | null = null;
+  let clicks = 0;
+  let lastDown = 0;
+  const pointer = (e: PointerEvent | MouseEvent): Pointer => {
+    const r = ed.canvas.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const f = ed.camera.toFont(sx, sy);
+    return { x: f.x, y: f.y, sx, sy, shift: e.shiftKey, alt: e.altKey, mod: e.metaKey || e.ctrlKey, button: e.button, clicks };
+  };
+  ed.canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 1) { spaceHand = ed.tool.id; ed.useTool('hand'); }
+    else if (e.button !== 0) return;
+    const now = performance.now();
+    clicks = now - lastDown < 350 ? clicks + 1 : 1;
+    lastDown = now;
+    ed.canvas.setPointerCapture(e.pointerId);
+    ed.canvas.focus({ preventScroll: true });
+    held = true;
+    ed.tool.down(pointer(e));
+  });
+  ed.canvas.addEventListener('pointermove', (e) => ed.tool.move(pointer(e), held));
+  const lift = (e: PointerEvent): void => {
+    if (!held) return;
+    held = false;
+    ed.tool.up(pointer(e));
+    if (spaceHand && e.button === 1) { ed.useTool(spaceHand); spaceHand = null; paintRail(); }
+  };
+  ed.canvas.addEventListener('pointerup', lift);
+  ed.canvas.addEventListener('pointercancel', lift);
+  ed.canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = ed.canvas.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) ed.camera.zoomAt(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top);
+    else ed.camera.pan(-e.deltaX, -e.deltaY);
+    ed.invalidate('view');
+  }, { passive: false });
+
+  const contourOp = (fn: (c: ReturnType<typeof copyContours>[number], i: number) => ReturnType<typeof copyContours>[number]): void => {
+    const cs = copyContours(ed.contours);
+    const picked = [...ed.sel].map(unkey).filter((r) => isOn(cs[r.c][r.i]));
+    if (!picked.length) { notice('Select a point first.', 'info'); return; }
+    const seen = new Set<number>();
+    for (const r of picked) { if (seen.has(r.c)) continue; seen.add(r.c); cs[r.c] = fn(cs[r.c], r.i); }
+    ed.sel.clear();
+    void ed.commit(cs);
+  };
+
+  const canvasKey = (e: KeyboardEvent): boolean => {
+    if (!ed.isOpen || typing(e) || document.querySelector('.ui-scrim:not([hidden])')) return false;
+    if (ed.tool.key?.(e)) return true;
+    const mod = e.metaKey || e.ctrlKey;
+    if (e.key === ' ' && !spaceHand && !held) { spaceHand = ed.tool.id; ed.useTool('hand'); paintRail(); return true; }
+    if (mod && (e.key === '=' || e.key === '+')) { ed.camera.zoomAt(1.25, ed.camera.width / 2, ed.camera.height / 2); ed.invalidate('view'); return true; }
+    if (mod && e.key === '-') { ed.camera.zoomAt(0.8, ed.camera.width / 2, ed.camera.height / 2); ed.invalidate('view'); return true; }
+    if (mod && e.key === '0') { if (e.altKey) ed.fitSelection(); else ed.fit(); return true; }
+    if (mod && e.key === '1') { ed.camera.zoomTo(1); ed.invalidate('view'); return true; }
+    if (mod && e.key.toLowerCase() === 'a') { ed.sel = new Set(ed.contours.flatMap((c, ci) => c.map((_, i) => key({ c: ci, i })))); ed.invalidate('overlay'); return true; }
+    if (!mod && !e.altKey && e.key.length === 1) {
+      const t = TOOLS.find((x) => x.key === e.key.toUpperCase());
+      if (t) { ed.useTool(t.id); paintRail(); return true; }
+    }
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    if (arrows[e.key] && ed.sel.size) {
+      const by = e.shiftKey && mod ? 100 : e.shiftKey ? 10 : 1;
+      nudge(ed, arrows[e.key][0] * by, arrows[e.key][1] * by);
+      return true;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelection(ed, deletePoints); return true; }
+    if (e.key === 'Escape') {
+      if (ed.sel.size) { ed.sel.clear(); ed.invalidate('overlay'); return true; }
+      ed.close();
+      return true;
+    }
+    return false;
+  };
+  document.addEventListener('keydown', (e) => { if (canvasKey(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('keyup', (e) => { if (e.key === ' ' && spaceHand && ed.isOpen) { ed.useTool(spaceHand); spaceHand = null; paintRail(); } }, true);
+
+  const copy = async (cut: boolean): Promise<void> => {
+    const which = selectedContours(ed);
+    const text = svgDocument(ed, which);
+    try { await navigator.clipboard.writeText(text); } catch { notice('The clipboard is not available here.', 'error'); return; }
+    notice(cut ? 'Cut as SVG.' : 'Copied as SVG.', 'ok');
+    if (cut) {
+      const drop = new Set(which.length ? which : ed.contours.map((_, i) => i));
+      ed.sel.clear();
+      void ed.commit(ed.contours.filter((_, i) => !drop.has(i)));
+    }
+  };
+  const paste = async (): Promise<void> => {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { notice('The clipboard is not available here.', 'error'); return; }
+    if (!ed.glyph || !text.trim()) return;
+    try {
+      await api.run('glyph.paste_svg', { name: ed.glyph.name, svg: text.trim(), fit: false, master: ed.glyph.master });
+      void ed.load(ed.glyph.name);
+    } catch (err) { noticeError(err); }
+  };
+  document.addEventListener('copy', (e) => { if (ed.isOpen && !typing(e as unknown as KeyboardEvent)) { e.preventDefault(); void copy(false); } });
+  document.addEventListener('cut', (e) => { if (ed.isOpen && !typing(e as unknown as KeyboardEvent)) { e.preventDefault(); void copy(true); } });
+  document.addEventListener('paste', (e) => { if (ed.isOpen && !typing(e as unknown as KeyboardEvent)) { e.preventDefault(); void paste(); } });
+
+  projectStore.onChange(({ kind, names, doc }) => {
+    if (!ed.isOpen || !ed.glyph) return;
+    if (!doc.open) { ed.close(); return; }
+    if (!doc.glyphs?.some((g) => g.name === ed.glyph!.name)) { ed.close(); return; }
+    if (kind === 'all' || (kind === 'glyphs' && names.has(ed.glyph.name))) void ed.load(ed.glyph.name);
+    if (kind === 'all') ed.invalidate('metrics', 'grid', 'context');
+  });
+
+  const editing = (): boolean => ed.isOpen && !!ed.glyph;
+  commands.add(
+    { id: 'glyph.edit', title: 'Edit Glyph', summary: 'Open the selected glyph on the canvas (or double-click it, or press Enter).', icon: 'toolPen', group: 'Glyph', enabled: () => projectStore.doc.open, run: () => { const sel = document.querySelector<HTMLElement>('.ui-cell.is-selected'); const n = sel?.dataset.key ?? projectStore.doc.glyphs?.[0]?.name; if (n) void ed.open(n); } },
+    { id: 'glyph.close_editor', title: 'Back to All Glyphs', summary: 'Leave the canvas for the glyph grid.', icon: 'back', group: 'Glyph', enabled: editing, run: () => ed.close() },
+    { id: 'glyph.reverse', title: 'Reverse Contour Direction', summary: 'Reverse the direction of the contours with a selected point, or every contour.', icon: 'redo', group: 'Glyph', enabled: editing, run: () => { const which = selectedContours(ed); const cs = ed.contours.map((c, i) => (!which.length || which.includes(i) ? reverseContour(c) : c)); ed.sel.clear(); void ed.commit(cs); } },
+    { id: 'glyph.set_start', title: 'Set Start Point', summary: 'Make the selected on-curve point the start of its contour.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c, i) => setStart(c, i)) },
+    { id: 'glyph.open_contour', title: 'Open Contour at Point', summary: 'Cut a closed contour open at the selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c, i) => (isClosed(c) ? openAt(c, i) : c)) },
+    { id: 'glyph.close_contour', title: 'Close Contour', summary: 'Close the open contour with a selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c) => closeContour(c)) },
+    { id: 'glyph.delete_points', title: 'Delete Points', summary: 'Delete the selected points and close the gap (Delete or Backspace).', icon: 'delete', group: 'Glyph', enabled: editing, run: () => deleteSelection(ed, deletePoints) },
+    { id: 'glyph.copy_svg', title: 'Copy as SVG', summary: 'Copy the selected contours, or the whole glyph, as an SVG other apps paste.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void copy(false) },
+    { id: 'glyph.paste_svg_here', title: 'Paste SVG', summary: 'Add the SVG path or SVG document on the clipboard to this glyph.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void paste() },
+    { id: 'canvas.fit', title: 'Fit Glyph in Window', summary: `Zoom the canvas to the whole glyph (${keyLabel('Mod+0')}).`, icon: 'actualSize', group: 'View', enabled: editing, run: () => ed.fit() },
+    { id: 'canvas.fit_selection', title: 'Zoom to Selection', summary: `Zoom the canvas to the selected points (${keyLabel('Mod+Alt+0')}).`, icon: 'zoomIn', group: 'View', enabled: editing, run: () => ed.fitSelection() },
+  );
+  return ed;
+}
+
+onShellMounted(({ hosts }) => { editor = mount(hosts.main); });

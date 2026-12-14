@@ -165,6 +165,12 @@ onShellMounted(({ hosts }) => {
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(cells.length - 1);
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); void runCommand('glyph.delete', { name: selected }); }
+    else if (e.key === 'Enter') { e.preventDefault(); commands.run('glyph.edit'); }
+  });
+
+  grid.addEventListener('dblclick', (e) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.ui-cell');
+    if (cell?.dataset.key) { select(cell.dataset.key, false); commands.run('glyph.edit'); }
   });
 
   form.addEventListener('submit', (e) => {
