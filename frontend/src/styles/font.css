@@ -16,7 +16,7 @@
 .ui-fontlist-table tr:hover td { background: var(--surface-2); }
 
 .ui-main[data-preview] > :not(.ui-preview) { display: none; }
-.ui-preview { grid-area: 1 / 1; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-4) 0; background: var(--bg-primary); }
+.ui-preview { grid-area: 1 / 1; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-4) 0; background: var(--bg-primary); }
 .ui-preview[hidden] { display: none; }
 .ui-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ui-preview-bar select.ui-input { width: auto; max-width: 220px; }
@@ -25,6 +25,10 @@
 .ui-preview-bar [data-pv="close"] { margin-left: auto; }
 .ui-preview-text { resize: vertical; min-height: 56px; font-size: var(--fs-14); }
 .ui-preview-note { min-height: 1.4em; }
+.ui-preview-feats { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: 24px; }
+.ui-chip { height: 24px; padding: 0 var(--space-2); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-12); cursor: pointer; }
+.ui-chip.is-on { border-color: var(--accent-color); background: var(--accent-soft); color: var(--text-primary); }
+.ui-chip.is-off { color: var(--text-secondary); text-decoration: line-through; }
 .ui-preview-scroll { overflow: auto; min-height: 0; padding: var(--space-4); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
 .ui-preview-svg { display: block; fill: var(--text-primary); }
 
