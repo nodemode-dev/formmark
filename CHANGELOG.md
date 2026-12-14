@@ -2,6 +2,25 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.16.0
+
+A window that works at its smallest: the menus fold into More, the side panel folds by itself, and the Icon Library fits the room it has.
+
+For the person using it:
+
+- **Menus:** in a window too narrow for all eleven menus, the ones that do not fit are under More at the end of the bar. Before, they ran on under Undo, Redo and Search, and at the smallest window Window and Help could not be clicked.
+- **Side panel:** at 900 pixels wide and under it folds to its icons by itself, and comes back when the window is wider. At the smallest window it no longer disappears.
+- **Icon Library:** the search box, the filters and the icons keep clear of the panel at the right in a small window, where they ran under it. The filters take fewer rows at every size, so more icons show.
+- **Icon Library:** the panel at the right stays empty until you choose an icon. It showed an empty picture and buttons that did nothing.
+- **Glyph editor:** an icon set, or a font with one master, no longer shows a Masters section with nothing in it, and "Fix order, starts and directions" shows only for a glyph whose masters disagree.
+- **Kerning:** opens with letters your font has. A font with few of the letters in the usual line of words opened on a nearly blank canvas.
+
+For developers:
+
+- `MenuBar` keeps a More button after the last menu and fits the bar from a `ResizeObserver` (`fit`, `near`, `byLetter` in `ui/menubar.ts`); a folded menu is `hidden` and listed under More from its own definition.
+- `.ui-main` is a size container named `ui-main`; the Icon Library's columns and filter bar are container queries on it. The side panel's hide rule is `max-width: 719px`, and the first-paint script folds the panel at `innerWidth <= 900`.
+- `.ui-insp [hidden] { display: none; }` replaces the per-part list in `styles/canvas.css`.
+
 ## 0.15.0
 
 FormDeck's Home, a side panel that folds to a minirail, and the family's Preferences.
