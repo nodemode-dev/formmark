@@ -58,7 +58,20 @@ export class ProjectStore {
     const onlyGlyphs = this.current.open && e.revision === this.current.revision + 1 && !!e.changed?.length
       && e.changed.every((p) => { const m = GLYPH_PATH.exec(p); if (m) names.add(m[1]); return !!m; });
     if (!onlyGlyphs) { void this.load(); return; }
-    void this.patch(e, names);
+    void this.patch(e, this.withUsers(names));
+  }
+
+  private withUsers(names: Set<string>): Set<string> {
+    const all = new Set(names);
+    const glyphs = this.current.glyphs ?? [];
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const g of glyphs) {
+        if (!all.has(g.name) && g.components?.some((b) => all.has(b))) { all.add(g.name); grew = true; }
+      }
+    }
+    return all;
   }
 
   private async patch(e: DocEvent, names: Set<string>): Promise<void> {

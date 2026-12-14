@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The frozen engine carries skia-pathops · 0.5.0 (setup/freeze_backend, setup/freeze_backend.bat)
+
+PyInstaller follows `import pathops` to the compiled `pathops._pathops` module on its own, but the package also loads submodules by name, so the freeze asks for all of them with `--collect-submodules pathops`, as it does for fontTools and glyphsLib. Skia is compiled into that one extension module in the wheel, so there is no separate shared library to collect.
+
 ## agents install registers FormMark for Grok in ~/.grok/config.toml · 0.2.0 (setup/agents.py)
 
 Grok reads user MCP servers from `~/.grok/config.toml` under `[mcp_servers.<name>]`, in Codex's TOML form, so the Codex writer became `install_toml(label, cfg, block, ...)` shared by both: the same backup before a write, the same merge that keeps every other table, the same refusal to touch a `formmark` entry FormMark did not write. Grok's block carries only `command` and `args`; Codex's timeouts are Codex's own keys. `agents status` reports Grok's user entry and the repository's `.mcp.json` (which Grok reads like Claude Code), and `install` without names now does all five programs. Exercised in a temporary home: the table was added after an existing one, a backup was made, a second run said it was already there.

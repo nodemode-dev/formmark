@@ -2,4 +2,5 @@
 - [[Getting-Started]]
 - [[Projects]]
 - [[Drawing]]
+- [[Paths-and-Components]]
 - [[Agents]]

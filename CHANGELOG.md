@@ -2,6 +2,29 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.5.0
+
+Path operations, components and anchors, and a gold accent.
+
+For the person using it:
+
+- A Path menu: Remove Overlap (Ctrl+Shift+O, Command+Shift+O on a Mac), Union, Subtract, Intersect and Exclude, Correct Path Direction (Ctrl+Shift+R), Add Extremes, Remove Redundant Points, Simplify, Offset Outline, Outline Stroke with caps, joins and dashes, Round Corners with a smooth option, Ink Trap and Slant with rotation correction. Curves stay curves.
+- Offset, stroke, simplify, corners, ink traps and slant show their result on the canvas as you change the numbers, before you apply them.
+- The knife (K) cuts an outline along a line into pieces that meet exactly.
+- Align contours to each other, or one contour to the glyph's width and height, and distribute three or more evenly.
+- Build Composite makes accented glyphs from their parts: Aacute from A and acutecomb, placed by anchors. Composites follow every later change to their parts, in the grid and on the canvas.
+- Anchors show on the canvas, and the inspector adds, renames, moves and removes them, lists a glyph's components (click one to open it) and aligns them.
+- FormMark's colour is now gold. A look saved with the old default green changes to gold; an accent you picked yourself is kept.
+- Escape that closes a menu no longer also leaves the glyph.
+
+For developers:
+
+- `backend/app/doc/paths.py`: path geometry on skia-pathops 0.9.2 (BSD-3-Clause), the library ufo2ft removes overlaps with, plus FormMark's own direction, extremes, redundant points, simplify, fillets, ink traps, slant and knife. Each answers in under 50 ms on DejaVu Sans' largest glyph (1213 points).
+- New engine commands: `path.remove_overlap`, `path.boolean`, `path.correct_direction`, `path.add_extremes`, `path.remove_redundant`, `path.simplify`, `path.offset`, `path.stroke`, `path.round_corners`, `path.ink_trap`, `path.slant`, `path.knife` and the read-only `path.preview`; `glyph.add_component`, `glyph.set_components`, `glyph.users`, `glyph.set_anchors`, `glyph.add_anchor`, `glyph.align_components` and `glyph.build`. 40 commands and 46 MCP tools in all.
+- The window's store refreshes every glyph that uses a changed glyph as a component, through any depth.
+- The freeze collects `pathops`; NOTICE lists skia-pathops and Skia.
+- The formmark-driving pack gains a paths-and-composites sub-skill.
+
 ## 0.4.0
 
 The canvas: draw and edit icons and glyphs by hand.

@@ -2,8 +2,8 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --accent-color: #99e05a;
-  --accent-color-dim: #99e05a33;
+  --accent-color: #e8b546;
+  --accent-color-dim: #e8b54633;
   --accent-line: color-mix(in srgb, var(--accent-color) 48%, var(--border-light));
   --accent-soft: color-mix(in srgb, var(--accent-color) 20%, var(--bg-secondary));
   --accent-ink: color-mix(in srgb, var(--accent-color) 80%, var(--text-primary));
@@ -20,7 +20,7 @@
   --text-primary: #f7f7f7;
   --text-secondary: #a4a4a4;
   --text-muted: #717072;
-  --text-on-accent: #0d1208;
+  --text-on-accent: #1a1405;
 
   --surface-0: var(--bg-primary);
   --surface-1: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-tertiary));
@@ -43,8 +43,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --accent-color: #3d6f14;
-  --accent-color-dim: #3d6f1429;
+  --accent-color: #7a5a0c;
+  --accent-color-dim: #7a5a0c29;
 
   --bg-primary: #ecebe6;
   --bg-secondary: #f7f6f1;

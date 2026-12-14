@@ -3,6 +3,9 @@
 
 .ui-dialog { width: min(var(--dialog-w), calc(100vw - var(--space-8))); max-height: calc(100vh - 20vh); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface-2); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-xl); box-shadow: var(--shadow-window); outline: none; }
 .ui-dialog-palette { width: min(var(--palette-w), calc(100vw - var(--space-8))); }
+.ui-scrim:has(.ui-dialog-path) { background: transparent; justify-content: flex-end; padding: calc(var(--ctl-lg) * 2) var(--space-4) 0 0; }
+.ui-dialog-path { --dialog-w: 300px; }
+.ui-path-count { min-height: 2.8em; }
 .ui-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: var(--ctl-lg); padding: 0 var(--space-2) 0 var(--space-4); border-bottom: var(--line-w) solid var(--border-color); }
 .ui-dialog-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); font-weight: var(--fw-bold); color: var(--text-primary); }
 .ui-dialog-body { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; }

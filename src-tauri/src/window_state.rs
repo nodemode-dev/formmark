@@ -123,7 +123,7 @@ const CRASH_WINDOW: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const CRASH_PAGE: &str = concat!(
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>FormMark</title><style>",
-    ":root{--bg-primary:#111111;--border-light:#34333a;--text-primary:#f7f7f7;--text-secondary:#a4a4a4;--accent-color:#9a7bd8;--text-on-accent:#ffffff}",
+    ":root{--bg-primary:#111111;--border-light:#34333a;--text-primary:#f7f7f7;--text-secondary:#a4a4a4;--accent-color:#e8b546;--text-on-accent:#1a1405}",
     "body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg-primary);color:var(--text-primary);font:15px system-ui,sans-serif}",
     "main{max-width:30em;padding:24px}h1{font-size:20px;margin:0 0 12px}p{line-height:1.5;margin:0 0 20px;color:var(--text-secondary)}",
     "a{display:inline-block;margin-right:10px;padding:8px 18px;border-radius:6px;border:1px solid var(--border-light);color:var(--text-primary);text-decoration:none}",
