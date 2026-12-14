@@ -5,6 +5,7 @@ import { el, q, setAttr, setText } from '../dom';
 import { icon } from '../icons';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { mountAnchorsPanel } from './anchors-panel';
 import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
@@ -60,6 +61,7 @@ function mount(main: HTMLElement): Editor {
   mountContext(ed);
   mountInspector(ed);
   mountPathMenu(ed);
+  mountAnchorsPanel(ed);
   const name = q(bar, '.ui-editor-name');
   const zoom = q(bar, '.ui-editor-zoom');
   const contextInput = q<HTMLInputElement>(bar, '[name="context"]');
