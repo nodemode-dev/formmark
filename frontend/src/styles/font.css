@@ -28,6 +28,19 @@
 .ui-preview-scroll { overflow: auto; min-height: 0; padding: var(--space-4); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
 .ui-preview-svg { display: block; fill: var(--text-primary); }
 
+.ui-main[data-spacing] > :not(.ui-spacing) { display: none; }
+.ui-spacing { grid-area: 1 / 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-4) 0; background: var(--bg-primary); }
+.ui-spacing[hidden] { display: none; }
+.ui-spacing-text { flex: 1 1 260px; min-width: 200px; font-size: var(--fs-14); }
+.ui-spacing-num { width: 72px; font-variant-numeric: tabular-nums; }
+.ui-spacing-scroll { outline: none; }
+.ui-spacing-svg { display: block; }
+.ui-sp-box { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.ui-sp-side { fill: var(--accent-color-dim); }
+.ui-sp-ink { fill: var(--text-primary); }
+.is-selected > .ui-sp-box { stroke: var(--accent-color); }
+.is-selected > .ui-sp-side { fill: var(--accent-soft); }
+
 @media print {
   :root[data-printing="preview"] body * { visibility: hidden; }
   :root[data-printing="preview"] .ui-preview-scroll, :root[data-printing="preview"] .ui-preview-scroll * { visibility: visible; }
