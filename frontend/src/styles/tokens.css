@@ -120,6 +120,10 @@
   --panel-w: 264px;
   --main-max-w: 960px;
   --row-h: 36px;
+  --editor-bar-h: 44px;
+  --rail-w: 44px;
+  --ruler-w: 20px;
+  --inspector-w: 248px;
   --cell-w: 96px;
   --cell-art: 72px;
   --cell-h: 116px;
