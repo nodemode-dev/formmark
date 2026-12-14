@@ -236,6 +236,36 @@ def export_preset(doc, name: str, formats: str = "svg", options: str = "", remov
     return {"presets": presets}
 
 
+@command("build.verify", "Verify Built Fonts",
+         "Open built fonts again and round trip each through fontTools' TTX XML and back, reporting the tables, glyph count, axes and any table that fails. Takes files or a build folder.",
+         params=(Param("paths", "string", "Font files or a folder, separated by new lines.", True, 20000),), read_only=True, destructive=False, idempotent=True)
+def build_verify(doc, paths: str) -> dict:
+    import io
+
+    from fontTools.ttLib import TTFont
+
+    files = []
+    for line in [p.strip() for p in paths.splitlines() if p.strip()]:
+        p = Path(line).expanduser()
+        files += sorted(f for f in p.iterdir() if f.suffix.lower() in (".otf", ".ttf", ".woff", ".woff2")) if p.is_dir() else [p]
+    out = []
+    for f in files[:200]:
+        row = {"file": str(f), "ok": False}
+        try:
+            font = TTFont(f)
+            xml = io.StringIO()
+            font.saveXML(xml)
+            back = TTFont()
+            back.importXML(io.StringIO(xml.getvalue()))
+            back.save(io.BytesIO())
+            row.update(ok=True, tables=sorted(font.keys()), glyphs=len(font.getGlyphOrder()),
+                       axes=[a.axisTag for a in font["fvar"].axes] if "fvar" in font else [], flavor=font.flavor or "")
+        except Exception as exc:
+            row["error"] = str(exc)[:300]
+        out.append(row)
+    return {"fonts": out, "ok": all(r["ok"] for r in out) and bool(out)}
+
+
 @command("build.install", "Install Font for Testing", "Install a built OTF or TTF for the person's account so other apps can use it; FormMark marks it so build.uninstall can remove it again.",
          params=(Param("path", "string", "The built font file.", True, 1000),), session=True, destructive=False, idempotent=False)
 def build_install(doc, path: str) -> dict:
