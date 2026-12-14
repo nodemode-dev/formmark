@@ -2,6 +2,30 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.4.0
+
+The canvas: draw and edit icons and glyphs by hand.
+
+For the person using it:
+
+- Double-click a glyph (or press Enter) to open it on the canvas, with its metric lines, width, the icon grid, rulers and an inspector. Page Up and Page Down step through the glyphs.
+- Tools: select, pen, curvature, rectangle (with rounded corners), ellipse, polygon and star, measure, hand and zoom, each on one key.
+- The measure tool reads a line's length and angle and the thickness of every stem it crosses.
+- Points: smooth, corner and tangent points; harmonize smooth points for even curvature (G2); circle and squircle curve tension; add, delete, join, open and close contours, set the start point, reverse direction, duplicate contours, and decompose components.
+- Move points with the arrows by 1, 10 or 100 units, scale the selection with its box and grips, and rotate, scale, skew or flip it from the inspector.
+- Points snap to the metric lines, the width, guides, other points and the icon grid. Drag guides out of the rulers.
+- Outline, fill and preview views, node sizes, other glyphs in context, and a tracing image from your computer.
+- Copy contours as SVG for other apps, and paste SVG from them.
+- Every gesture is one undo step, in the same history agents use.
+- Help, Keyboard Shortcuts lists every key.
+
+For developers:
+
+- `frontend/src/ui/canvas/`: geometry on the engine's own point lists, a camera, snapping, the editor with one SVG group per layer and pooled nodes, the tools, rulers and guides, context glyphs, the inspector, and the mount with keys and the clipboard. A gesture commits once with `glyph.set_outline`.
+- New engine commands: `glyph.set_guidelines`, `glyph.paste_svg` (path data or a whole SVG, optionally fitted to the em by its viewBox) and `glyph.decompose`; `glyph.get` also answers the components' outline.
+- The project summary carries the x-height and cap height.
+- A drawing chapter in the wiki.
+
 ## 0.3.0
 
 FormMark gets its own document: icon sets and fonts, kept as `.fmark` projects, and its new official icon.
