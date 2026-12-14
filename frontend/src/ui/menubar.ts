@@ -20,7 +20,7 @@ const EMPTY = 'empty:';
 
 interface Row { label: string; keys: string; why: string; enabled: boolean; run: () => void }
 
-function rowOf(item: string): Row | null {
+export function rowOf(item: string): Row | null {
   if (item.startsWith(EMPTY)) return { label: item.slice(EMPTY.length), keys: '', why: '', enabled: false, run: () => undefined };
   if (item.startsWith('engine:')) {
     const c = catalogue.find(item.slice(7));
@@ -369,6 +369,7 @@ export class MenuBar {
   }
 
   open(i: number, keyboard = false): void {
+    if (document.documentElement.classList.contains('has-native-menus')) return;
     const from = document.activeElement, keep = this.returnTo;
     this.shut();
     this.returnTo = keep ?? (keyboard && from instanceof HTMLElement && !from.closest('.ui-pop') ? from : null);
