@@ -10,7 +10,9 @@ export type ViewMode = 'outline' | 'fill' | 'preview';
 export type NodeSize = 'small' | 'medium' | 'large';
 export type Layer = 'grid' | 'metrics' | 'context' | 'glyph' | 'overlay' | 'guides' | 'bg' | 'rulers' | 'view';
 export interface Guide { x: number; y: number; angle: number; name: string }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[] }
+export interface Anchor { name: string; x: number; y: number }
+export interface Component { base: string; transform: number[] }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[] }
 export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number }
 export interface Tool {
   id: string;
@@ -28,7 +30,7 @@ const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
-<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
+<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
@@ -70,6 +72,8 @@ export class Editor {
   private readonly handlePool: Pool<'line'>;
   private readonly pointPool: Pool<'path'>;
   private readonly labelPool: Pool<'text'>;
+  private readonly anchorPool: Pool<'path'>;
+  private readonly anchorLabels: Pool<'text'>;
   glyph: GlyphState | null = null;
   draft: Contour[] | null = null;
   sel = new Set<string>();
@@ -109,6 +113,8 @@ export class Editor {
     this.handlePool = new Pool(q<SVGGElement>(overlay, '[data-part="handles"]'), 'line', 'ui-handle');
     this.pointPool = new Pool(q<SVGGElement>(overlay, '[data-part="points"]'), 'path');
     this.labelPool = new Pool(q<SVGGElement>(overlay, '[data-part="labels"]'), 'text', 'ui-metric-label');
+    this.anchorPool = new Pool(q<SVGGElement>(overlay, '[data-part="anchors"]'), 'path', 'ui-anchor');
+    this.anchorLabels = new Pool(q<SVGGElement>(overlay, '[data-part="anchor-labels"]'), 'text', 'ui-anchor-label');
     new ResizeObserver(() => this.sized()).observe(this.stage);
     try {
       const v = JSON.parse(stored(VIEW_KEY) ?? 'null') as Partial<{ mode: ViewMode; nodeSize: NodeSize; showGrid: boolean; snapOn: boolean }> | null;
@@ -184,9 +190,12 @@ export class Editor {
       name, master: String(g.master ?? ''), width: Number(g.width ?? 0), contours: (g.contours as Contour[]) ?? [],
       guidelines: ((g.guidelines as Guide[]) ?? []).map((x) => ({ x: x.x ?? 0, y: x.y ?? 0, angle: x.angle ?? 0, name: x.name ?? '' })),
       componentsPath: String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
+      anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),
+      components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number) })),
     };
     const same = this.glyph && this.glyph.name === name && this.glyph.width === fresh.width && JSON.stringify(this.glyph.contours) === JSON.stringify(fresh.contours)
-      && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath;
+      && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath
+      && JSON.stringify(this.glyph.anchors) === JSON.stringify(fresh.anchors) && JSON.stringify(this.glyph.components) === JSON.stringify(fresh.components);
     if (same) return;
     const structure = (cs: Contour[]): string => cs.map((c) => c.length).join(',');
     if (this.glyph?.name !== name || structure(this.glyph.contours) !== structure(fresh.contours)) {
@@ -347,6 +356,18 @@ export class Editor {
     });
     this.handlePool.end();
     this.pointPool.end();
+    this.anchorPool.begin();
+    this.anchorLabels.begin();
+    if (showPoints && this.glyph) for (const a of this.glyph.anchors) {
+      const s = this.camera.toScreen(a.x, a.y);
+      const rr = r + 1.5;
+      attrs(this.anchorPool.take(), { d: `M${s.x} ${s.y - rr}l${rr} ${rr}l${-rr} ${rr}l${-rr} ${-rr}Z` });
+      const t = this.anchorLabels.take();
+      attrs(t, { x: s.x + rr + 3, y: s.y - rr - 2 });
+      if (t.textContent !== a.name) t.textContent = a.name;
+    }
+    this.anchorPool.end();
+    this.anchorLabels.end();
   }
 
   private paintBackground(): void {
