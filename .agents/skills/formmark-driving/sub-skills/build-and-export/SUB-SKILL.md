@@ -1,3 +1,8 @@
+---
+name: build-and-export
+description: Building OTF, TTF, variable and web fonts, hinting, colour tables, icon fonts with CSS and cheatsheets, exporting icon files, app icons and code, presets, the export basket and installing test fonts from a running FormMark. Use when anything is to be written to disk.
+---
+
 # Build and export
 
 Building fonts and icon fonts, exporting icon files and code, presets, the export basket, and installing a font to test. Builds write files and answer their paths; one build or export runs at a time.

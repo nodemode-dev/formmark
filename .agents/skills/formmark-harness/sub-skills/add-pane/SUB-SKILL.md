@@ -17,11 +17,11 @@ Load `sub-skills/laws-and-logs/SUB-SKILL.md` first. The window renders what the 
 
 ## Steps
 
-1. Write `frontend/src/ui/<name>.ts`. In `onShellMounted(({ hosts }) => { ... })`, write the pane's whole structure into its host once, with `innerHTML` or `el()`, including every empty line, count and button it will ever show, so nothing appears or moves later.
+1. Write `frontend/src/ui/[name].ts`. In `onShellMounted(({ hosts }) => { ... })`, write the pane's whole structure into its host once, with `innerHTML` or `el()`, including every empty line, count and button it will ever show, so nothing appears or moves later.
 2. Fill it from a store: subscribe with `docStore.onChange` or `catalogue.onChange`, and patch with the helpers in `ui/dom.ts`: `patchList` keeps rows by key and touches only changed ones, `setText`, `setHidden`, `setDisabled`, `setAttr` write only when the value differs. Never rebuild a live container to change one node.
-3. Add one line to `frontend/src/main.ts`: `import './ui/<name>';`.
-4. Style it in `frontend/src/styles/<name>.css`, linked once in `frontend/index.html` beside the others. Every colour, space, size and layer is a `var(--...)` from `styles/tokens.css`; add a token there when none fits. No raw colour, no numeric `z-index`.
-5. Icons: add a hand-written inline `currentColor` SVG to `ui/icons.ts` and use `icon('<name>')`. No icon library, no copied icon art.
+3. Add one line to `frontend/src/main.ts`: `import './ui/[name]';`.
+4. Style it in `frontend/src/styles/[name].css`, linked once in `frontend/index.html` beside the others. Every colour, space, size and layer is a `var(--...)` from `styles/tokens.css`; add a token there when none fits. No raw colour, no numeric `z-index`.
+5. Icons: add a hand-written inline `currentColor` SVG to `ui/icons.ts` and use `icon('[name]')`. No icon library, no copied icon art.
 6. A window command (a button, a menu item, a key) is added with `commands.add({ id, title, summary, icon, group, keys, run })` from `ui/commands.ts`, so the palette, the menu and the keys all find it. Write `keys` as `Mod`, `Alt`, `Shift` and the key cap in that order (`Mod+Shift+P`): `Mod` is Command on a Mac and Ctrl elsewhere, `Alt` is Option on a Mac, and `keyLabel` writes the words for the system (`Shift+Cmd+P`, `Ctrl+Shift+P`), so never write Ctrl or Cmd in a string. A key the system or text editing owns (Mod+Q, W, H, M, C, V, X, A, Tab, Space, the backquote, Mod+Alt+H, Mod+Shift+3 to 5) is refused with a console warning and the command keeps no key. A command that changes the document calls `runCommand` with an engine command; it never changes the view directly.
 7. A new region of the shell (a second panel, a tab strip) is a change to `SHELL` in `app.ts` and to the grid in `styles/shell.css`. Make it only when no existing host fits, and log why in `frontend/HASHOUT_LOG.md`.
 8. Verify: `npm run typecheck` and `npm run build` in `frontend/`, then a hard reload under 4x CPU and network throttling: the first frame shows the pane in its final place and nothing shifts. Say what you saw, or that it was not run. Log the decision in `frontend/HASHOUT_LOG.md` in the same commit.

@@ -1,3 +1,8 @@
+---
+name: paths-and-composites
+description: Remove overlap, booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
+---
+
 # Paths and composites
 
 Path operations, components and anchors in a running FormMark. Every operation below is one engine command, so it is one undo step and the window shows the result at once. Contours and points are numbered from 0 in the order `cmd_glyph_get` lists them.
