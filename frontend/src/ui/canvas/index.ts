@@ -7,7 +7,7 @@ import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
-import { closeContour, copyContours, deletePoints, isClosed, isOn, key, openAt, pathD, reverseContour, setStart, unkey } from './geometry';
+import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountInspector } from './inspector';
 import { mountRulers } from './rulers';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
@@ -200,6 +200,38 @@ function mount(main: HTMLElement): Editor {
     { id: 'glyph.set_start', title: 'Set Start Point', summary: 'Make the selected on-curve point the start of its contour.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c, i) => setStart(c, i)) },
     { id: 'glyph.open_contour', title: 'Open Contour at Point', summary: 'Cut a closed contour open at the selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c, i) => (isClosed(c) ? openAt(c, i) : c)) },
     { id: 'glyph.close_contour', title: 'Close Contour', summary: 'Close the open contour with a selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c) => closeContour(c)) },
+    {
+      id: 'glyph.harmonize', title: 'Harmonize Smooth Points', summary: 'Slide each selected smooth point (or every one) along its handles so the curvature runs on without a jump (G2).', icon: 'toolCurve', group: 'Glyph', enabled: editing,
+      run: () => { const r = harmonize(ed.contours, ed.sel); if (r.changed) void ed.commit(r.contours); else notice('No smooth point between two curves to harmonize.', 'info'); },
+    },
+    {
+      id: 'glyph.tension_circle', title: 'Curve Tension: Circle', summary: 'Set the handles of selected curves to a circle\'s tension (55 percent of the way to the corner).', icon: 'toolEllipse', group: 'Glyph', enabled: editing,
+      run: () => { const r = setTension(ed.contours, ed.sel, 0.5523); if (r.changed) void ed.commit(r.contours); else notice('Select both ends of a curve first, or nothing for every curve.', 'info'); },
+    },
+    {
+      id: 'glyph.tension_squircle', title: 'Curve Tension: Squircle', summary: 'Set the handles of selected curves to a squircle\'s tension (75 percent), the soft square of app icons.', icon: 'toolRect', group: 'Glyph', enabled: editing,
+      run: () => { const r = setTension(ed.contours, ed.sel, 0.75); if (r.changed) void ed.commit(r.contours); else notice('Select both ends of a curve first, or nothing for every curve.', 'info'); },
+    },
+    {
+      id: 'glyph.join_contours', title: 'Join Contours', summary: 'Join the two selected end points of open contours, or close one open contour whose two ends are selected.', icon: 'glyph', group: 'Glyph', enabled: editing,
+      run: () => {
+        const ends = [...ed.sel].map(unkey).filter((r) => { const c = ed.contours[r.c]; return c && !isClosed(c) && (r.i === 0 || r.i === c.length - 1); });
+        const joined = ends.length === 2 ? joinContours(ed.contours, ends[0], ends[1]) : null;
+        if (!joined) { notice('Select two end points of open contours.', 'info'); return; }
+        ed.sel.clear();
+        void ed.commit(joined);
+      },
+    },
+    {
+      id: 'glyph.duplicate_contours', title: 'Duplicate Contours', summary: 'Copy the contours with a selected point, 20 units right and up, and select the copies.', icon: 'add', group: 'Glyph', keys: 'Mod+D', enabled: editing,
+      run: () => {
+        const which = selectedContours(ed);
+        if (!which.length) { notice('Select a point of each contour to duplicate.', 'info'); return; }
+        const r = duplicateContours(ed.contours, which, 20, 20);
+        ed.sel = new Set(r.added.flatMap((ci) => r.contours[ci].map((_, i) => key({ c: ci, i }))));
+        void ed.commit(r.contours);
+      },
+    },
     { id: 'glyph.delete_points', title: 'Delete Points', summary: 'Delete the selected points and close the gap (Delete or Backspace).', icon: 'delete', group: 'Glyph', enabled: editing, run: () => deleteSelection(ed, deletePoints) },
     { id: 'glyph.copy_svg', title: 'Copy as SVG', summary: 'Copy the selected contours, or the whole glyph, as an SVG other apps paste.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void copy(false) },
     { id: 'glyph.paste_svg_here', title: 'Paste SVG', summary: 'Add the SVG path or SVG document on the clipboard to this glyph.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => void paste() },
