@@ -1,9 +1,14 @@
 import copy
 import json
+import re
 
 from app.cmd.commands.glyph import MASTER, NAME, _have
+from app.cmd.commands.glyph import add as add_glyph
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, paths
+from app.doc import model, paths, svgimport
+from app.doc.model import ModelError
+
+IMPORT_MAX = 500
 
 def _icons(doc) -> dict:
     data = doc.need()
@@ -162,3 +167,73 @@ def set_source(doc, name: str, points: str, master: str = "") -> dict:
     stroke["source"] = source
     out = _restroke(doc, i, name, stroke)
     return {"name": name, "lines": len(source), "contours": len(out["contours"])}
+
+
+def icon_name(text: str) -> str:
+    base = re.sub(r"\.svg$", "", str(text or "").strip(), flags=re.I).split("/")[-1].split("\\")[-1]
+    base = re.sub(r"[^A-Za-z0-9_.\-]+", "-", base.lower()).strip("-.")
+    return base[:60] or "icon"
+
+
+def _unique(names, wanted: str) -> str:
+    if wanted not in names:
+        return wanted
+    n = 2
+    while "%s-%d" % (wanted, n) in names:
+        n += 1
+    return "%s-%d" % (wanted, n)
+
+
+def place_icon(doc, name: str, made: dict) -> None:
+    for i in range(len(doc.data["masters"])):
+        g = copy.deepcopy(doc.data["masters"][i]["glyphs"][name])
+        if made["stroke"]:
+            icon = dict(g.get("icon") or {})
+            icon["stroke"] = made["stroke"]
+            g["icon"] = icon
+            g["contours"] = model.clean_contours(generate(doc.data, made["stroke"]))
+        else:
+            g["contours"] = model.clean_contours(made["contours"])
+        doc.set(("masters", i, "glyphs", name), g)
+
+
+@command("icon.import_svg", "Import SVG Icons",
+         "Add icons from SVG documents: give svg for one, or files as a JSON list of {name, svg} for many. Names come from the given name, the SVG's title or the file name. Transforms, arcs and use are resolved and editor leftovers dropped; an icon drawn only with strokes of one width comes in as a live stroke.",
+         params=(Param("svg", "string", "One SVG document.", False, svgimport.SVG_MAX), Param("name", "string", "The icon's name, for one SVG.", False, 120),
+                 Param("files", "string", "Many SVGs as a JSON list of {name, svg}.", False, 40_000_000),
+                 Param("fit", "boolean", "true scales the SVG's viewBox to the artboard; false keeps one SVG unit as one font unit. true when left out.", False),
+                 Param("live", "boolean", "false expands strokes into plain contours; true when left out.", False)),
+         destructive=False, idempotent=False)
+def import_svg(doc, svg: str = "", name: str = "", files: str = "", fit: bool = True, live: bool = True) -> dict:
+    data = _icons(doc)
+    items = []
+    if files.strip():
+        try:
+            given = json.loads(files)
+        except ValueError:
+            raise CommandError("files is not valid JSON.") from None
+        if not isinstance(given, list) or not given or len(given) > IMPORT_MAX:
+            raise CommandError("files is a list of 1 to %d {name, svg} objects." % IMPORT_MAX)
+        items = [(str(f.get("name") or ""), str(f.get("svg") or "")) for f in given if isinstance(f, dict)]
+    elif svg.strip():
+        items = [(name, svg)]
+    else:
+        raise CommandError("Give svg, or files as a JSON list of {name, svg}.")
+    upm = data["masters"][0]["info"].get("unitsPerEm", 1000)
+    cell = model.cell(data)
+    added, skipped = [], []
+    for given_name, text in items:
+        try:
+            art = svgimport.parse(text)
+            made = svgimport.to_icon(art, upm, cell, fit, live)
+        except ModelError as exc:
+            skipped.append({"name": given_name or "(unnamed)", "reason": str(exc)})
+            continue
+        wanted = icon_name(given_name or art["title"] or "icon")
+        final = _unique(set(doc.data["masters"][0]["glyphs"]), wanted)
+        add_glyph(doc, name=final, width=upm)
+        place_icon(doc, final, made)
+        added.append({"name": final, "live": bool(made["stroke"]), "dropped": art["dropped"]})
+    if not added:
+        raise CommandError("No icon came in: %s" % "; ".join("%s: %s" % (s["name"], s["reason"]) for s in skipped[:5]))
+    return {"added": added, "skipped": skipped}
