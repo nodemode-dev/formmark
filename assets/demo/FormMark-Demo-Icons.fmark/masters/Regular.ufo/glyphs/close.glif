@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="close" format="2">
+  <advance width="1000"/>
+  <outline>
+    <contour>
+      <point x="441.07" y="500" type="line"/>
+      <point x="220.54" y="279.46" type="line" smooth="yes"/>
+      <point x="214.68" y="273.6"/>
+      <point x="208.33" y="258.29"/>
+      <point x="208.33" y="241.71"/>
+      <point x="214.68" y="226.4"/>
+      <point x="226.4" y="214.68"/>
+      <point x="241.71" y="208.33"/>
+      <point x="258.29" y="208.33"/>
+      <point x="273.6" y="214.68"/>
+      <point x="279.46" y="220.54" type="qcurve" smooth="yes"/>
+      <point x="500" y="441.07" type="line"/>
+      <point x="720.54" y="220.54" type="line" smooth="yes"/>
+      <point x="726.4" y="214.68"/>
+      <point x="741.71" y="208.33"/>
+      <point x="758.29" y="208.33"/>
+      <point x="773.6" y="214.68"/>
+      <point x="785.32" y="226.4"/>
+      <point x="791.67" y="241.71"/>
+      <point x="791.67" y="258.29"/>
+      <point x="785.32" y="273.6"/>
+      <point x="779.46" y="279.46" type="qcurve" smooth="yes"/>
+      <point x="558.93" y="500" type="line"/>
+      <point x="779.46" y="720.54" type="line" smooth="yes"/>
+      <point x="785.32" y="726.4"/>
+      <point x="791.67" y="741.71"/>
+      <point x="791.67" y="758.29"/>
+      <point x="785.32" y="773.6"/>
+      <point x="773.6" y="785.32"/>
+      <point x="758.29" y="791.67"/>
+      <point x="741.71" y="791.67"/>
+      <point x="726.4" y="785.32"/>
+      <point x="720.54" y="779.46" type="qcurve" smooth="yes"/>
+      <point x="500" y="558.93" type="line"/>
+      <point x="279.46" y="779.46" type="line" smooth="yes"/>
+      <point x="273.6" y="785.32"/>
+      <point x="258.29" y="791.67"/>
+      <point x="241.71" y="791.67"/>
+      <point x="226.4" y="785.32"/>
+      <point x="214.68" y="773.6"/>
+      <point x="208.33" y="758.29"/>
+      <point x="208.33" y="741.71"/>
+      <point x="214.68" y="726.4"/>
+      <point x="220.54" y="720.54" type="qcurve" smooth="yes"/>
+    </contour>
+  </outline>
+  <lib>
+    <dict>
+      <key>ai.formmark.icon</key>
+      <dict>
+        <key>stroke</key>
+        <dict>
+          <key>cap</key>
+          <string>round</string>
+          <key>join</key>
+          <string>round</string>
+          <key>source</key>
+          <array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>250</integer>
+                <key>y</key>
+                <integer>750</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>750</integer>
+                <key>y</key>
+                <integer>250</integer>
+              </dict>
+            </array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>750</integer>
+                <key>y</key>
+                <integer>750</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>250</integer>
+                <key>y</key>
+                <integer>250</integer>
+              </dict>
+            </array>
+          </array>
+          <key>width</key>
+          <real>2.0</real>
+        </dict>
+      </dict>
+    </dict>
+  </lib>
+</glyph>

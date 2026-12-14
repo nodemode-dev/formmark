@@ -9,6 +9,8 @@ import { mountAnchorsPanel } from './anchors-panel';
 import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
+import { mountGuides } from './guides';
+import { mountIconPanel } from './icon-panel';
 import { mountInspector } from './inspector';
 import { knifeTool } from './knife';
 import { mountPathMenu } from './path-menu';
@@ -62,6 +64,8 @@ function mount(main: HTMLElement): Editor {
   mountInspector(ed);
   mountPathMenu(ed);
   mountAnchorsPanel(ed);
+  mountGuides(ed);
+  mountIconPanel(ed);
   const name = q(bar, '.ui-editor-name');
   const zoom = q(bar, '.ui-editor-zoom');
   const contextInput = q<HTMLInputElement>(bar, '[name="context"]');

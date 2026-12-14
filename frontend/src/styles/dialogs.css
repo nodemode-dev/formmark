@@ -6,6 +6,9 @@
 .ui-scrim:has(.ui-dialog-path) { background: transparent; justify-content: flex-end; padding: calc(var(--ctl-lg) * 2) var(--space-4) 0 0; }
 .ui-dialog-path { --dialog-w: 300px; }
 .ui-path-count { min-height: 2.8em; }
+.ui-check-report { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.ui-check-report > li { display: grid; gap: var(--space-1); justify-items: start; }
+.ui-check-report ul { margin: 0; padding-left: var(--space-4); color: var(--text-secondary); font-size: var(--fs-12); }
 .ui-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: var(--ctl-lg); padding: 0 var(--space-2) 0 var(--space-4); border-bottom: var(--line-w) solid var(--border-color); }
 .ui-dialog-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); font-weight: var(--fw-bold); color: var(--text-primary); }
 .ui-dialog-body { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; }

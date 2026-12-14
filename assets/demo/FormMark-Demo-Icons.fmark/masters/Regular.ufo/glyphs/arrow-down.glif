@@ -1,0 +1,110 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="arrow-down" format="2">
+  <advance width="1000"/>
+  <outline>
+    <contour>
+      <point x="470.49" y="178.92" type="line"/>
+      <point x="470.54" y="178.87" type="line" smooth="yes"/>
+      <point x="476.4" y="173.01"/>
+      <point x="491.71" y="166.66"/>
+      <point x="508.29" y="166.66"/>
+      <point x="523.6" y="173.01"/>
+      <point x="529.46" y="178.87" type="qcurve" smooth="yes"/>
+      <point x="779.46" y="428.87" type="line" smooth="yes"/>
+      <point x="785.32" y="434.73"/>
+      <point x="791.67" y="450.04"/>
+      <point x="791.67" y="466.62"/>
+      <point x="785.32" y="481.93"/>
+      <point x="773.6" y="493.65"/>
+      <point x="758.29" y="500"/>
+      <point x="741.71" y="500"/>
+      <point x="726.4" y="493.65"/>
+      <point x="720.54" y="487.79" type="qcurve" smooth="yes"/>
+      <point x="541.67" y="308.92" type="line"/>
+      <point x="541.67" y="791.67" type="line" smooth="yes"/>
+      <point x="541.67" y="799.96"/>
+      <point x="535.32" y="815.27"/>
+      <point x="523.6" y="826.99"/>
+      <point x="508.29" y="833.34"/>
+      <point x="491.71" y="833.34"/>
+      <point x="476.4" y="826.99"/>
+      <point x="464.68" y="815.27"/>
+      <point x="458.33" y="799.96"/>
+      <point x="458.33" y="791.67" type="qcurve" smooth="yes"/>
+      <point x="458.33" y="308.92" type="line"/>
+      <point x="279.46" y="487.79" type="line" smooth="yes"/>
+      <point x="273.6" y="493.65"/>
+      <point x="258.29" y="500"/>
+      <point x="241.71" y="500"/>
+      <point x="226.4" y="493.65"/>
+      <point x="214.68" y="481.93"/>
+      <point x="208.33" y="466.62"/>
+      <point x="208.33" y="450.04"/>
+      <point x="214.68" y="434.73"/>
+      <point x="220.54" y="428.87" type="qcurve" smooth="yes"/>
+    </contour>
+  </outline>
+  <lib>
+    <dict>
+      <key>ai.formmark.icon</key>
+      <dict>
+        <key>stroke</key>
+        <dict>
+          <key>cap</key>
+          <string>round</string>
+          <key>join</key>
+          <string>round</string>
+          <key>source</key>
+          <array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>791.67</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>208.33</real>
+              </dict>
+            </array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>250</integer>
+                <key>y</key>
+                <real>458.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>208.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>750</integer>
+                <key>y</key>
+                <real>458.33</real>
+              </dict>
+            </array>
+          </array>
+          <key>width</key>
+          <real>2.0</real>
+        </dict>
+      </dict>
+    </dict>
+  </lib>
+</glyph>

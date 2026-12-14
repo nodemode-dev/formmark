@@ -2,6 +2,32 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.6.0
+
+The icon studio.
+
+For the person using it:
+
+- Icon sets have a style: grid, padding, stroke width, caps, joins and corner radius in grid cells, set once and shared by every icon.
+- Live stroke icons: draw the centre lines and FormMark draws the stroke around them while you drag; change the set's stroke width and every icon follows. Expand a stroke into plain contours when you want to edit the outline itself.
+- Guide overlays: keylines from the padding, the Apple app icon grid and squircle mask, Material and Google Play keylines, golden circles, thirds and diagonals.
+- The icon at 12 to 64 pixels on dark and light, in ink or accent, and a pixel grid preview at 16 to 48 pixels, both live while you edit.
+- Drop SVG files on the window (or Icon, Import SVG Icons) to make one icon each, named from the SVG's title or file name, with transforms, arcs and references resolved and editor leftovers removed. All-stroke SVGs come in as live strokes.
+- Trace a picture into an icon, in one colour or as colour layers, and draw text from any installed font as outlines.
+- Colour icons: colour layers in palette colours, palette swatches to edit, recolouring, alternative palettes, and an eyedropper on the canvas.
+- Outline and filled variants, linked to each other.
+- Check Icon Set names icons whose stroke width, padding or grid fit differ from the set, and empty icons.
+- Corner components: draw a corner shape once as `_corner.something` and add it to, or cut it from, any corners.
+- A demo set of 20 icons in `assets/demo/`.
+
+For developers:
+
+- Icon style in the project's `icons` settings; each icon's own data (`stroke`, `layers`, `variantOf`, `variants`, `layerOf`) in the glyph lib as `ai.formmark.icon`.
+- New engine modules: `svgimport.py`, `trace.py` (ported from IcoLab, with a pure-Python PNG reader) and `textoutline.py`; corner components in `paths.py`.
+- New commands: `icon.settings`, `icon.set_grid`, `icon.set_style`, `icon.set_stroke`, `icon.set_source`, `icon.import_svg`, `icon.fonts`, `icon.text`, `icon.variant`, `icon.check_set`, `icon.svg`, `icon.set_palette`, `icon.swap_palette`, `icon.add_layer`, `icon.set_layer_colour`, `icon.recolour`, `icon.trace`, `icon.layers` and `path.apply_corner`. 59 commands and 65 MCP tools in all.
+- MCP resources: every icon of the open set as `formmark://icon/NAME.svg`.
+- The project summary carries the icon set's style and cell size; the formmark-driving pack gains an icon-sets sub-skill.
+
 ## 0.5.0
 
 Path operations, components and anchors, and a gold accent.

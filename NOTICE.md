@@ -19,12 +19,13 @@ FormMark was made from FormAnything's app template, which is FormCAD's skeleton 
 | FormCAD 0.31.0 (nodemode-dev/formCAD): the launcher, the setup scripts and their batch twins, the agents kit (`setup/agents.py`), the check workflow, the engine's entry, core layout and command registry, the root documents | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `formmark`, `formmark.bat`, `formmark_oc_install`, `build_app`, `setup/`, `.github/workflows/ci.yml`, `backend/`, the root `.md` files |
 | FormVis (nodemode-dev/formvis): the design tokens, theme boot, shell, splash and window state | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/`, `src-tauri/` |
 | The family's shared agent dock module, copied unchanged and listed file by file in its `MANIFEST.json` | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `frontend/src/dock/` |
+| IcoLab 1.5.1 (NodeAgentc, Inc.'s own build): the icon guide templates (Apple app icon grid and squircle mask, Material and Google Play keylines, golden circles, thirds, diagonals), the bitmap tracer with its corner-pinned smoothing and median-cut colour split, and the curve fitter, ported to FormMark's window and engine with comments moved to HASHOUT logs. No icon geometry from IcoLab's bundled icon sets is included. | NodeAgentc, Inc.'s own code, used under this repository's Apache-2.0 licence | `frontend/src/ui/canvas/guides.ts`, `backend/app/doc/trace.py` |
 
 FormMark was made from that template on 2026-12-13 with the template's own maker (`formapp.py new`, Form App Contract kit 1), whose `kit/` folder is Apache-2.0. Nothing outside `kit/` of the FormAnything repository, which is GPL-3.0-only, was copied.
 
 ### Drawn for FormMark
 
-The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository.
+The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository. So are the 20 icons of the demo set in `assets/demo/FormMark-Demo-Icons.fmark`, drawn for FormMark as SVG and imported in it.
 
 ### Window (frontend)
 

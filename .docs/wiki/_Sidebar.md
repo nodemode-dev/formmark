@@ -3,4 +3,5 @@
 - [[Projects]]
 - [[Drawing]]
 - [[Paths-and-Components]]
+- [[Icon-Studio]]
 - [[Agents]]

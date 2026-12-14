@@ -4,6 +4,11 @@ export interface ProjectDoc {
   open: boolean; revision: number; dirty?: boolean; path?: string | null; recent?: string[]; restored?: boolean;
   kind?: 'icons' | 'font'; name?: string; unitsPerEm?: number; ascender?: number; descender?: number; xHeight?: number | null; capHeight?: number | null;
   masters?: Array<{ name: string; location: Record<string, number> }>; glyphCount?: number; glyphs?: GlyphSummary[]; grid?: number | null;
+  iconStyle?: IconStyle | null;
+}
+export interface IconStyle {
+  grid: number; padding: number; keyline: number; cell: number; cornerRadius: number; guides: string[]; palettes: string[][];
+  stroke: { width: number; cap: 'butt' | 'round' | 'square'; join: 'miter' | 'round' | 'bevel' };
 }
 export interface Health { ok: boolean; version?: string; started?: number; restart?: boolean }
 

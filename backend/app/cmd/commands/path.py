@@ -105,7 +105,10 @@ def _ops():
             raise CommandError("The knife did not cross the outline.")
         return out
 
-    return {"knife": knife,"remove_overlap": overlap, "boolean": boolean, "correct_direction": direction, "add_extremes": extremes,
+    def corner(cs, p):
+        return paths.corner(cs, p.get("_shape") or [], _picks(p.get("points", "")), str(p.get("mode", "add")), float(p.get("scale", 1)))[0]
+
+    return {"knife": knife, "corner": corner,"remove_overlap": overlap, "boolean": boolean, "correct_direction": direction, "add_extremes": extremes,
             "remove_redundant": redundant, "simplify": simplify, "offset": offset, "stroke": stroke, "round_corners": corners,
             "ink_trap": trap, "slant": slant}
 
@@ -121,6 +124,11 @@ def compute(doc, name: str, master: str, op: str, params: dict):
         raise CommandError("There is no path operation %s; they are %s." % (op, ", ".join(OPS)))
     i = model.master_index(data, master or None)
     g = data["masters"][i]["glyphs"][name]
+    if op == "corner":
+        shape = data["masters"][i]["glyphs"].get(str(params.get("corner", "")))
+        if shape is None:
+            raise CommandError("There is no corner glyph %s." % params.get("corner", ""))
+        params = {**params, "_shape": copy.deepcopy(shape.get("contours", []))}
     contours = OPS[op](copy.deepcopy(g.get("contours", [])), params)
     return i, g, model.clean_contours(contours) if contours else []
 
@@ -219,6 +227,16 @@ def slant(doc, name: str, angle: float, correct: bool = False, master: str = "")
          destructive=False, idempotent=False)
 def knife(doc, name: str, x1: float, y1: float, x2: float, y2: float, master: str = "") -> dict:
     return apply(doc, name, master, "knife", {"x1": x1, "y1": y1, "x2": x2, "y2": y2})
+
+
+@command("path.apply_corner", "Apply Corner Component",
+         "Place a corner glyph's shape at chosen corners, its origin on the corner and its x axis along the outgoing segment, then add it to the outline or cut it away: for flared, notched or rounded corners drawn once and reused. Name corner glyphs like _corner.flare.",
+         params=(NAME, Param("corner", "string", "The glyph holding the corner shape.", True, 63), POINTS,
+                 Param("mode", "string", "add joins the shape to the outline; cut removes it. add when left out.", False, 4),
+                 Param("scale", "number", "Size of the shape, 1 as drawn.", False), MASTER),
+         destructive=False, idempotent=False)
+def apply_corner(doc, name: str, corner: str, points: str = "", mode: str = "add", scale: float = 1.0, master: str = "") -> dict:
+    return apply(doc, name, master, "corner", {"corner": corner, "points": points, "mode": mode, "scale": scale})
 
 
 @command("path.preview", "Preview Path Operation",

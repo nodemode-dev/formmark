@@ -1,0 +1,108 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="plus" format="2">
+  <advance width="1000"/>
+  <unicode hex="002B"/>
+  <outline>
+    <contour>
+      <point x="458.33" y="541.67" type="line"/>
+      <point x="208.33" y="541.67" type="line" smooth="yes"/>
+      <point x="200.04" y="541.67"/>
+      <point x="184.73" y="535.32"/>
+      <point x="173.01" y="523.6"/>
+      <point x="166.66" y="508.29"/>
+      <point x="166.66" y="491.71"/>
+      <point x="173.01" y="476.4"/>
+      <point x="184.73" y="464.68"/>
+      <point x="200.04" y="458.33"/>
+      <point x="208.33" y="458.33" type="qcurve" smooth="yes"/>
+      <point x="458.33" y="458.33" type="line"/>
+      <point x="458.33" y="208.33" type="line" smooth="yes"/>
+      <point x="458.33" y="200.04"/>
+      <point x="464.68" y="184.73"/>
+      <point x="476.4" y="173.01"/>
+      <point x="491.71" y="166.66"/>
+      <point x="508.29" y="166.66"/>
+      <point x="523.6" y="173.01"/>
+      <point x="535.32" y="184.73"/>
+      <point x="541.67" y="200.04"/>
+      <point x="541.67" y="208.33" type="qcurve" smooth="yes"/>
+      <point x="541.67" y="458.33" type="line"/>
+      <point x="791.67" y="458.33" type="line" smooth="yes"/>
+      <point x="799.96" y="458.33"/>
+      <point x="815.27" y="464.68"/>
+      <point x="826.99" y="476.4"/>
+      <point x="833.34" y="491.71"/>
+      <point x="833.34" y="508.29"/>
+      <point x="826.99" y="523.6"/>
+      <point x="815.27" y="535.32"/>
+      <point x="799.96" y="541.67"/>
+      <point x="791.67" y="541.67" type="qcurve" smooth="yes"/>
+      <point x="541.67" y="541.67" type="line"/>
+      <point x="541.67" y="791.67" type="line" smooth="yes"/>
+      <point x="541.67" y="799.96"/>
+      <point x="535.32" y="815.27"/>
+      <point x="523.6" y="826.99"/>
+      <point x="508.29" y="833.34"/>
+      <point x="491.71" y="833.34"/>
+      <point x="476.4" y="826.99"/>
+      <point x="464.68" y="815.27"/>
+      <point x="458.33" y="799.96"/>
+      <point x="458.33" y="791.67" type="qcurve" smooth="yes"/>
+    </contour>
+  </outline>
+  <lib>
+    <dict>
+      <key>ai.formmark.icon</key>
+      <dict>
+        <key>stroke</key>
+        <dict>
+          <key>cap</key>
+          <string>round</string>
+          <key>join</key>
+          <string>round</string>
+          <key>source</key>
+          <array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>791.67</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>208.33</real>
+              </dict>
+            </array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <real>208.33</real>
+                <key>y</key>
+                <integer>500</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>791.67</real>
+                <key>y</key>
+                <integer>500</integer>
+              </dict>
+            </array>
+          </array>
+          <key>width</key>
+          <real>2.0</real>
+        </dict>
+      </dict>
+    </dict>
+  </lib>
+</glyph>

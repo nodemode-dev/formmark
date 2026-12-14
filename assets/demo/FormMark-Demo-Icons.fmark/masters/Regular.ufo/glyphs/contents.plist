@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>arrow-down</key>
+    <string>arrow-down.glif</string>
+    <key>arrow-left</key>
+    <string>arrow-left.glif</string>
+    <key>arrow-right</key>
+    <string>arrow-right.glif</string>
+    <key>arrow-up</key>
+    <string>arrow-up.glif</string>
+    <key>bell</key>
+    <string>bell.glif</string>
+    <key>check</key>
+    <string>check.glif</string>
+    <key>chevron-right</key>
+    <string>chevron-right.glif</string>
+    <key>circle</key>
+    <string>circle.glif</string>
+    <key>close</key>
+    <string>close.glif</string>
+    <key>folder</key>
+    <string>folder.glif</string>
+    <key>grid</key>
+    <string>grid.glif</string>
+    <key>heart</key>
+    <string>heart.glif</string>
+    <key>home</key>
+    <string>home.glif</string>
+    <key>mail</key>
+    <string>mail.glif</string>
+    <key>menu</key>
+    <string>menu.glif</string>
+    <key>minus</key>
+    <string>minus.glif</string>
+    <key>plus</key>
+    <string>plus.glif</string>
+    <key>search</key>
+    <string>search.glif</string>
+    <key>square</key>
+    <string>square.glif</string>
+    <key>star</key>
+    <string>star.glif</string>
+  </dict>
+</plist>

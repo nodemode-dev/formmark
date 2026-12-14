@@ -1,0 +1,118 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="arrow-up" format="2">
+  <advance width="1000"/>
+  <outline>
+    <contour>
+      <point x="541.67" y="691.08" type="line"/>
+      <point x="720.54" y="512.21" type="line" smooth="yes"/>
+      <point x="726.4" y="506.35"/>
+      <point x="741.71" y="500"/>
+      <point x="758.29" y="500"/>
+      <point x="773.6" y="506.35"/>
+      <point x="785.32" y="518.07"/>
+      <point x="791.67" y="533.38"/>
+      <point x="791.67" y="549.96"/>
+      <point x="785.32" y="565.27"/>
+      <point x="779.46" y="571.13" type="qcurve" smooth="yes"/>
+      <point x="529.46" y="821.13" type="line" smooth="yes"/>
+      <point x="523.97" y="826.63"/>
+      <point x="516.89" y="829.76" type="qcurve" smooth="yes"/>
+      <point x="516.42" y="829.97"/>
+      <point x="515.95" y="830.16" type="qcurve" smooth="yes"/>
+      <point x="508.29" y="833.34"/>
+      <point x="500" y="833.34" type="qcurve" smooth="yes"/>
+      <point x="492.75" y="833.34"/>
+      <point x="485.98" y="830.91" type="qcurve" smooth="yes"/>
+      <point x="485.01" y="830.56"/>
+      <point x="484.06" y="830.16" type="qcurve" smooth="yes"/>
+      <point x="477.36" y="827.39"/>
+      <point x="472.03" y="822.56" type="qcurve" smooth="yes"/>
+      <point x="471.27" y="821.87"/>
+      <point x="470.54" y="821.13" type="qcurve" smooth="yes"/>
+      <point x="220.54" y="571.13" type="line" smooth="yes"/>
+      <point x="214.68" y="565.27"/>
+      <point x="208.33" y="549.96"/>
+      <point x="208.33" y="533.38"/>
+      <point x="214.68" y="518.07"/>
+      <point x="226.4" y="506.35"/>
+      <point x="241.71" y="500"/>
+      <point x="258.29" y="500"/>
+      <point x="273.6" y="506.35"/>
+      <point x="279.46" y="512.21" type="qcurve" smooth="yes"/>
+      <point x="458.33" y="691.08" type="line"/>
+      <point x="458.33" y="208.33" type="line" smooth="yes"/>
+      <point x="458.33" y="200.04"/>
+      <point x="464.68" y="184.73"/>
+      <point x="476.4" y="173.01"/>
+      <point x="491.71" y="166.66"/>
+      <point x="508.29" y="166.66"/>
+      <point x="523.6" y="173.01"/>
+      <point x="535.32" y="184.73"/>
+      <point x="541.67" y="200.04"/>
+      <point x="541.67" y="208.33" type="qcurve" smooth="yes"/>
+    </contour>
+  </outline>
+  <lib>
+    <dict>
+      <key>ai.formmark.icon</key>
+      <dict>
+        <key>stroke</key>
+        <dict>
+          <key>cap</key>
+          <string>round</string>
+          <key>join</key>
+          <string>round</string>
+          <key>source</key>
+          <array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>208.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>791.67</real>
+              </dict>
+            </array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>move</string>
+                <key>x</key>
+                <integer>250</integer>
+                <key>y</key>
+                <real>541.67</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>791.67</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>750</integer>
+                <key>y</key>
+                <real>541.67</real>
+              </dict>
+            </array>
+          </array>
+          <key>width</key>
+          <real>2.0</real>
+        </dict>
+      </dict>
+    </dict>
+  </lib>
+</glyph>

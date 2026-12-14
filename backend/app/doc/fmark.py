@@ -1,3 +1,4 @@
+import copy
 import json
 import re
 import shutil
@@ -16,6 +17,7 @@ DESIGNSPACE = "project.designspace"
 MASTERS = "masters"
 FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
 IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "binary")
+ICON_LIB = "ai.formmark.icon"
 
 
 def safe_name(text: str) -> str:
@@ -30,6 +32,7 @@ def glyph_from_ufo(g) -> dict:
         "anchors": [{"name": a.name or "", "x": outline._num(a.x), "y": outline._num(a.y)} for a in g.anchors],
         "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
         "note": g.note or "",
+        **({"icon": copy.deepcopy(g.lib[ICON_LIB])} if isinstance(g.lib.get(ICON_LIB), dict) else {}),
     }
 
 
@@ -63,6 +66,8 @@ def ufo_from_master(master: dict, project: dict):
             g.guidelines.append(Guideline(x=gl.get("x", 0), y=gl.get("y", 0), angle=gl.get("angle", 0), name=gl.get("name") or None))
         if data.get("note"):
             g.note = data["note"]
+        if data.get("icon"):
+            g.lib[ICON_LIB] = copy.deepcopy(data["icon"])
     for left, rights in master.get("kerning", {}).items():
         for right, value in rights.items():
             font.kerning[(left, right)] = value

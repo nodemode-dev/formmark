@@ -39,6 +39,34 @@
 .ui-glyph-path.is-outline { fill: none; stroke: var(--text-primary); stroke-width: 1; }
 .ui-glyph-path.is-fill { fill: var(--text-primary); fill-opacity: 0.18; stroke: var(--text-primary); stroke-width: 1; }
 .ui-glyph-path.is-preview { fill: var(--text-primary); stroke: none; }
+.ui-glyph-path.is-centerline { fill: none; stroke: var(--accent-color); stroke-width: 1; }
+.ui-glyph-path.is-centerline.is-preview { stroke: none; }
+.ui-keylines { pointer-events: none; }
+.ui-colour-layer { stroke: none; pointer-events: none; }
+.ui-colour-layer.is-fill { fill-opacity: 0.6; }
+.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden] { display: none; }
+.ui-atsize { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); min-height: 76px; padding: var(--space-2); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); overflow: hidden; }
+.ui-atsize.is-light { background: var(--sample-light-bg); color: var(--sample-light-ink); }
+.ui-atsize-mini { flex: none; overflow: visible; }
+.ui-atsize-mini.is-accent { color: var(--accent-color); }
+.ui-atsize.is-light .ui-atsize-mini.is-accent { color: var(--sample-light-accent); }
+.ui-atsize-path { fill: currentColor; stroke: currentColor; }
+.ui-atsize-path.is-stroke { fill: none; }
+.ui-chips { flex-wrap: wrap; }
+.ui-pixels { width: 192px; height: 192px; border-radius: var(--radius-md); background: var(--bg-primary); image-rendering: pixelated; }
+.ui-guide-list { display: grid; gap: var(--space-hair); }
+.ui-swatches { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--ctl-sm); }
+.ui-swatch { width: var(--ctl-sm); height: var(--ctl-sm); padding: 0; border: var(--line-w) solid var(--line-2); border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.ui-swatch.is-current { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.ui-swatch.is-add { opacity: 0.5; }
+.ui-swatch[hidden] { display: none; }
+.ui-parts-row.is-component > span { border-left: 10px solid var(--layer-colour, transparent); padding-left: var(--space-1); }
+.ui-keyline { fill: none; stroke: var(--accent-color); stroke-opacity: 0.45; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ui-keyline.is-soft { stroke-opacity: 0.2; }
+.ui-keyline-mask { fill: var(--bg-primary); fill-opacity: 0.55; stroke: none; }
+.ui-live-stroke { fill: none; stroke: var(--text-primary); stroke-opacity: 0.18; }
+.ui-live-stroke.is-outline { stroke-opacity: 0.1; }
+.ui-live-stroke.is-preview { stroke-opacity: 1; }
 .ui-components-path { fill: var(--text-muted); fill-opacity: 0.35; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ui-components-path.is-preview { fill-opacity: 1; stroke: none; fill: var(--text-primary); }
 .ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }

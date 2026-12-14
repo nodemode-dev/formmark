@@ -1,0 +1,177 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="star" format="2">
+  <advance width="1000"/>
+  <outline>
+    <contour>
+      <point x="557.62" y="912.87" type="qcurve" smooth="yes"/>
+      <point x="552.28" y="916.04"/>
+      <point x="539.97" y="917.82"/>
+      <point x="527.93" y="914.75"/>
+      <point x="517.97" y="907.3"/>
+      <point x="514.8" y="901.95" type="qcurve" smooth="yes"/>
+      <point x="372.35" y="661.99" type="line"/>
+      <point x="141.12" y="626.72" type="line" smooth="yes"/>
+      <point x="130.67" y="625.13"/>
+      <point x="123.34" y="617.53" type="qcurve" smooth="yes"/>
+      <point x="119.02" y="613.05"/>
+      <point x="114.47" y="601.48"/>
+      <point x="114.7" y="589.05"/>
+      <point x="119.66" y="577.65"/>
+      <point x="124.13" y="573.34" type="qcurve" smooth="yes"/>
+      <point x="289.31" y="414" type="line"/>
+      <point x="250.45" y="188.64" type="line" smooth="yes"/>
+      <point x="248.68" y="178.34"/>
+      <point x="253.46" y="169.04" type="qcurve" smooth="yes"/>
+      <point x="256.3" y="163.51"/>
+      <point x="265.79" y="155.47"/>
+      <point x="277.62" y="151.68"/>
+      <point x="290.01" y="152.7"/>
+      <point x="295.54" y="155.54" type="qcurve" smooth="yes"/>
+      <point x="500" y="260.69" type="line"/>
+      <point x="704.46" y="155.54" type="line" smooth="yes"/>
+      <point x="713.76" y="150.76"/>
+      <point x="724.06" y="152.53" type="qcurve" smooth="yes"/>
+      <point x="730.18" y="153.59"/>
+      <point x="740.7" y="160.23"/>
+      <point x="747.87" y="170.39"/>
+      <point x="750.6" y="182.51"/>
+      <point x="749.55" y="188.64" type="qcurve" smooth="yes"/>
+      <point x="710.69" y="414" type="line"/>
+      <point x="875.87" y="573.34" type="line" smooth="yes"/>
+      <point x="883.47" y="580.67"/>
+      <point x="885.06" y="591.12" type="qcurve" smooth="yes"/>
+      <point x="886" y="597.26"/>
+      <point x="883.03" y="609.33"/>
+      <point x="875.66" y="619.35"/>
+      <point x="865.03" y="625.78"/>
+      <point x="858.88" y="626.72" type="qcurve" smooth="yes"/>
+      <point x="633.32" y="661.13" type="line"/>
+      <point x="571.89" y="893.97" type="line" smooth="yes"/>
+      <point x="568.62" y="906.34"/>
+    </contour>
+    <contour>
+      <point x="530.48" y="805.93" type="line"/>
+      <point x="578.11" y="625.36" type="line" smooth="yes"/>
+      <point x="580.5" y="616.33"/>
+      <point x="594.39" y="603.85"/>
+      <point x="603.62" y="602.44" type="qcurve" smooth="yes"/>
+      <point x="787.01" y="574.46" type="line"/>
+      <point x="655.38" y="447.49" type="line" smooth="yes"/>
+      <point x="643.47" y="436"/>
+      <point x="646.28" y="419.69" type="qcurve" smooth="yes"/>
+      <point x="677.3" y="239.78" type="line"/>
+      <point x="514.29" y="323.62" type="line" smooth="yes"/>
+      <point x="500" y="330.97"/>
+      <point x="485.71" y="323.62" type="qcurve" smooth="yes"/>
+      <point x="322.69" y="239.78" type="line"/>
+      <point x="353.72" y="419.69" type="line" smooth="yes"/>
+      <point x="356.53" y="436"/>
+      <point x="344.62" y="447.49" type="qcurve" smooth="yes"/>
+      <point x="212.99" y="574.46" type="line"/>
+      <point x="396.38" y="602.44" type="line" smooth="yes"/>
+      <point x="411" y="604.67"/>
+      <point x="418.54" y="617.38" type="qcurve" smooth="yes"/>
+    </contour>
+  </outline>
+  <lib>
+    <dict>
+      <key>ai.formmark.icon</key>
+      <dict>
+        <key>stroke</key>
+        <dict>
+          <key>cap</key>
+          <string>round</string>
+          <key>join</key>
+          <string>round</string>
+          <key>source</key>
+          <array>
+            <array>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>541.67</real>
+                <key>y</key>
+                <integer>886</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>608.33</real>
+                <key>y</key>
+                <real>633.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>854.17</real>
+                <key>y</key>
+                <real>595.83</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>677.08</real>
+                <key>y</key>
+                <integer>425</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>718.75</real>
+                <key>y</key>
+                <real>183.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <integer>500</integer>
+                <key>y</key>
+                <real>295.83</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>281.25</real>
+                <key>y</key>
+                <real>183.33</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>322.92</real>
+                <key>y</key>
+                <integer>425</integer>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>145.83</real>
+                <key>y</key>
+                <real>595.83</real>
+              </dict>
+              <dict>
+                <key>type</key>
+                <string>line</string>
+                <key>x</key>
+                <real>391.67</real>
+                <key>y</key>
+                <real>633.33</real>
+              </dict>
+            </array>
+          </array>
+          <key>width</key>
+          <real>1.5</real>
+        </dict>
+      </dict>
+    </dict>
+  </lib>
+</glyph>
