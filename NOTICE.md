@@ -27,6 +27,25 @@ FormMark was made from that template on 2026-12-13 with the template's own maker
 
 The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository. So are the 20 icons of the demo set in `assets/demo/FormMark-Demo-Icons.fmark`, drawn for FormMark as SVG and imported in it.
 
+### Bundled icon sets
+
+The icon library carries ten open icon sets, taken from IcoLab 1.5.1's data (the Iconify packages named below, normalized to inner SVG markup in `currentColor`) and stored unchanged in `backend/app/library/corpus/`. Each set stays under its own licence; FormMark does not modify the icons, and an icon placed in a project and edited there carries its set's licence. LobeHub's brand logos and IcoLab's Customized set are not included, because both are made of company brand marks.
+
+| Set | Source | Licence | Notice |
+| --- | --- | --- | --- |
+| Lucide, 2,023 icons | `@iconify-json/lucide` (lucide-icons/lucide) | ISC | Copyright Lucide Contributors, with portions from Feather by Cole Bemis (MIT) |
+| Tabler Icons, 6,378 | `@iconify-json/tabler` (tabler/tabler-icons) | MIT | Copyright Paweł Kuna |
+| Phosphor, 9,198 | `@iconify-json/ph` (phosphor-icons/core) | MIT | Copyright Phosphor Icons |
+| Bootstrap Icons, 2,090 | `@iconify-json/bi` (twbs/icons) | MIT | Copyright The Bootstrap Authors |
+| Heroicons, 1,297 | `@iconify-json/heroicons` (tailwindlabs/heroicons) | MIT | Copyright Tailwind Labs, Inc. |
+| Iconoir, 2,020 | `@iconify-json/iconoir` (iconoir-icons/iconoir) | MIT | Copyright Luca Burgio |
+| Remix Icon, 3,244 | `@iconify-json/ri` (Remix-Design/RemixIcon) | Apache-2.0 | Copyright Remix Design; redistributed unmodified |
+| Solar, 7,410 | `@iconify-json/solar` (480-Design/Solar-Icon-Set) | CC BY 4.0 | **Solar icons by 480 Design (CC BY 4.0).** The credit is shown in About, on every Solar icon in the library, and when a Solar icon is placed in a project |
+| Boxicons, 2,423 | `@iconify-json/bx` (atisawd/boxicons) | MIT | Copyright Aniket Suvarna |
+| Myna UI Icons, 2,888 | `@iconify-json/mynaui` (praveenjuge/mynaui-icons) | MIT | Copyright Praveen Juge |
+
+The full text of each set's licence is at its licence link, which the library shows with every icon of the set. Holder names follow each project's own licence file as IcoLab's sourcing recorded it; the project's licence file is authoritative.
+
 ### Window (frontend)
 
 | Work | Licence | Where |
