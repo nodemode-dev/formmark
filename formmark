@@ -9,13 +9,13 @@ usage() {
 
 usage: ./formmark [command] [options]
 
-  (none) | boot | dev   boot the engine (8430) and the window (5430) together
+  (none) | boot | dev   boot the engine (8440) and the window (5440) together
   install [--lite]      install the engine venv and the window's packages (--lite is accepted and installs the same)
   install-desktop       install PyInstaller and check the Rust and Tauri toolchain
   backend               boot the engine only
   frontend              boot the window only
   build                 production build of the frontend into frontend/dist
-  serve                 serve the built window from the engine on 127.0.0.1:8430
+  serve                 serve the built window from the engine on 127.0.0.1:8440
   freeze                freeze the engine (PyInstaller onedir) into src-tauri/engine
   desktop dev|build     run or bundle the desktop app; build passes --config <file> on to the bundler
   doctor                check the toolchain, installs and ports

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 FORMMARK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-FORMMARK_WINDOW_PORT=5430
-FORMMARK_PREVIEW_PORT=5431
-FORMMARK_PORT="${FORMMARK_PORT:-8430}"
+FORMMARK_WINDOW_PORT=5440
+FORMMARK_PREVIEW_PORT=5441
+FORMMARK_PORT="${FORMMARK_PORT:-8440}"
 export FORMMARK_ROOT FORMMARK_PORT
 app_say() { printf '[formmark] %s\n' "$*"; }
 app_die() { printf '[formmark] error: %s\n' "$*" >&2; exit 1; }
@@ -51,12 +51,12 @@ app_rust_env() {
 app_port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 app_engine_port_clash() {
   case "$FORMMARK_PORT" in
-    ''|0*|*[!0-9]*) echo "FORMMARK_PORT is \"$FORMMARK_PORT\", which is not a port number. Unset FORMMARK_PORT to use 8430, or set it to a free port from 1024 to 65535." ;;
+    ''|0*|*[!0-9]*) echo "FORMMARK_PORT is \"$FORMMARK_PORT\", which is not a port number. Unset FORMMARK_PORT to use 8440, or set it to a free port from 1024 to 65535." ;;
     *)
       if [ "$FORMMARK_PORT" -lt 1024 ] || [ "$FORMMARK_PORT" -gt 65535 ]; then
-        echo "FORMMARK_PORT is $FORMMARK_PORT, outside 1024 to 65535. Unset FORMMARK_PORT to use 8430, or set it to a free port in that range."
+        echo "FORMMARK_PORT is $FORMMARK_PORT, outside 1024 to 65535. Unset FORMMARK_PORT to use 8440, or set it to a free port in that range."
       elif [ "$FORMMARK_PORT" = "$FORMMARK_WINDOW_PORT" ] || [ "$FORMMARK_PORT" = "$FORMMARK_PREVIEW_PORT" ]; then
-        echo "FORMMARK_PORT is $FORMMARK_PORT, a port the window takes ($FORMMARK_WINDOW_PORT for the window, $FORMMARK_PREVIEW_PORT for its preview), so the window would send its engine requests to itself. Unset FORMMARK_PORT to use 8430, or set it to another free port."
+        echo "FORMMARK_PORT is $FORMMARK_PORT, a port the window takes ($FORMMARK_WINDOW_PORT for the window, $FORMMARK_PREVIEW_PORT for its preview), so the window would send its engine requests to itself. Unset FORMMARK_PORT to use 8440, or set it to another free port."
       fi ;;
   esac
 }
