@@ -37,6 +37,48 @@ def new(doc, kind: str, name: str, units_per_em: int = 1000, grid: int = 24, dis
     return {"name": doc.data["name"], "kind": doc.data["kind"], "glyphs": len(doc.data["glyphOrder"])}
 
 
+DEMOS = {
+    "FormMark-Demo-Icons": ("Demo icon set", "20 icons on the 24 grid, built as the demo icon font."),
+    "FormMark-Demo-Sans": ("Demo Sans", "A two-master Latin font on a weight axis, with three instances."),
+    "FormMark-Demo-Duo": ("Demo Duo", "Two glyphs in Light and Bold, the smallest variable font."),
+}
+
+
+@command(
+    "project.demos", "Demo Projects",
+    "List the demo projects that come with FormMark: an icon set and two fonts, each with a name, a sentence and a picture made by FormMark.",
+    read_only=True, destructive=False, idempotent=True,
+)
+def demos(doc) -> dict:
+    from app.core import config
+
+    found = []
+    for stem, (title, about) in DEMOS.items():
+        if (config.DEMOS_DIR / (stem + ".fmark")).is_dir():
+            found.append({"id": stem, "title": title, "about": about, "picture": "/demos/%s.png" % stem})
+    return {"demos": found}
+
+
+@command(
+    "project.open_demo", "Open Demo Project",
+    "Open one of the demo projects as a new unsaved copy, so saving asks where to put it and the demo itself never changes.",
+    params=(Param("id", "string", "The demo's id, as project.demos lists it, like FormMark-Demo-Sans.", True, 80), DISCARD),
+    destructive=False, idempotent=False, session=True,
+)
+def open_demo(doc, id: str, discard: bool = False) -> dict:
+    from app.core import config
+
+    if id not in DEMOS:
+        raise CommandError("There is no demo %s; project.demos lists them." % id)
+    where = config.DEMOS_DIR / (id + ".fmark")
+    if not where.is_dir():
+        raise CommandError("The demo %s is not in this copy of FormMark." % id)
+    _guard(doc, discard)
+    data, _ = fmark.load(where, False)
+    doc.replace(data, None, False)
+    return {"name": data["name"], "kind": data["kind"], "glyphs": len(data["glyphOrder"]), "masters": len(data["masters"]), "saved": False}
+
+
 @command(
     "project.open", "Open Project",
     "Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
