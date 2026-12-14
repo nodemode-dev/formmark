@@ -3,6 +3,7 @@ import { commands, type WindowCommand } from '../commands';
 import { Dialog } from '../dialogs';
 import { el, q, setText } from '../dom';
 import { notice, noticeError } from '../notice';
+import { projectStore } from '../project-store';
 import { type AlignHow, alignContours, distributeContours } from './align';
 import type { Editor } from './editor';
 import { isOn, unkey } from './geometry';
@@ -10,10 +11,10 @@ import { selectedContours } from './tools';
 
 type Field =
   | { name: string; label: string; kind: 'number'; value: number; min?: number; max?: number; step?: number }
-  | { name: string; label: string; kind: 'choice'; value: string; options: string[] }
+  | { name: string; label: string; kind: 'choice'; value: string; options: string[]; from?: () => string[] }
   | { name: string; label: string; kind: 'check'; value: boolean };
 
-interface PathOp { op: string; title: string; summary: string; icon: string; keys?: string; fields?: Field[]; uses?: 'contours' | 'points' | 'chosen' }
+interface PathOp { op: string; command?: string; title: string; summary: string; icon: string; keys?: string; fields?: Field[]; uses?: 'contours' | 'points' | 'chosen' }
 
 const OPS: PathOp[] = [
   { op: 'remove_overlap', title: 'Remove Overlap', summary: 'Merge overlapping contours (the selected ones, or all) into clean outlines, keeping curves.', icon: 'pathOverlap', keys: 'Mod+Shift+O', uses: 'contours' },
@@ -50,6 +51,14 @@ const OPS: PathOp[] = [
   {
     op: 'ink_trap', title: 'Ink Trap...', summary: 'Cut a notch into the selected corner points, so spreading ink does not fill them at small sizes.', icon: 'pathCorner', uses: 'points',
     fields: [{ name: 'depth', label: 'Depth (units)', kind: 'number', value: 30, min: 1, max: 300, step: 1 }, { name: 'width', label: 'Width (units)', kind: 'number', value: 20, min: 1, max: 300, step: 1 }],
+  },
+  {
+    op: 'corner', command: 'path.apply_corner', title: 'Apply Corner Component...', summary: 'Place a corner glyph (named like _corner.notch) at the selected corners, added to the outline or cut from it.', icon: 'pathCorner', uses: 'points',
+    fields: [
+      { name: 'corner', label: 'Corner glyph', kind: 'choice', value: '', options: [], from: () => (projectStore.doc.glyphs ?? []).map((g) => g.name).filter((n) => n.startsWith('_corner')) },
+      { name: 'mode', label: 'Add or cut', kind: 'choice', value: 'add', options: ['add', 'cut'] },
+      { name: 'scale', label: 'Scale', kind: 'number', value: 1, min: 0.1, max: 10, step: 0.1 },
+    ],
   },
   {
     op: 'slant', title: 'Slant...', summary: 'Lean the glyph about the baseline for an oblique.', icon: 'pathSlant',
@@ -132,7 +141,8 @@ class OpDialog extends Dialog {
   private field(f: Field): HTMLElement {
     if (f.kind === 'check') return el(`<label class="ui-check"><input type="checkbox" name="${f.name}"${f.value ? ' checked' : ''}>${f.label}</label>`);
     if (f.kind === 'choice') {
-      const opts = f.options.map((o) => `<option value="${o}"${o === f.value ? ' selected' : ''}>${o || 'solid'}</option>`).join('');
+      const list = f.from ? f.from() : f.options;
+      const opts = list.map((o) => `<option value="${o}"${o === f.value ? ' selected' : ''}>${o || 'solid'}</option>`).join('');
       return el(`<label class="ui-field">${f.label}<select class="ui-input" name="${f.name}">${opts}</select></label>`);
     }
     return el(`<label class="ui-field">${f.label}<input class="ui-input" type="number" name="${f.name}" value="${f.value}"${f.min !== undefined ? ` min="${f.min}"` : ''}${f.max !== undefined ? ` max="${f.max}"` : ''}${f.step ? ` step="${f.step}"` : ''}></label>`);
@@ -176,7 +186,7 @@ class OpDialog extends Dialog {
     const op = this.op;
     if (!op) return;
     this.apply.disabled = true;
-    const ok = await runOp(this.ed, `path.${op.op}`, { ...this.base, ...this.values() });
+    const ok = await runOp(this.ed, op.command ?? `path.${op.op}`, { ...this.base, ...this.values() });
     this.apply.disabled = false;
     if (ok) this.close();
   }
