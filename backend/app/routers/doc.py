@@ -27,9 +27,10 @@ def previews(names: str = Query("", max_length=40000), master: str = Query("", m
             if g is None:
                 continue
             try:
-                out[name] = {"path": outline.svg_path(g, glyphs), "width": g.get("width", 0)}
+                path = outline.svg_path(g, glyphs)
             except model.ModelError:
-                out[name] = {"path": "", "width": g.get("width", 0)}
+                path = ""
+            out[name] = {**model.glyph_summary(name, g), "path": path}
         return {"revision": doc.revision, "glyphs": out}
 
 
