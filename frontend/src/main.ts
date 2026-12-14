@@ -1,5 +1,7 @@
+import { bootScale } from './ui/ui-scale';
 import { startApp } from './app';
 import './ui/themes';
+import './ui/interface-size';
 import './ui/topbar';
 import './ui/menu';
 import './ui/side-panel';
@@ -8,4 +10,5 @@ import './ui/status';
 import './dock-adapter';
 import { claimKey } from './io/api';
 
+bootScale();
 void claimKey().finally(startApp);

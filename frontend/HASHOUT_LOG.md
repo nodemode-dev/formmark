@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Interface size: View menu items only, and the minimum window size follows it · 0.2.0 (src/ui/ui-scale.ts, src/ui/interface-size.ts, src/ui/icons.ts, src/main.ts)
+
+`ui-scale.ts` is FormTools' file unchanged: presets 75 to 150 percent, a custom value from 50 to 200 in steps of 10, kept under `formai.uiScale` and announced with the `formai:ui-scale` event; in the desktop app it asks the shell to zoom the page, in a browser tab it sets CSS `zoom` on the root. `bootScale()` runs in `main.ts` before the window starts, so the first paint is at the saved size. Zoom In, Zoom Out and Actual Size are View commands with no keys: the glyph canvas will own Mod and plus, minus and zero for its own zoom, as the family rule allows, so the interface size is changed from the menu and Settings. `interface-size.ts` reads the shell's saved scale at start and sets the window's minimum size to 720 by 480 times the scale, at start and on every change, so at 150 percent the smallest window still holds the same layout. Three icons (zoom in, zoom out, actual size) and two for the coming Settings (settings, palette) are drawn in the icon table's style. Type check and build pass; the desktop side was not run here.
+
 ## Install commands for the five programs in the palette · 0.2.0 (src/dock-adapter.ts)
 
 `agents.install.<kind>` ("Install Claude Code", Codex, Cursor, Antigravity, Grok) in a new Agents group run `dock.install(kind)`, the same path as the dock's Install buttons: one visible tab running the maker's line, one install at a time, the program opened when it ends. They are window commands, not engine tools, so an agent cannot start an installer through MCP.
