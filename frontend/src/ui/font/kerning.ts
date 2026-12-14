@@ -95,7 +95,7 @@ class Kerning {
       if (act === 'exception') void this.exception();
       if (act === 'lock') void this.lock();
       if (act === 'words') void this.fillWords(this.charOf(p.left), this.charOf(p.right), '');
-      if (act === 'remove') void api.run('kern.set', { left: p.pair[0], right: p.pair[1], value: 0 }).catch(noticeError);
+      if (act === 'remove') void api.run('kern.set', { left: p.pair[0], right: p.pair[1], value: 0, master: projectStore.master }).catch(noticeError);
       if (act === 'propose') void api.run('assist.kern', { pairs: `${p.left} ${p.right}` }).then((r) => {
         const got = (r as { result: { proposals: Array<{ proposal: number | null }> } }).result.proposals[0];
         setText(q(this.root, '[data-kn="source"]'), got?.proposal === null || got === undefined ? 'No proposal: one of the glyphs has no outline.' : `Proposed by rule: ${got.proposal}`);
@@ -193,7 +193,7 @@ class Kerning {
     try {
       await loadShaper();
       if (rebuild || !this.font || this.fontRevision < 0) {
-        const r = await api.run('font.preview_binary', {}) as { result: { data: string; glyphOrder: string[]; revision: number } };
+        const r = await api.run('font.preview_binary', { master: projectStore.master }) as { result: { data: string; glyphOrder: string[]; revision: number } };
         this.font = new ShapedFont(bytes(r.result.data));
         this.order = r.result.glyphOrder;
         this.fontRevision = r.result.revision;
@@ -210,7 +210,7 @@ class Kerning {
         logical.push(...(this.slots[i].rtl ? run.reverse() : run), '.notdef');
         i = j;
       }
-      const r = await api.run('kern.resolve', { names: logical.join(' ') }) as { result: { pairs: Pair[] } };
+      const r = await api.run('kern.resolve', { names: logical.join(' '), master: projectStore.master }) as { result: { pairs: Pair[] } };
       this.kern = new Map(r.result.pairs.map((p) => [`${p.left} ${p.right}`, p]));
       if (this.sel >= this.slots.length) this.sel = -1;
       projectStore.want([...new Set(this.slots.map((s) => s.name))]);
@@ -300,7 +300,7 @@ class Kerning {
     p.value += delta;
     this.layout();
     this.paintPair();
-    try { await api.run('kern.adjust', { left: p.left, right: p.right, delta }); } catch (err) { p.value -= delta; this.layout(); this.paintPair(); noticeError(err); }
+    try { await api.run('kern.adjust', { left: p.left, right: p.right, delta, master: projectStore.master }); } catch (err) { p.value -= delta; this.layout(); this.paintPair(); noticeError(err); }
   }
 
   private async setValue(v: number): Promise<void> {
@@ -312,7 +312,7 @@ class Kerning {
   private async exception(): Promise<void> {
     const p = this.pair();
     if (!p) return;
-    try { await api.run('kern.adjust', { left: p.left, right: p.right, delta: 0, level: 'exception' }); } catch (err) { noticeError(err); }
+    try { await api.run('kern.adjust', { left: p.left, right: p.right, delta: 0, level: 'exception', master: projectStore.master }); } catch (err) { noticeError(err); }
   }
 
   private async lock(): Promise<void> {

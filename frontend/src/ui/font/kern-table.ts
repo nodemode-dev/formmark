@@ -60,7 +60,7 @@ export class KernTable {
       const all: Row[] = [];
       let offset = 0, count = 0;
       do {
-        const r = await api.run('kern.list', { ...params, offset, limit: 5000 }) as { result: { count: number; pairs: Row[] } };
+        const r = await api.run('kern.list', { ...params, offset, limit: 5000, master: projectStore.master }) as { result: { count: number; pairs: Row[] } };
         all.push(...r.result.pairs);
         count = r.result.count;
         offset += 5000;
@@ -142,7 +142,7 @@ export class KernTable {
       const v = Number(input.value.replace(',', '.'));
       cell.replaceChildren();
       setText(cell, String(r.value));
-      if (save && Number.isFinite(v) && v !== r.value) void api.run('kern.set', { left: r.left, right: r.right, value: v }).catch(noticeError);
+      if (save && Number.isFinite(v) && v !== r.value) void api.run('kern.set', { left: r.left, right: r.right, value: v, master: projectStore.master }).catch(noticeError);
     };
     input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false); } });
     input.addEventListener('blur', () => { if (input.isConnected) done(true); });
@@ -157,11 +157,11 @@ export class KernTable {
       if (act === 'copy') { copyDialog().show(); return; }
       if (!this.picked.size) { notice('Select pairs first.'); return; }
       if (act === 'lock' || act === 'unlock') await api.run('kern.lock', { pairs: this.pairs(), locked: act === 'lock' });
-      if (act === 'delete') { await api.run('kern.bulk', { pairs: this.pairs(), op: 'delete' }); this.picked.clear(); }
+      if (act === 'delete') { await api.run('kern.bulk', { pairs: this.pairs(), op: 'delete', master: projectStore.master }); this.picked.clear(); }
       if (act === 'apply') {
         const v = Number(q<HTMLInputElement>(this.root, '[name="kbulk"]').value.replace(',', '.'));
         if (!Number.isFinite(v)) { notice('Type a number.'); return; }
-        const r = await api.run('kern.bulk', { pairs: this.pairs(), op: q<HTMLSelectElement>(this.root, '[name="kop"]').value, value: v }) as { result: { changed: number; skipped: string[] } };
+        const r = await api.run('kern.bulk', { pairs: this.pairs(), op: q<HTMLSelectElement>(this.root, '[name="kop"]').value, value: v, master: projectStore.master }) as { result: { changed: number; skipped: string[] } };
         if (r.result.skipped.length) notice(`${r.result.skipped.length} locked pairs were left alone.`);
       }
     } catch (err) { noticeError(err); }
@@ -216,7 +216,7 @@ class ProposeDialog extends Dialog {
       return `${l} ${r} ${p.proposal}`;
     });
     try {
-      const r = await api.run('kern.bulk', { pairs: pairs.join('; '), op: 'set' }) as { result: { changed: number } };
+      const r = await api.run('kern.bulk', { pairs: pairs.join('; '), op: 'set', master: projectStore.master }) as { result: { changed: number } };
       setText(q(this.body, '.ui-note'), `Applied ${r.result.changed}.`);
     } catch (err) { noticeError(err); }
   }
