@@ -24,7 +24,7 @@ FormMark was made from that template on 2026-12-13 with the template's own maker
 
 ### Drawn for FormMark
 
-The app icon (`assets/app-icon/formmark.svg`, its 1024 pixel render, the generated sizes in `src-tauri/icons/`, `frontend/public/favicon.svg`) and the mark on the splash page are drawn for this project.
+The official FormMark icon (the six files in `assets/app-icon/`, the generated sizes in `src-tauri/icons/`, and `frontend/public/formmark-mark.png` and `favicon.png` cut from the bare mark) is NodeAgentc, Inc.'s own artwork for this project, under the same licence as the rest of the repository.
 
 ### Window (frontend)
 
