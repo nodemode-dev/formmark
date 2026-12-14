@@ -75,6 +75,8 @@ jobs:
           persist-credentials: false
       - name: Every z-index reads a layer token
         run: python3 setup/check_layers.py
+      - name: Third-party notices match the lock files, nothing GPL ships
+        run: python3 setup/notices.py --check
       - name: Shell syntax and executable bits
         run: |
           status=0
