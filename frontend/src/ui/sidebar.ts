@@ -27,6 +27,7 @@ const NAV: Record<NavGroup, NavItem[]> = {
     { cmd: 'file.open', label: 'Open or Import', art: 'open' },
   ],
   foot: [
+    { cmd: 'app.preferences_network', label: 'Local only', art: 'cloudOff' },
     { cmd: 'app.settings', label: 'Preferences', art: 'settings' },
     { cmd: 'help.shortcuts', label: 'Help', art: 'help' },
   ],
@@ -35,9 +36,12 @@ const NAV: Record<NavGroup, NavItem[]> = {
 const PAGES = ['library', 'kerning', 'features', 'commands'] as const;
 const TITLES: Record<string, string> = { library: 'Icon Library', kerning: 'Kerning', features: 'Feature Code', commands: 'Commands' };
 
+const SIDE_KEY = 'formmark.side';
+
 function button(item: NavItem): HTMLButtonElement {
   const b = el<HTMLButtonElement>(`<button class="ui-nav" type="button" data-cmd="${item.cmd}">${icon(item.art)}<span class="ui-nav-label"></span></button>`);
   setText(q(b, '.ui-nav-label'), item.label);
+  b.setAttribute('aria-label', item.label);
   if (item.page) b.dataset.page = item.page;
   if (item.kind) b.dataset.kind = item.kind;
   return b;
@@ -76,10 +80,27 @@ onShellMounted(({ hosts }) => {
       const c = commands.get(b.dataset.cmd ?? '');
       const usable = !!c && commands.enabled(c);
       setDisabled(b, !usable);
-      if (c) setTitle(b, c.summary);
+      if (c) setTitle(b, `${b.getAttribute('aria-label') ?? ''}: ${c.summary}`);
     }
     setText(hosts.title, on === 'home' ? projectName || 'Home' : TITLES[on] ?? '');
   };
+
+  const fold = q<HTMLButtonElement>(hosts.panel, '.ui-side-fold');
+  fold.innerHTML = icon('chevronLeft');
+  const paintFold = (): void => {
+    const rail = document.documentElement.dataset.side === 'rail';
+    const label = rail ? 'Expand the side panel' : 'Collapse the side panel to icons';
+    if (fold.title !== label) { fold.title = label; fold.setAttribute('aria-label', label); }
+    fold.setAttribute('aria-expanded', String(!rail));
+  };
+  fold.addEventListener('click', () => {
+    const rail = document.documentElement.dataset.side !== 'rail';
+    if (rail) document.documentElement.dataset.side = 'rail';
+    else delete document.documentElement.dataset.side;
+    try { localStorage.setItem(SIDE_KEY, rail ? 'rail' : 'full'); } catch { void 0; }
+    paintFold();
+  });
+  paintFold();
 
   projectStore.onChange(({ doc }) => {
     const open = !!doc.open;

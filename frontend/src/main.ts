@@ -3,7 +3,7 @@ import { startApp } from './app';
 import './ui/themes';
 import './ui/interface-size';
 import './ui/desktop-entry';
-import './ui/settings';
+import './ui/prefs';
 import './ui/about';
 import './ui/topbar';
 import './ui/menubar';

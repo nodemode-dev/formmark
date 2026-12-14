@@ -11,7 +11,8 @@ const SHELL = `<div class="ui-app">
 <span class="ui-brand ui-top-title" aria-live="polite"></span>
 <div class="ui-topbar-tools"></div>
 </header>
-<aside class="ui-panel" aria-label="Pages">
+<aside class="ui-panel" id="ui-side" aria-label="Pages">
+<div class="ui-side-scroll">
 <div class="ui-home-brand"><img src="/formmark-mark.png" alt="" width="26" height="26" decoding="sync"><span class="ui-home-brand-text" translate="no"><b>FormMark</b><span>by nodemode.ai</span></span></div>
 <nav class="ui-side-nav" data-group="pages" aria-label="Pages"></nav>
 <div class="ui-side-title" id="ui-side-project" data-group-head="project" hidden>Project</div>
@@ -19,6 +20,8 @@ const SHELL = `<div class="ui-app">
 <div class="ui-side-title" id="ui-side-create">Create</div>
 <nav class="ui-side-nav" data-group="create" aria-labelledby="ui-side-create"></nav>
 <nav class="ui-side-nav ui-side-foot" data-group="foot" aria-label="Preferences and help"></nav>
+</div>
+<button class="ui-side-fold" type="button" aria-controls="ui-side" aria-expanded="true" title="Collapse the side panel to icons" aria-label="Collapse the side panel to icons"></button>
 </aside>
 <main class="ui-main" aria-label="Project"></main>
 <footer class="ui-status"></footer>

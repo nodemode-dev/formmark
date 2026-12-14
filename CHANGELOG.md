@@ -2,6 +2,22 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.15.0
+
+FormDeck's Home, a side panel that folds to a minirail, and the family's Preferences.
+
+For the person using it:
+
+- **Side panel:** the sidebar looks as FormDeck's does, with Local only above Preferences and Help at its foot. The handle on its edge folds it to a minirail of icons, and FormMark remembers which you chose.
+- **Home:** laid out as FormDeck's: the greeting with Open or Import and Icon Library beside it, the Make icons and type card with the formats FormMark opens and New Icon Set, New Font and Use your agent, then your recent projects and the three demos as cards.
+- **Preferences:** two floating panels joined by a wire, as in the other Form apps: the sections at the left, and at the right General (the applications menu entry and Reset), Interface (the 26 themes as swatches, ten accents and a custom one, and the interface size), Agents (the agent dock, Follow Agents and outside agents) and Network (what FormMark sends). The section list folds to icons.
+
+For developers:
+
+- `ui/prefs.ts` and `styles/prefs.css` replace `ui/settings.ts`; the command keeps its id `app.settings`, and `app.preferences_network` opens it at Network.
+- `data-side="rail"` on the root, set by the first-paint script from `formmark.side`, folds the side panel; `--panel-w` is 232px and `--minirail-w` 56px. New tokens `--accent-wash`, `--sheen` and `--sheen-tile`.
+- The README's screens are new.
+
 ## 0.14.0
 
 The family's standard: FormMark's window, agents and README now match the other Form apps.

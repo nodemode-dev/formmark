@@ -27,6 +27,10 @@ The sidebar holds the pages and the project's steps:
 | Pages | Home, the Icon Library and Commands, every command of the window with its keys and a filter |
 | Font or Icon set | shown only while a project is open: Font Info, Kerning, Feature Code and Build Font for a font; Build Icon Font and Export Icons for an icon set; Save for both |
 | Create | New Icon Set, New Font, Open or Import |
-| At the foot | Preferences (interface size, the 26 themes and the accent, the applications menu entry on Linux) and Help, the keyboard shortcuts |
+| At the foot | Local only (what FormMark sends, which is nothing on its own), Preferences and Help, the keyboard shortcuts |
 
-Home greets you, starts an icon set or a font, opens or imports a file, and lists the three demo projects and your recent projects. With a project open, Home is its glyph grid; double-click a glyph, or select it and press Enter, to draw it on the canvas, and All glyphs (or Home) to come back. The first paint is already in your theme, FORM-DARK unless you chose another.
+The handle on the sidebar's edge folds it to a minirail of icons, with each name in its tooltip; FormMark remembers which you chose.
+
+Preferences opens as two floating panels joined by a wire: the sections at the left (General, Interface, Agents, Network) and the settings at the right. General has the applications menu entry on Linux and Reset; Interface the 26 family themes, the accent and the interface size; Agents the agent dock, Follow Agents and the outside agents; Network what FormMark sends.
+
+Home greets you, starts an icon set or a font, opens or imports a file, and shows your recent projects and the three demo projects as cards. With a project open, Home is its glyph grid; double-click a glyph, or select it and press Enter, to draw it on the canvas, and All glyphs (or Home) to come back. The first paint is already in your theme, FORM-DARK unless you chose another.

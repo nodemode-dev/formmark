@@ -1,0 +1,330 @@
+import { openOutsideAgents } from '../dock-outside';
+import { commands } from './commands';
+import { desktopEntry, onDesktopEntry, setDesktopEntry } from './desktop-entry';
+import { Dialog } from './dialogs';
+import { el, q, setAttr, setHidden, setText } from './dom';
+import { icon } from './icons';
+import { THEMES } from './theme-list';
+import { DEFAULT_ACCENT, readLook, setLook, shownAccent } from './themes';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
+
+const RAIL_KEY = 'formmark.prefsRailCollapsed';
+const FOLLOW_KEY = 'formmark.followAgents';
+const ACCENTS = [DEFAULT_ACCENT, '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#9af04c'];
+const SECTIONS: Array<{ name: string; art: string }> = [
+  { name: 'General', art: 'settings' },
+  { name: 'Interface', art: 'palette' },
+  { name: 'Agents', art: 'terminal' },
+  { name: 'Network', art: 'cloudOff' },
+];
+
+const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
+const pct = (scale: number): string => `${Math.round(scale * 100)}%`;
+
+class Preferences {
+  private readonly dialog = new Dialog('Preferences', 'prefs');
+  private readonly nav = el('<nav class="ui-prefs-nav" role="tablist" aria-label="Preference sections"></nav>');
+  private readonly pages = el('<div class="ui-prefs-pages"></div>');
+  private readonly sections = new Map<string, HTMLElement>();
+  private readonly tabs = new Map<string, HTMLButtonElement>();
+  private readonly syncs: Array<() => void> = [];
+  private readonly rail = el('<div class="ui-prefs-rail"></div>');
+  private readonly port = el('<span class="ui-prefs-port" aria-hidden="true"></span>');
+  private readonly shade: SVGPathElement;
+  private readonly line: SVGPathElement;
+  private current = '';
+  private spyRaf = 0;
+  private wireRaf = 0;
+  private spyMuted = 0;
+  private wireD = '';
+  private portY = -1;
+
+  constructor() {
+    const frame = this.dialog.frame;
+    q(frame, '.ui-dialog-head').prepend(el(`<span class="ui-prefs-headicon">${icon('settings')}</span>`));
+    this.dialog.body.classList.add('ui-prefs');
+    this.dialog.body.appendChild(this.pages);
+    for (const s of SECTIONS) this.addSection(s.name, s.art);
+    this.fillGeneral(this.body('General'));
+    this.fillInterface(this.body('Interface'));
+    this.fillAgents(this.body('Agents'));
+    this.fillNetwork(this.body('Network'));
+    const done = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Done</button>');
+    done.addEventListener('click', () => this.dialog.close());
+    this.dialog.foot.appendChild(done);
+    let collapsed = read(RAIL_KEY) === '1';
+    const fold = el<HTMLButtonElement>(`<button class="ui-prefs-fold" type="button">${icon('chevronLeft')}</button>`);
+    const paintRail = (): void => {
+      frame.classList.toggle('is-rail-collapsed', collapsed);
+      const label = collapsed ? 'Expand tabs' : 'Collapse tabs';
+      if (fold.title !== label) { fold.title = label; fold.setAttribute('aria-label', label); }
+      setAttr(fold, 'aria-expanded', String(!collapsed));
+    };
+    fold.addEventListener('click', () => {
+      collapsed = !collapsed;
+      try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch { void 0; }
+      paintRail();
+      this.queueWire();
+    });
+    paintRail();
+    this.rail.append(this.nav, fold);
+    const wire = el('<svg class="ui-prefs-wire" aria-hidden="true"><path class="ui-prefs-wire-shade"></path><path class="ui-prefs-wire-line"></path></svg>');
+    this.shade = q<SVGPathElement>(wire, '.ui-prefs-wire-shade');
+    this.line = q<SVGPathElement>(wire, '.ui-prefs-wire-line');
+    frame.append(this.rail, wire, this.port);
+    this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
+    new ResizeObserver(() => this.queueWire()).observe(frame);
+    window.addEventListener('resize', () => this.queueWire());
+  }
+
+  open(section = ''): void {
+    for (const s of this.syncs) s();
+    const target = this.sections.has(section) ? section : this.current || 'General';
+    this.markSection(target);
+    this.dialog.open(this.tabs.get(target));
+    if (section) this.scrollToSection(target, 'auto');
+    this.queueWire();
+  }
+
+  private body(name: string): HTMLElement {
+    return q(this.sections.get(name) as HTMLElement, '.ui-prefs-secbody');
+  }
+
+  private addSection(name: string, art: string): void {
+    const tab = el<HTMLButtonElement>(`<button class="ui-prefs-railtab" type="button" role="tab" aria-selected="false"><span class="ui-prefs-tabicon">${icon(art)}</span><span class="ui-prefs-tablabel"></span></button>`);
+    setText(q(tab, '.ui-prefs-tablabel'), name);
+    tab.title = name;
+    tab.addEventListener('click', () => { this.markSection(name); this.scrollToSection(name, 'smooth'); });
+    this.nav.appendChild(tab);
+    this.tabs.set(name, tab);
+    const sec = el(`<section class="ui-prefs-sec" role="tabpanel"><button class="ui-prefs-sechead" type="button" aria-expanded="true"><span class="ui-prefs-secicon">${icon(art)}</span><span class="ui-prefs-seclabel"></span><span class="ui-prefs-chev">${icon('chevronRight')}</span></button><div class="ui-prefs-secbody"></div></section>`);
+    setText(q(sec, '.ui-prefs-seclabel'), name);
+    q(sec, '.ui-prefs-sechead').addEventListener('click', () => this.foldSection(name));
+    this.pages.appendChild(sec);
+    this.sections.set(name, sec);
+  }
+
+  private group(title: string): { node: HTMLElement; rows: HTMLElement } {
+    const node = el('<section class="ui-prefs-group"><h3 class="ui-prefs-gtitle"></h3><div class="ui-prefs-rows"></div></section>');
+    setText(q(node, '.ui-prefs-gtitle'), title);
+    return { node, rows: q(node, '.ui-prefs-rows') };
+  }
+
+  private fillGeneral(body: HTMLElement): void {
+    const desk = this.group('Applications Menu');
+    const deskRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Add to the applications menu (AppImage)</span><input type="checkbox"></label>');
+    const box = q<HTMLInputElement>(deskRow, 'input');
+    box.addEventListener('change', () => void setDesktopEntry(box.checked));
+    desk.rows.append(deskRow, el('<p class="ui-prefs-note">On, FormMark keeps an entry with its icon in your desktop\'s applications menu that opens this AppImage, and moves it with the file. Off removes the entry.</p>'));
+    const paintDesk = (): void => {
+      const s = desktopEntry();
+      setHidden(desk.node, !s?.appimage);
+      box.checked = !!s?.enabled;
+    };
+    onDesktopEntry(paintDesk);
+    this.syncs.push(paintDesk);
+    const reset = this.group('Reset');
+    const btn = el<HTMLButtonElement>('<button class="ui-btn ui-prefs-danger" type="button">Reset All Preferences...</button>');
+    let armed = false;
+    btn.addEventListener('click', () => {
+      if (!armed) { armed = true; setText(btn, 'Press again to reset and reload'); return; }
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('formmark.')) localStorage.removeItem(k); } catch { return; }
+      location.reload();
+    });
+    btn.addEventListener('blur', () => { if (armed) { armed = false; setText(btn, 'Reset All Preferences...'); } });
+    const row = el('<div class="ui-prefs-field is-run"><span class="ui-prefs-label">The theme, the interface size, the side panel and every other choice kept in this window go back to how FormMark comes. Projects and the icon library are kept.</span></div>');
+    row.appendChild(btn);
+    reset.rows.appendChild(row);
+    body.append(desk.node, reset.node);
+  }
+
+  private fillInterface(body: HTMLElement): void {
+    const theme = this.group('Theme');
+    const themeRow = el('<div class="ui-prefs-field is-top"><span class="ui-prefs-label">Theme</span><div class="ui-prefs-ctl"><div class="ui-prefs-swatches" role="group" aria-label="Theme"></div><span class="ui-prefs-note ui-prefs-themename"></span></div></div>');
+    const grid = q(themeRow, '.ui-prefs-swatches');
+    const themeName = q(themeRow, '.ui-prefs-themename');
+    const swatches = new Map<string, HTMLButtonElement>();
+    for (const [id, t] of Object.entries(THEMES)) {
+      const b = el<HTMLButtonElement>('<button class="ui-prefs-theme" type="button" aria-pressed="false"></button>');
+      b.style.background = t.vars['--bg-secondary'] ?? '';
+      b.title = t.label;
+      b.setAttribute('aria-label', t.label);
+      b.addEventListener('click', () => setLook({ theme: id }));
+      swatches.set(id, b);
+      grid.appendChild(b);
+    }
+    const accentRow = el(`<div class="ui-prefs-field"><span class="ui-prefs-label">Accent</span><div class="ui-prefs-accents">${ACCENTS.map((a) => `<button class="ui-prefs-accent" type="button" data-accent="${a}" style="--swatch:${a}" aria-label="Accent ${a}" title="${a}"></button>`).join('')}<label class="ui-prefs-custom" title="Custom accent">${icon('palette')}<input type="color" aria-label="Custom accent colour"></label></div></div>`);
+    const accents = q(accentRow, '.ui-prefs-accents');
+    const picker = q<HTMLInputElement>(accentRow, 'input');
+    accents.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-accent]')?.dataset.accent;
+      if (a) setLook({ accent: a });
+    });
+    picker.addEventListener('change', () => setLook({ accent: picker.value }));
+    const paintLook = (): void => {
+      const look = readLook();
+      const shown = shownAccent(look);
+      for (const [id, b] of swatches) {
+        const on = id === look.theme;
+        setAttr(b, 'aria-pressed', String(on));
+        const border = on ? shown : THEMES[id]?.vars['--border-color'] ?? '';
+        if (b.style.borderColor !== border) b.style.borderColor = border;
+      }
+      setText(themeName, THEMES[look.theme]?.label ?? '');
+      for (const b of Array.from(accents.querySelectorAll<HTMLElement>('[data-accent]'))) b.classList.toggle('is-chosen', b.dataset.accent?.toLowerCase() === shown.toLowerCase());
+      if (picker.value !== shown) picker.value = shown;
+    };
+    document.addEventListener('formmark:look', paintLook);
+    this.syncs.push(paintLook);
+    theme.rows.append(themeRow, accentRow, el('<p class="ui-prefs-note">Every theme is one of the Form family\'s 26; the accent is FormMark\'s gold unless you choose another.</p>'));
+    const size = this.group('Interface Size');
+    const seg = el(`<div class="ui-prefs-field"><span class="ui-prefs-label">Size</span><div class="ui-prefs-seg" role="group" aria-label="Interface size">${UI_SCALE_PRESETS.map((p) => `<button type="button" data-scale="${p}" aria-pressed="false">${pct(p)}</button>`).join('')}</div></div>`);
+    const segEl = q(seg, '.ui-prefs-seg');
+    segEl.addEventListener('click', (e) => {
+      const v = (e.target as HTMLElement).closest<HTMLElement>('[data-scale]')?.dataset.scale;
+      if (v) void setScale(Number(v));
+    });
+    const custom = el<HTMLLabelElement>(`<label class="ui-prefs-field"><span class="ui-prefs-label">Custom</span><span class="ui-prefs-ctl is-inline"><input class="ui-input ui-prefs-num" type="number" min="${UI_SCALE_MIN * 100}" max="${UI_SCALE_MAX * 100}" step="5" inputmode="numeric" aria-label="Interface size in percent"><span class="ui-prefs-unit">%</span></span></label>`);
+    const num = q<HTMLInputElement>(custom, 'input');
+    num.addEventListener('change', () => { const v = Number(num.value); if (Number.isFinite(v) && num.value !== '') void setScale(v / 100); });
+    const paintScale = (): void => {
+      const s = readScale();
+      for (const b of Array.from(segEl.querySelectorAll<HTMLElement>('[data-scale]'))) setAttr(b, 'aria-pressed', String(Math.abs(Number(b.dataset.scale) - s) < 0.001));
+      if (document.activeElement !== num) num.value = String(Math.round(s * 100));
+    };
+    document.addEventListener(UI_SCALE_EVENT, paintScale);
+    this.syncs.push(paintScale);
+    size.rows.append(seg, custom, el('<p class="ui-prefs-note">From 50% to 200%. Also View, Zoom In and Zoom Out. The canvas zoom is separate.</p>'));
+    body.append(theme.node, size.node);
+  }
+
+  private fillAgents(body: HTMLElement): void {
+    const dock = this.group('Agent Dock');
+    const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
+    q(dockRow, 'button').addEventListener('click', () => { this.dialog.close(); commands.run('dock.toggle'); });
+    const followRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Follow agents to the glyphs they change while you are not working</span><input type="checkbox"></label>');
+    const follow = q<HTMLInputElement>(followRow, 'input');
+    follow.addEventListener('change', () => { if (follow.checked !== (read(FOLLOW_KEY) !== 'off')) commands.run('view.follow_agents'); });
+    this.syncs.push(() => { follow.checked = read(FOLLOW_KEY) !== 'off'; });
+    dock.rows.append(dockRow, followRow);
+    const outside = this.group('Outside Agents');
+    const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, Cursor, Antigravity or Grok running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
+    q(outRow, 'button').addEventListener('click', () => { this.dialog.close(); openOutsideAgents(); });
+    outside.rows.append(outRow, el('<p class="ui-prefs-note">Anything an agent would write to a file asks you first, with every argument shown.</p>'));
+    body.append(dock.node, outside.node);
+  }
+
+  private fillNetwork(body: HTMLElement): void {
+    const g = this.group('What FormMark Sends');
+    g.rows.append(
+      el('<p class="ui-prefs-note">Nothing on its own. FormMark has no account, no telemetry and no update check, and its engine listens on 127.0.0.1 only. Your projects and your icon library stay on this computer.</p>'),
+      el('<p class="ui-prefs-note">The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker\'s install line and runs it only when you press Install.</p>'),
+    );
+    body.appendChild(g.node);
+  }
+
+  private markSection(name: string): void {
+    if (this.current === name) return;
+    this.current = name;
+    for (const [n, sec] of this.sections) sec.classList.toggle('is-current', n === name);
+    for (const [n, tab] of this.tabs) { tab.classList.toggle('is-active', n === name); setAttr(tab, 'aria-selected', String(n === name)); }
+    this.queueWire();
+  }
+
+  private scrollToSection(name: string, behavior: ScrollBehavior): void {
+    const sec = this.sections.get(name);
+    if (!sec) return;
+    if (sec.classList.contains('is-folded')) this.foldSection(name);
+    const top = sec.getBoundingClientRect().top - this.pages.getBoundingClientRect().top + this.pages.scrollTop - 12;
+    this.spyMuted = performance.now() + 700;
+    this.pages.scrollTo({ top, behavior });
+  }
+
+  private foldSection(name: string): void {
+    const sec = this.sections.get(name);
+    if (!sec) return;
+    const folded = !sec.classList.contains('is-folded');
+    sec.classList.toggle('is-folded', folded);
+    setHidden(q(sec, '.ui-prefs-secbody'), folded);
+    setAttr(q(sec, '.ui-prefs-sechead'), 'aria-expanded', String(!folded));
+    this.queueWire();
+    this.queueSpy();
+  }
+
+  private queueSpy(): void {
+    if (this.spyRaf) return;
+    this.spyRaf = requestAnimationFrame(() => {
+      this.spyRaf = 0;
+      const pages = this.pages;
+      if (!pages.clientHeight || performance.now() < this.spyMuted) return;
+      const edge = pages.getBoundingClientRect().top + 24;
+      const names = Array.from(this.sections.keys());
+      let best = '';
+      let bestD = Infinity;
+      if (pages.scrollHeight > pages.clientHeight + 4 && pages.scrollTop + pages.clientHeight >= pages.scrollHeight - 2) best = names[names.length - 1] ?? '';
+      else for (const [n, sec] of this.sections) {
+        const top = sec.getBoundingClientRect().top;
+        const d = top <= edge ? edge - top : top - edge + 100000;
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      if (best) this.markSection(best);
+    });
+  }
+
+  private queueWire(): void {
+    if (this.wireRaf) return;
+    this.wireRaf = requestAnimationFrame(() => { this.wireRaf = 0; this.drawWire(); });
+  }
+
+  private drawWire(): void {
+    if (!this.dialog.isOpen) return;
+    const frame = this.dialog.frame;
+    const F = frame.getBoundingClientRect();
+    const tab = this.nav.querySelector<HTMLElement>('.ui-prefs-railtab.is-active');
+    const head = frame.querySelector<HTMLElement>('.ui-dialog-head');
+    if (!F.width || !tab || !head) return;
+    const N = this.nav.getBoundingClientRect();
+    let T = tab.getBoundingClientRect();
+    if (T.top < N.top || T.bottom > N.bottom) {
+      this.nav.scrollTop += T.top < N.top ? T.top - N.top - 6 : T.bottom - N.bottom + 6;
+      T = tab.getBoundingClientRect();
+    }
+    const R = this.rail.getBoundingClientRect();
+    const H = head.getBoundingClientRect();
+    const portY = Math.round(H.bottom - F.top);
+    const sx = Math.round(T.right - F.left);
+    const ty = Math.round(T.top - F.top + T.height / 2);
+    const rr = R.right - F.left;
+    const trunk = Math.round(rr - rr * 0.45);
+    const dy = portY - ty;
+    const r = 10;
+    const dir = dy > 0 ? 1 : -1;
+    const d = Math.abs(dy) < 2 * r ? `M ${sx} ${ty} H ${trunk} V ${portY} H -7` : `M ${sx} ${ty} H ${trunk - r} a ${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${r} ${dir * r} V ${portY - dir * r} a ${r} ${r} 0 0 ${dir > 0 ? 0 : 1} ${r} ${dir * r} H -7`;
+    if (d !== this.wireD) { this.wireD = d; this.shade.setAttribute('d', d); this.line.setAttribute('d', d); }
+    if (portY !== this.portY) { this.portY = portY; this.port.style.transform = `translateY(${portY}px)`; }
+  }
+}
+
+let prefs: Preferences | null = null;
+
+export function openPreferences(section = ''): void {
+  prefs ??= new Preferences();
+  prefs.open(section);
+}
+
+commands.add({
+  id: 'app.settings',
+  title: 'Preferences',
+  summary: 'The theme and accent, the interface size, the agent dock and what FormMark sends over the network.',
+  icon: 'settings',
+  group: 'File',
+  keys: 'Mod+,',
+  run: () => openPreferences(),
+}, {
+  id: 'app.preferences_network',
+  title: 'What FormMark Sends',
+  summary: 'Local only: Preferences at Network, which says what FormMark sends over the network, and when.',
+  icon: 'cloudOff',
+  group: 'File',
+  run: () => openPreferences('Network'),
+});
