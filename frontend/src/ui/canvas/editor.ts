@@ -83,6 +83,7 @@ export class Editor {
   starInner = 0;
   cornerRadius = 0;
   hoverLine: { lineX: number | null; lineY: number | null } = { lineX: null, lineY: null };
+  hover = '';
   private readonly listeners = new Set<(what: Set<Layer>) => void>();
   private loadToken = 0;
   private frame = 0;
@@ -324,7 +325,7 @@ export class Editor {
         else if (p.smooth) d = `M${s.x - rr} ${s.y}a${rr} ${rr} 0 1 0 ${rr * 2} 0a${rr} ${rr} 0 1 0 ${-rr * 2} 0Z`;
         else d = `M${s.x - rr} ${s.y - rr}h${rr * 2}v${rr * 2}h${-rr * 2}Z`;
         const start = i === (isClosed(c) ? c.findIndex(isOn) : 0) && on;
-        const cls = `ui-node${on ? '' : ' is-off'}${p.smooth ? ' is-smooth' : ''}${this.sel.has(k) ? ' is-selected' : ''}${start ? ' is-start' : ''}`;
+        const cls = `ui-node${on ? '' : ' is-off'}${p.smooth ? ' is-smooth' : ''}${this.sel.has(k) ? ' is-selected' : ''}${start ? ' is-start' : ''}${this.hover === k ? ' is-hover' : ''}`;
         attrs(this.pointPool.take(), { d, class: cls });
       });
     });

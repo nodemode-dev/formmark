@@ -47,6 +47,7 @@
 .ui-node.is-off { stroke: var(--text-secondary); }
 .ui-node.is-start { stroke: var(--accent-color); stroke-width: 2; }
 .ui-node.is-selected { fill: var(--accent-color); stroke: var(--accent-color); }
+.ui-node.is-hover:not(.is-selected) { fill: var(--accent-color-dim); stroke: var(--accent-color); }
 .ui-selbox-frame { fill: none; stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 2 3; }
 .ui-selbox-grip { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.2; cursor: nwse-resize; }
 .ui-marquee { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1; }

@@ -7,7 +7,7 @@ import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
-import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
+import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountInspector } from './inspector';
 import { mountRulers } from './rulers';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
@@ -102,7 +102,16 @@ function mount(main: HTMLElement): Editor {
     held = true;
     ed.tool.down(pointer(e));
   });
-  ed.canvas.addEventListener('pointermove', (e) => ed.tool.move(pointer(e), held));
+  ed.canvas.addEventListener('pointermove', (e) => {
+    const p = pointer(e);
+    ed.tool.move(p, held);
+    const hit = held ? null : hitPoint(ed.contours, p.x, p.y, ed.tol);
+    const k = hit ? key(hit) : '';
+    if (k !== ed.hover) { ed.hover = k; ed.invalidate('overlay'); }
+    const pt = hit ? ed.contours[hit.c][hit.i] : null;
+    ed.status(pt ? `${pt.type ? (pt.smooth ? 'smooth ' : '') + pt.type : 'handle'} point ${pt.x}, ${pt.y}` : `${Math.round(p.x)}, ${Math.round(p.y)}`);
+  });
+  ed.canvas.addEventListener('pointerleave', () => { if (ed.hover) { ed.hover = ''; ed.invalidate('overlay'); } ed.status(''); });
   const lift = (e: PointerEvent): void => {
     if (!held) return;
     held = false;
