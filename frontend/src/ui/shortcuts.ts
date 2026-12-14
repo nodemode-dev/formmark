@@ -20,6 +20,8 @@ const CANVAS: Array<[string, string]> = [
   ['Fit glyph, zoom to selection, 100 percent', `${MOD} 0, ${MOD} ${ALT} 0, ${MOD} 1`],
   ['Finish the pen or curvature contour', 'Enter or Escape'],
   ['Clear the selection, then leave the canvas', 'Escape'],
+  ['Previous or next glyph', 'Page Up, Page Down'],
+  ['Duplicate contours', `${MOD} D`],
   ['Copy, cut and paste as SVG', `${MOD} C, ${MOD} X, ${MOD} V`],
   ['New guide', 'Drag from a ruler; drag it off the canvas to remove'],
 ];

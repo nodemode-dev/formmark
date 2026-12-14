@@ -159,6 +159,7 @@ function mount(main: HTMLElement): Editor {
       return true;
     }
     if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelection(ed, deletePoints); return true; }
+    if (e.key === 'PageDown' || e.key === 'PageUp') { step(e.key === 'PageDown' ? 1 : -1); return true; }
     if (e.key === 'Escape') {
       if (ed.sel.size) { ed.sel.clear(); ed.invalidate('overlay'); return true; }
       ed.close();
