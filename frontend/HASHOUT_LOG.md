@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The splash shows FormMark's mark in place of the template's letter · 0.1.0 (public/splash.html)
+
+The splash draws the app icon's M, nodes and handle inline (the same paths as `assets/app-icon/formmark.svg`, viewBox cropped to the tile) at the 72 pixel size the letter had, so nothing moves, and its loading bar takes the accent `#99e05a`. The splash loads before any stylesheet, so its colours are written into it. Looked at in headless Chrome at 420 by 300.
+
 ## One layer scale for FormMark, declared before the canvas exists · 0.1.0 (src/styles/tokens.css)
 
 The glyph canvas (Phase 4) stacks five layers inside its own stacking context: the grid, the artwork, guides and metrics lines, point and handle markers, and the readouts drawn over them. They get `--z-canvas-grid` to `--z-canvas-hud` (1 to 5), below `--z-raised` (8), so nothing on the canvas can rise over a panel. Panels that sit over the canvas edges take `--z-panel` (50), under the chrome (100) and the menus (200). A dragged icon or glyph follows the pointer above dialogs and under toasts at `--z-drag` (2000). Every `z-index` in the window reads one of these tokens; `setup/check_layers.py` fails on a raw number anywhere else.
