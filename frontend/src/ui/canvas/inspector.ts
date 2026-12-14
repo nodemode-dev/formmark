@@ -1,11 +1,13 @@
+import { api } from '../../io/api';
 import { el, q, setAttr, setHidden, setText } from '../dom';
+import { noticeError } from '../notice';
 import type { Editor, NodeSize, ViewMode } from './editor';
 import { about, allPoints, boundsOf, type Mat, reverseContour, rotate, round, scale, selected, skew, transformPoints } from './geometry';
 
 const ROW = (label: string, name: string, extra = ''): string => `<label class="ui-insp-field"><span>${label}</span><input class="ui-input" name="${name}" inputmode="decimal" autocomplete="off" ${extra}></label>`;
 
 const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-insp-head">Glyph</h3>
-<div class="ui-insp-name"></div><div class="ui-insp-grid">${ROW('Width', 'width')}<div class="ui-insp-read"><span>Left</span><b data-read="lsb"></b></div><div class="ui-insp-read"><span>Right</span><b data-read="rsb"></b></div></div>
+<div class="ui-insp-name"></div><div class="ui-insp-grid">${ROW('Width', 'width')}${ROW('Left', 'lsb')}${ROW('Right', 'rsb')}</div>
 <div class="ui-insp-note" data-read="counts"></div></section>
 <section class="ui-insp-section" data-part="selection"><h3 class="ui-insp-head">Selection</h3><div class="ui-insp-note" data-read="sel"></div>
 <div class="ui-insp-grid">${ROW('X', 'x')}${ROW('Y', 'y')}<span data-box>${ROW('W', 'w')}</span><span data-box>${ROW('H', 'h')}</span></div>
@@ -45,8 +47,9 @@ export function mountInspector(ed: Editor): void {
     setText(name, `${g.name}${g.unicodes.length ? `  U+${g.unicodes.join(' U+')}` : ''}`);
     setValue(input('width'), String(g.width));
     const all = boundsOf(allPoints(ed.contours));
-    setText(read('lsb'), all ? String(round(all.x0)) : '');
-    setText(read('rsb'), all ? String(round(g.width - all.x1)) : '');
+    setValue(input('lsb'), all ? String(round(all.x0)) : '');
+    setValue(input('rsb'), all ? String(round(g.width - all.x1)) : '');
+    input('lsb').disabled = input('rsb').disabled = !all;
     setText(read('counts'), `${ed.contours.length} contours, ${allPoints(ed.contours).length} points`);
     const pts = selected(ed.contours, ed.sel);
     setText(read('sel'), pts.length ? `${pts.length} point${pts.length === 1 ? '' : 's'} selected` : 'Nothing selected; transforms apply to the whole glyph.');
@@ -85,6 +88,12 @@ export function mountInspector(ed: Editor): void {
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); ed.canvas.focus({ preventScroll: true }); } e.stopPropagation(); });
   };
   onField('width', (v) => void ed.commitWidth(v));
+  const side = (key: 'left' | 'right') => (v: number): void => {
+    const g = ed.glyph;
+    if (g) void api.run('glyph.set_metrics', { names: g.name, [key]: v, master: g.master }).then(() => ed.load(g.name), noticeError);
+  };
+  onField('lsb', side('left'));
+  onField('rsb', side('right'));
   const placeBox = (fn: (b: { x0: number; y0: number; x1: number; y1: number }, v: number) => Mat | null) => (v: number): void => {
     const b = boundsOf(selected(ed.contours, ed.sel));
     if (!b) return;
