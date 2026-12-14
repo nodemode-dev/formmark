@@ -448,3 +448,66 @@ def layer_remove_intermediate(doc, name: str, layer: str) -> dict:
             s["glyphs"].pop(name, None)
     doc.set(("sparse",), [s for s in sparse if s["glyphs"]])
     return {"layers": len([s for s in sparse if s["glyphs"]])}
+
+
+def _stroke_masters(doc, axis: dict, places: list) -> dict:
+    from app.cmd.commands.icon import _restroke
+
+    data = doc.need()
+    if data.get("kind") != "icons":
+        raise CommandError("This is for icon sets.")
+    if any(a["tag"] == axis["tag"] for a in data["axes"]):
+        raise CommandError("The set already has a %s axis." % axis["tag"])
+    style = model.icons_settings(data)
+    base = float(style["stroke"]["width"])
+    doc.set(("axes",), data["axes"] + [model.clean_axis(axis)])
+    for i, m in enumerate(doc.data["masters"]):
+        doc.set(("masters", i, "location"), dict(m["location"], **{axis["name"]: axis["default"]}))
+    made = []
+    for name, value, factor in places:
+        if value == axis["default"]:
+            continue
+        master = copy.deepcopy(doc.data["masters"][0])
+        master["name"] = name
+        master["location"] = dict(master["location"], **{axis["name"]: value})
+        master["info"]["styleName"] = name
+        doc.set(("masters",), doc.data["masters"] + [master])
+        j = len(doc.data["masters"]) - 1
+        for g in doc.data["glyphOrder"]:
+            stroke = copy.deepcopy((master["glyphs"][g].get("icon") or {}).get("stroke"))
+            if stroke and stroke.get("source"):
+                stroke["width"] = round(float(stroke.get("width", base)) * factor, 4)
+                _restroke(doc, j, g, stroke)
+        made.append(name)
+    return {"axis": axis["tag"], "masters": [m["name"] for m in doc.data["masters"]], "check": interp.check(doc.data)}
+
+
+@command("icon.weight_axis", "Icon Weight Axis",
+         "Give a set of live stroke icons a weight axis: one drawing at many stroke weights. Adds a wght axis from 100 to 900 with the current set at 400, and Light and Bold masters whose live strokes are the given widths in grid cells.",
+         params=(Param("light", "number", "Stroke width at weight 100, in grid cells.", True), Param("bold", "number", "Stroke width at weight 900, in grid cells.", True)),
+         destructive=False, idempotent=False)
+def icon_weight_axis(doc, light: float, bold: float) -> dict:
+    base = float(model.icons_settings(doc.need())["stroke"]["width"])
+    if not 0 < light < base < bold:
+        raise CommandError("Light must be thinner and bold thicker than the set's stroke of %s cells." % base)
+    if doc.data["masters"][0]["name"] != "Regular":
+        doc.set(("masters", 0, "name"), "Regular")
+    return _stroke_masters(doc, {"name": "Weight", "tag": "wght", "minimum": 100, "default": 400, "maximum": 900},
+                           [("Light", 100, light / base), ("Bold", 900, bold / base)])
+
+
+@command("icon.optical_sizes", "Icon Optical Sizes",
+         "Make optical size masters for an icon set drawn at one size: an opsz axis over the given pixel sizes, with smaller sizes given heavier strokes (the stroke scales by the square root of the size ratio) so they hold up on screen.",
+         params=(Param("sizes", "string", "Pixel sizes, like 16, 20, 24.", True, 200), Param("base", "number", "The size the set is drawn for; the largest when left out.", False)),
+         destructive=False, idempotent=False)
+def icon_optical_sizes(doc, sizes: str, base: float | None = None) -> dict:
+    values = sorted({float(s) for s in re.split(r"[\s,]+", sizes) if s})
+    if len(values) < 2 or values[0] <= 0:
+        raise CommandError("Give at least two positive sizes.")
+    base = float(base or values[-1])
+    if base not in values:
+        values.append(base)
+        values.sort()
+    places = [("%g px" % v, v, (base / v) ** 0.5) for v in values]
+    doc.set(("masters", 0, "name"), "%g px" % base)
+    return _stroke_masters(doc, {"name": "Optical size", "tag": "opsz", "minimum": values[0], "default": base, "maximum": values[-1]}, places)

@@ -32,12 +32,18 @@ def _norm(project: dict, loc: dict) -> dict:
     return normalizeLocation(full, triples(project), extrapolate=True)
 
 
-def sources(project: dict, name: str) -> list:
+def sources(project: dict, name: str, centre: bool = True) -> list:
     out = [(m["location"], m["glyphs"][name], m["name"]) for m in project["masters"] if name in m["glyphs"]]
     for s in project.get("sparse") or []:
         if name in s["glyphs"]:
             out.append((s["location"], s["glyphs"][name], s.get("name") or "sparse"))
+    if centre and out and all(((g.get("icon") or {}).get("stroke") or {}).get("source") for _, g, _ in out):
+        return [(loc, dict(g, contours=g["icon"]["stroke"]["source"]), where) for loc, g, where in out]
     return out
+
+
+def _live(srcs: list) -> bool:
+    return bool(srcs) and all(((g.get("icon") or {}).get("stroke") or {}).get("source") for _, g, _ in srcs)
 
 
 def scalars(project: dict, locs: list, at: dict) -> list:
@@ -229,6 +235,17 @@ def instance_glyph(project: dict, name: str, location: dict, design_coords: bool
             vals = [next(b for b in g.get("anchors", []) if b.get("name") == a.get("name")) for _, g, _ in srcs]
             anchors.append({"name": a.get("name"), "x": outline._num(round(sum(s * v["x"] for s, v in zip(sc, vals)), 2)), "y": outline._num(round(sum(s * v["y"] for s, v in zip(sc, vals)), 2))})
     out["anchors"] = anchors
+    if _live(srcs):
+        from app.cmd.commands.icon import generate
+
+        stroke = copy.deepcopy(ref["icon"]["stroke"])
+        stroke["source"] = out["contours"]
+        from app.doc.model import icons_settings
+
+        base = float(icons_settings(project)["stroke"]["width"])
+        stroke["width"] = round(sum(s * float(g["icon"]["stroke"].get("width", base)) for s, (_, g, _) in zip(sc, srcs)), 4)
+        out["icon"] = dict(ref.get("icon") or {}, stroke=stroke)
+        out["contours"] = generate(project, stroke)
     return out
 
 
