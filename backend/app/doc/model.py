@@ -34,8 +34,26 @@ def default_info(name: str, units_per_em: int, kind: str) -> dict:
     }
 
 
+ICON_CAPS = ("butt", "round", "square")
+ICON_JOINS = ("miter", "round", "bevel")
+GUIDE_IDS = ("keylines", "ios-grid", "ios-mask", "material", "play", "golden", "thirds", "diagonals")
+
+
 def default_icons(grid: int) -> dict:
-    return {"grid": int(grid), "keyline": 2, "padding": 2, "sets": [], "tags": {}, "licences": {}, "exports": []}
+    return {"grid": int(grid), "keyline": 2, "padding": 2, "sets": [], "tags": {}, "licences": {}, "exports": [],
+            "stroke": {"width": 2, "cap": "round", "join": "round"}, "cornerRadius": 0, "guides": ["keylines"],
+            "palettes": [["#1f2937", "#e8b546", "#3b82f6", "#ef4444"]]}
+
+
+def icons_settings(project: dict) -> dict:
+    out = default_icons(project.get("icons", {}).get("grid", 24))
+    out.update(copy.deepcopy(project.get("icons") or {}))
+    return out
+
+
+def cell(project: dict) -> float:
+    upm = project["masters"][0]["info"].get("unitsPerEm", 1000)
+    return upm / max(1, icons_settings(project)["grid"])
 
 
 def new_glyph(width: int = 0, unicodes=None) -> dict:
