@@ -1,5 +1,6 @@
 import copy
 import math
+from functools import lru_cache
 
 from fontTools.varLib.models import VariationModel, normalizeLocation, piecewiseLinearMap
 
@@ -49,11 +50,15 @@ def _live(srcs: list) -> bool:
 def scalars(project: dict, locs: list, at: dict) -> list:
     if not project["axes"]:
         return [1.0] + [0.0] * (len(locs) - 1)
-    names = [a["name"] for a in project["axes"]]
-    norm = [{k: v for k, v in _norm(project, loc).items() if v} for loc in locs]
-    model = VariationModel(norm, axisOrder=names, extrapolate=True)
-    raw = model.getMasterScalars({k: v for k, v in _norm(project, at).items() if v})
+    names = tuple(a["name"] for a in project["axes"])
+    norm = tuple(tuple(sorted((k, round(v, 9)) for k, v in _norm(project, loc).items() if v)) for loc in locs)
+    raw = _model(norm, names).getMasterScalars({k: v for k, v in _norm(project, at).items() if v})
     return list(raw)
+
+
+@lru_cache(maxsize=256)
+def _model(norm: tuple, names: tuple) -> VariationModel:
+    return VariationModel([dict(n) for n in norm], axisOrder=list(names), extrapolate=True)
 
 
 def signature(g: dict) -> tuple:
@@ -256,7 +261,7 @@ def instance_project(project: dict, location: dict, names: list | None = None, d
     glyphs = {}
     for n in project["glyphOrder"]:
         if names is not None and n not in names:
-            glyphs[n] = copy.deepcopy(first["glyphs"][n])
+            glyphs[n] = first["glyphs"][n]
             continue
         try:
             glyphs[n] = instance_glyph(project, n, loc, design_coords=True)
