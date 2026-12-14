@@ -609,9 +609,19 @@ def install_claude(home, dry, said):
 
 
 def install_codex(home, dry, said):
-    said.append("Codex:")
     cfg = Path(os.environ.get("CODEX_HOME", home / ".codex")) / "config.toml"
     block = f'[mcp_servers.{SERVER}]\ncommand = {json.dumps(LAUNCH, ensure_ascii=False)}\nargs = {json.dumps(ARGS, ensure_ascii=False)}\nstartup_timeout_sec = 90\ntool_timeout_sec = 600\n'
+    install_toml("Codex", cfg, block, home, dry, said)
+
+
+def install_grok(home, dry, said):
+    cfg = home / ".grok" / "config.toml"
+    block = f'[mcp_servers.{SERVER}]\ncommand = {json.dumps(LAUNCH, ensure_ascii=False)}\nargs = {json.dumps(ARGS, ensure_ascii=False)}\n'
+    install_toml("Grok", cfg, block, home, dry, said)
+
+
+def install_toml(label, cfg, block, home, dry, said):
+    said.append(f"{label}:")
     text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
     found = re.search(rf"(?ms)^\[mcp_servers\.{SERVER}\]\n.*?(?=^\[|\Z)", text)
     if found and found.group(0).strip() == block.strip():
@@ -676,15 +686,15 @@ def install_antigravity(home, dry, said):
 def install(clients, dry):
     home = Path(os.environ.get("HOME", str(Path.home())))
     said = []
-    for client in clients or ["claude", "codex", "cursor", "antigravity"]:
-        {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}[client](home, dry, said)
+    for client in clients or ["claude", "codex", "cursor", "antigravity", "grok"]:
+        {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "grok": install_grok}[client](home, dry, said)
     print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
     if not dry:
         print(f"\nRestart the clients so they start {DISPLAY}'s MCP server.")
     return 0
 
 
-PROGRAM_TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity"}
+PROGRAM_TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
 
 
 def finder():
@@ -719,9 +729,10 @@ def toml_server(path):
 def where_registered(kind, home):
     codex_home = Path(os.environ.get("CODEX_HOME", home / ".codex"))
     user = {"claude": (json_server, home / ".claude.json"), "codex": (toml_server, codex_home / "config.toml"),
-            "cursor": (json_server, home / ".cursor" / "mcp.json"), "antigravity": (json_server, home / ".gemini" / "config" / "mcp_config.json")}[kind]
+            "cursor": (json_server, home / ".cursor" / "mcp.json"), "antigravity": (json_server, home / ".gemini" / "config" / "mcp_config.json"),
+            "grok": (toml_server, home / ".grok" / "config.toml")}[kind]
     repo = {"claude": (json_server, ".mcp.json"), "codex": (toml_server, ".codex/config.toml"), "cursor": (json_server, ".cursor/mcp.json"),
-            "antigravity": (json_server, ".agents/mcp_config.json")}[kind]
+            "antigravity": (json_server, ".agents/mcp_config.json"), "grok": (json_server, ".mcp.json")}[kind]
     out = []
     if repo[0](Path(ROOT, *repo[1].split("/"))) is not None:
         out.append({"scope": "repository", "file": repo[1]})
@@ -746,7 +757,7 @@ def user_skills(kind, home):
 
 
 def instructions_of(kind):
-    files = {"claude": ["CLAUDE.md"], "codex": ["AGENTS.md"], "cursor": [".cursor/rules/formmark.mdc", "AGENTS.md"], "antigravity": ["AGENTS.md"]}[kind]
+    files = {"claude": ["CLAUDE.md"], "codex": ["AGENTS.md"], "cursor": [".cursor/rules/formmark.mdc", "AGENTS.md"], "antigravity": ["AGENTS.md"], "grok": ["AGENTS.md"]}[kind]
     return [f for f in files if os.path.isfile(os.path.join(ROOT, *f.split("/")))]
 
 
@@ -789,7 +800,7 @@ def main():
     sync_parser.add_argument("--check", action="store_true", help="only check, as agents check does")
     sub.add_parser("check", help="check the mirrors, the packs, the MCP configs, the manifest, the command reference and the dock module")
     inst = sub.add_parser("install", help=f"register {DISPLAY}'s MCP server with Claude Code, Codex, Cursor and Antigravity for this user")
-    inst.add_argument("clients", nargs="*", choices=["claude", "codex", "cursor", "antigravity"], help="which clients (default all four)")
+    inst.add_argument("clients", nargs="*", choices=["claude", "codex", "cursor", "antigravity", "grok"], help="which clients (default all five)")
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
     stat = sub.add_parser("status", help=f"for each agent program: found or not, its version, and where {DISPLAY}'s server, skills and instructions are for it")
     stat.add_argument("--json", action="store_true", help="print one JSON object")

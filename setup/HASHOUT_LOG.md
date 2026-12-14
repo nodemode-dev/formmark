@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## agents install registers FormMark for Grok in ~/.grok/config.toml · 0.2.0 (setup/agents.py)
+
+Grok reads user MCP servers from `~/.grok/config.toml` under `[mcp_servers.<name>]`, in Codex's TOML form, so the Codex writer became `install_toml(label, cfg, block, ...)` shared by both: the same backup before a write, the same merge that keeps every other table, the same refusal to touch a `formmark` entry FormMark did not write. Grok's block carries only `command` and `args`; Codex's timeouts are Codex's own keys. `agents status` reports Grok's user entry and the repository's `.mcp.json` (which Grok reads like Claude Code), and `install` without names now does all five programs. Exercised in a temporary home: the table was added after an existing one, a backup was made, a second run said it was already there.
+
 ## agents check holds the shared finder to its recorded hash · 0.2.0 (setup/agents.py)
 
 As FormTools does, `LOOKUP_HASHES` records the SHA-256 of every family version of `agent_lookup.py` (1.0.0 to 1.2.0, older ones kept), and `check_lookup` reads the file's `VERSION` and fails when its bytes do not match that version's hash, so a hand edit to the shared file is caught in CI rather than drifting from the family. Checked: clean on the 1.2.0 copy, and one problem reported after a blank line was appended.
