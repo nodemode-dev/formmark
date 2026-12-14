@@ -283,6 +283,28 @@ def instance_remove(doc, name: str) -> dict:
     return {"removed": name}
 
 
+@command("instance.set", "Change Instance", "Rename a named instance, move it, or choose whether it is exported as a static font and as a named instance of the variable font.",
+         params=(Param("name", "string", "The instance name now.", True, 63), Param("new_name", "string", "A new name.", False, 63), Param("location", "string", "A new place, like Weight=600.", False, 2000),
+                 Param("static", "boolean", "Export it as a static font.", False), Param("variable", "boolean", "Keep it as a named instance of the variable font.", False)), destructive=False, idempotent=False)
+def instance_set(doc, name: str, new_name: str = "", location: str = "", static: bool | None = None, variable: bool | None = None) -> dict:
+    items = copy.deepcopy(doc.need().get("instances") or [])
+    inst = next((i for i in items if i["name"] == name), None)
+    if inst is None:
+        raise CommandError("There is no instance %s." % name)
+    if new_name and new_name != name:
+        if any(i["name"] == new_name for i in items):
+            raise CommandError("There is already an instance %s." % new_name)
+        inst["name"] = new_name
+    if location:
+        inst["location"] = _location(doc, location)
+    if static is not None:
+        inst["static"] = static
+    if variable is not None:
+        inst["variable"] = variable
+    doc.set(("instances",), items)
+    return {"instance": inst}
+
+
 @command("font.axes", "Axes and Masters",
          "Read the axes (with mappings), masters with their places, named instances, alternate-layer rules, intermediate layers, and the STAT entries FormMark derives from them.",
          params=(), read_only=True, destructive=False, idempotent=True)

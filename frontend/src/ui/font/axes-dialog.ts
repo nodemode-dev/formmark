@@ -71,8 +71,9 @@ class AxesDialog extends Dialog {
     });
     patchList(q(this.body, '[data-list="instances"]'), d.instances, {
       key: (i) => i.name,
-      create: (i) => el(`<div class="ui-ax-row" data-instance="${escapeHtml(i.name)}"><span class="ui-ax-name"></span><span class="ui-insp-note"></span><button class="ui-btn" type="button" data-do="remove-instance">Remove</button></div>`),
-      update: (n, i) => { setText(q(n, '.ui-ax-name'), i.name); setText(q(n, '.ui-insp-note'), `${userLoc(i.location)}${i.static ? ', static' : ''}${i.variable ? ', variable' : ''}`); },
+      create: (i) => el(`<div class="ui-ax-row" data-instance="${escapeHtml(i.name)}"><span class="ui-ax-name"></span><span class="ui-insp-note"></span>
+<label class="ui-check" title="Export as a static font"><input type="checkbox" name="istatic">Static</label><label class="ui-check" title="Keep as a named instance of the variable font"><input type="checkbox" name="ivariable">Variable</label><button class="ui-btn" type="button" data-do="remove-instance">Remove</button></div>`),
+      update: (n, i) => { setText(q(n, '.ui-ax-name'), i.name); setText(q(n, '.ui-insp-note'), userLoc(i.location)); q<HTMLInputElement>(n, '[name="istatic"]').checked = i.static; q<HTMLInputElement>(n, '[name="ivariable"]').checked = i.variable; },
     });
     const layers = [...d.rules.map((r) => ({ key: `r:${r.name}`, text: `${r.subs.map((s) => `${s[0]} to ${s[1]}`).join(', ')} from ${r.conditions.map((c) => `${c.axis} ${Math.round(userOf(d.axes.find((a) => a.name === c.axis)!, c.minimum))}`).join(', ')}`, glyph: r.subs[0]?.[0] ?? '', layer: '' })),
       ...d.sparse.flatMap((s) => s.glyphs.map((g) => ({ key: `s:${s.name}:${g}`, text: `${g} at ${userLoc(s.location)}`, glyph: g, layer: s.name })))];
@@ -138,6 +139,7 @@ class AxesDialog extends Dialog {
       if (t.name === 'aname') params.new_name = v; else params[{ aminv: 'minimum', adefv: 'default', amaxv: 'maximum' }[t.name]!] = Number(v);
       void this.run('axis.set', params).then(() => this.load());
     }
+    if (row.dataset.instance && (t.name === 'istatic' || t.name === 'ivariable')) void this.run('instance.set', { name: row.dataset.instance, [t.name === 'istatic' ? 'static' : 'variable']: t.checked }).then(() => this.load());
     if (row.dataset.master && t.name === 'mrename') void this.run('master.set', { name: row.dataset.master, new_name: t.value.trim() }).then(() => this.load());
     if (row.dataset.master && t.name === 'mmove') void this.run('master.set', { name: row.dataset.master, location: t.value.trim() }).then(() => this.load());
   }
