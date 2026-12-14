@@ -145,7 +145,7 @@ function mount(main: HTMLElement): Editor {
   };
 
   const canvasKey = (e: KeyboardEvent): boolean => {
-    if (!ed.isOpen || typing(e) || document.querySelector('.ui-scrim:not([hidden])')) return false;
+    if (!ed.isOpen || e.defaultPrevented || typing(e) || document.querySelector('.ui-scrim:not([hidden]), .ui-pop:not([hidden])')) return false;
     if (ed.tool.key?.(e)) return true;
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === ' ' && !spaceHand && !held) { spaceHand = ed.tool.id; ed.useTool('hand'); paintRail(); return true; }
