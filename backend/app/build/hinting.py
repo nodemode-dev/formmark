@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -104,11 +105,17 @@ def download_ttfautohint(progress=None) -> Path:
 
 
 def hint_otf(path: Path) -> str:
+    from afdko.otfautohint.__main__ import main as otfautohint
+
     out = path.with_suffix(".hinted.otf")
-    cmd = [sys.executable, "-m", "afdko.otfautohint", "-o", str(out), str(path)]
-    done = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-    if done.returncode != 0 or not out.is_file():
-        raise RuntimeError("otfautohint failed: %s" % (done.stderr or done.stdout).strip()[-400:])
+    log = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+            code = otfautohint(["-o", str(out), str(path)])
+    except SystemExit as exc:
+        code = exc.code
+    if code not in (None, 0) or not out.is_file():
+        raise RuntimeError("otfautohint failed: %s" % log.getvalue().strip()[-400:])
     os.replace(out, path)
     return "otfautohint"
 
