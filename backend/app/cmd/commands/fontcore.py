@@ -51,14 +51,15 @@ def _names(text: str) -> list:
          params=(Param("category", "string", "Only this category, like Letter, Number, Mark.", False, 40), Param("script", "string", "Only this script, like latin, greek, arabic.", False, 40),
                  Param("mark", "string", "Only glyphs with this colour mark, as hex; any for any mark.", False, 10), Param("components", "boolean", "true for glyphs made of components only.", False),
                  Param("empty", "boolean", "true for glyphs with no outline.", False), Param("search", "string", "Only names containing this.", False, 63),
-                 Param("sides", "boolean", "true adds left and right sidebearings, which takes longer on big fonts.", False), MASTER),
+                 Param("sides", "boolean", "true adds left and right sidebearings, which takes longer on big fonts.", False), MASTER,
+                 Param("names", "string", "Only these glyphs, separated by commas or spaces.", False, 40000)),
          read_only=True, destructive=False, idempotent=True)
-def glyphs(doc, category: str = "", script: str = "", mark: str = "", components: bool | None = None, empty: bool | None = None, search: str = "", sides: bool = False, master: str = "") -> dict:
+def glyphs(doc, category: str = "", script: str = "", mark: str = "", components: bool | None = None, empty: bool | None = None, search: str = "", sides: bool = False, master: str = "", names: str = "") -> dict:
     data = doc.need()
     i = model.master_index(data, master or None)
     all_glyphs = data["masters"][i]["glyphs"]
     rows = []
-    for name in data["glyphOrder"]:
+    for name in (_names(names) if names else data["glyphOrder"]):
         g = all_glyphs.get(name)
         if g is None or (search and search.lower() not in name.lower()):
             continue
