@@ -2,6 +2,21 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.16.1
+
+On macOS the menus are in the system menu bar, and the window buttons hold still.
+
+For the person using it:
+
+- **Menus on macOS:** File, Edit, View and the rest are in the system menu bar at the top of the screen, with their shortcuts, and items you cannot use yet are dimmed. The menu bar inside the window, which is the Windows and Linux one, is no longer drawn on macOS. About FormMark and Settings are in the FormMark menu.
+- **The red, yellow and green buttons** stay in their place when the window is resized, focused or renamed. Before, they could jump.
+
+For developers:
+
+- `frontend/src/ui/native-menu.ts` is new: it builds the macOS system menu from the same `MENUS` as the in-window bar, keeps each item's enabled state in step, and falls back to the in-window bar if the system menu cannot be built. `rowOf` is exported from `menubar.ts`, and `has-native-menus` is set before first paint in a macOS window.
+- The shell places the window buttons with Tauri's `traffic_light_position` in place of its own `traffic_lights::place`, which is removed with its calls.
+- Checked by a type check for `aarch64-apple-darwin` and in a window presented as macOS in headless Chrome. Not run on a Mac.
+
 ## 0.16.0
 
 A window that works at its smallest: the menus fold into More, the side panel folds by itself, and the Icon Library fits the room it has.
