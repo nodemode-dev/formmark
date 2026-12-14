@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## agents check holds the shared finder to its recorded hash · 0.2.0 (setup/agents.py)
+
+As FormTools does, `LOOKUP_HASHES` records the SHA-256 of every family version of `agent_lookup.py` (1.0.0 to 1.2.0, older ones kept), and `check_lookup` reads the file's `VERSION` and fails when its bytes do not match that version's hash, so a hand edit to the shared file is caught in CI rather than drifting from the family. Checked: clean on the 1.2.0 copy, and one problem reported after a blank line was appended.
+
 ## check_layers.py keeps every z-index on the token scale · 0.1.0 (setup/check_layers.py, .github/workflows/ci.yml)
 
 A raw `z-index` number is how stacking bugs start: someone raises one value to win an overlap, the next overlap needs a bigger one, and a container that made its own stacking context hides the real cause. `check_layers.py` reads every `.css` and `.ts` file under `frontend/src` except `styles/tokens.css` and fails on a `z-index` (or a `style.zIndex` assignment) that is not `var(--z-...)`. It runs in the check workflow's checks job. Checked here: it passes on the tree and fails on a planted `z-index: 9999`.

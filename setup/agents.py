@@ -33,6 +33,8 @@ REFERENCE = os.path.join(ROOT, *REFERENCE_REL.split("/"))
 DOCK_DIR = os.path.join(ROOT, "frontend", "src", "dock")
 DOCK_DIR_REL = "frontend/src/dock"
 DOCK_MANIFEST = os.path.join(DOCK_DIR, "MANIFEST.json")
+LOOKUP_REL = "backend/app/services/agent_lookup.py"
+LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "9035a947a4b9c0e2ced96b27fec7f95f971467d27d344c41cef1543423f72194", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b"}
 DOCK = {"positions": ["bottom", "right"], "tabs": ["terminal", "chat", "claude-code", "codex", "cursor", "antigravity", "outside-agents"]}
 EXTENSIONS = None
 VENV_PYTHON_NT = os.path.join(BACKEND, "venv", "Scripts", "python.exe")
@@ -263,6 +265,14 @@ def check_dock(problems):
     for name in sorted(set(kept) | set(now)):
         if kept.get(name) != now.get(name):
             problems.append(f"{DOCK_DIR_REL}/{name}: does not match MANIFEST.json (the shared dock module changes only as a whole new version)")
+
+
+def check_lookup(problems):
+    raw = read_bytes(os.path.join(ROOT, *LOOKUP_REL.split("/")))
+    found = re.search(rb'^VERSION = "([0-9.]+)"', raw, re.M)
+    version = found.group(1).decode() if found else "?"
+    if LOOKUP_HASHES.get(version) != hashlib.sha256(raw).hexdigest():
+        problems.append(f"{LOOKUP_REL}: does not match the hash recorded for version {version} (the shared finder changes only as a whole new version)")
 
 
 def mirror_one(label, target, source):
@@ -527,6 +537,7 @@ def check():
     check_agent_files(problems)
     check_generated(problems)
     check_dock(problems)
+    check_lookup(problems)
     check_batch_words(problems)
     if problems:
         for line in problems:
