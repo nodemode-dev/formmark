@@ -42,6 +42,17 @@
 .ui-glyph-path.is-centerline { fill: none; stroke: var(--accent-color); stroke-width: 1; }
 .ui-glyph-path.is-centerline.is-preview { stroke: none; }
 .ui-keylines { pointer-events: none; }
+.ui-insp [data-part="icon"][hidden], .ui-insp [data-live][hidden] { display: none; }
+.ui-atsize { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); min-height: 76px; padding: var(--space-2); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); overflow: hidden; }
+.ui-atsize.is-light { background: var(--sample-light-bg); color: var(--sample-light-ink); }
+.ui-atsize-mini { flex: none; overflow: visible; }
+.ui-atsize-mini.is-accent { color: var(--accent-color); }
+.ui-atsize.is-light .ui-atsize-mini.is-accent { color: var(--sample-light-accent); }
+.ui-atsize-path { fill: currentColor; stroke: currentColor; }
+.ui-atsize-path.is-stroke { fill: none; }
+.ui-chips { flex-wrap: wrap; }
+.ui-pixels { width: 192px; height: 192px; border-radius: var(--radius-md); background: var(--bg-primary); image-rendering: pixelated; }
+.ui-guide-list { display: grid; gap: var(--space-hair); }
 .ui-keyline { fill: none; stroke: var(--accent-color); stroke-opacity: 0.45; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ui-keyline.is-soft { stroke-opacity: 0.2; }
 .ui-keyline-mask { fill: var(--bg-primary); fill-opacity: 0.55; stroke: none; }

@@ -4,6 +4,9 @@
 
   --accent-color: #e8b546;
   --accent-color-dim: #e8b54633;
+  --sample-light-bg: #f4f3ee;
+  --sample-light-ink: #111111;
+  --sample-light-accent: #7a5a0c;
   --accent-line: color-mix(in srgb, var(--accent-color) 48%, var(--border-light));
   --accent-soft: color-mix(in srgb, var(--accent-color) 20%, var(--bg-secondary));
   --accent-ink: color-mix(in srgb, var(--accent-color) 80%, var(--text-primary));
