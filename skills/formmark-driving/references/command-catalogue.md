@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 23 tools an agent sees, each with whether it only reads.
-- Commands: the 17 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 25 tools an agent sees, each with whether it only reads.
+- Commands: the 19 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -23,7 +23,9 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `cmd_glyph_duplicate` | no | Copy a glyph in every master under a new name, without its Unicode values, right after the original. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_get` | yes | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. Only reads. |
 | `cmd_glyph_info` | yes | Look up a glyph name in the Glyphs glyph data: its standard Unicode value, category, subcategory and production name. Works for names not in the project too. Only reads. |
+| `cmd_glyph_paste_svg` | no | Add the contours of SVG path data, or of a whole SVG document's paths, to a glyph in one master, keeping what is there. With fit true the drawing is scaled to the em height and set on the baseline. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_rename` | no | Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
+| `cmd_glyph_set_guidelines` | no | Replace a glyph's guidelines in one master, from a JSON list of {x, y, angle, name}: angle 0 is horizontal through y, 90 vertical through x. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_set_outline` | no | Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_set_unicodes` | no | Set a glyph's Unicode values in every master. An empty value clears them; a value another glyph has is refused. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
 | `cmd_glyph_set_width` | no | Set a glyph's advance width in units, in one master. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. |
@@ -45,7 +47,9 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `glyph.duplicate` | Duplicate Glyph | no | `name` (string), `new_name` (string, optional) | Copy a glyph in every master under a new name, without its Unicode values, right after the original. |
 | `glyph.get` | Read Glyph | yes | `name` (string), `master` (string, optional) | Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. |
 | `glyph.info` | Glyph Name Data | yes | `name` (string) | Look up a glyph name in the Glyphs glyph data: its standard Unicode value, category, subcategory and production name. Works for names not in the project too. |
+| `glyph.paste_svg` | Paste SVG into Glyph | no | `name` (string), `svg` (string), `fit` (boolean, optional), `master` (string, optional) | Add the contours of SVG path data, or of a whole SVG document's paths, to a glyph in one master, keeping what is there. With fit true the drawing is scaled to the em height and set on the baseline. |
 | `glyph.rename` | Rename Glyph | no | `name` (string), `new_name` (string) | Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it. |
+| `glyph.set_guidelines` | Set Glyph Guidelines | no | `name` (string), `guidelines` (string), `master` (string, optional) | Replace a glyph's guidelines in one master, from a JSON list of {x, y, angle, name}: angle 0 is horizontal through y, 90 vertical through x. |
 | `glyph.set_outline` | Set Glyph Outline | no | `name` (string), `svg_path` (string, optional), `points` (string, optional), `y_down` (boolean, optional), `top` (number, optional), `keep_components` (boolean, optional), `master` (string, optional) | Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false. |
 | `glyph.set_unicodes` | Set Unicode Values | no | `name` (string), `unicodes` (string) | Set a glyph's Unicode values in every master. An empty value clears them; a value another glyph has is refused. |
 | `glyph.set_width` | Set Advance Width | no | `name` (string), `width` (integer), `master` (string, optional) | Set a glyph's advance width in units, in one master. |

@@ -264,8 +264,67 @@ def get(doc, name: str, master: str = "") -> dict:
     g = glyphs[name]
     out = copy.deepcopy(g)
     out.update(name=name, master=data["masters"][i]["name"], unicodes=["%04X" % u for u in g.get("unicodes", [])],
-               svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs))
+               svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs),
+               componentsPath=outline.svg_path({"contours": [], "components": g.get("components", [])}, glyphs))
     return out
+
+
+@command(
+    "glyph.set_guidelines", "Set Glyph Guidelines",
+    "Replace a glyph's guidelines in one master, from a JSON list of {x, y, angle, name}: angle 0 is horizontal through y, 90 vertical through x.",
+    params=(NAME, Param("guidelines", "string", "The guidelines as JSON, [] to remove them all.", True, 20000), MASTER),
+    destructive=False, idempotent=True,
+)
+def set_guidelines(doc, name: str, guidelines: str, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    try:
+        given = json.loads(guidelines)
+    except ValueError:
+        raise CommandError("guidelines is not valid JSON.") from None
+    if not isinstance(given, list) or len(given) > 200:
+        raise CommandError("guidelines is a list of at most 200.")
+    clean = []
+    for gl in given:
+        if not isinstance(gl, dict):
+            raise CommandError("Each guideline is an object {x, y, angle, name}.")
+        try:
+            clean.append({"x": outline._num(gl.get("x", 0)), "y": outline._num(gl.get("y", 0)), "angle": outline._num(gl.get("angle", 0)) % 360,
+                          "name": str(gl.get("name") or "")[:63]})
+        except (TypeError, ValueError):
+            raise CommandError("A guideline's x, y and angle are numbers.") from None
+    i = model.master_index(data, master or None)
+    g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    g["guidelines"] = clean
+    doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "guidelines": len(clean)}
+
+
+@command(
+    "glyph.paste_svg", "Paste SVG into Glyph",
+    "Add the contours of SVG path data, or of a whole SVG document's paths, to a glyph in one master, keeping what is there. With fit true the drawing is scaled to the em height and set on the baseline.",
+    params=(
+        NAME,
+        Param("svg", "string", "SVG path data (M ... Z) or an SVG document.", True, OUTLINE_MAX),
+        Param("fit", "boolean", "true scales the drawing to fit from the descender to the ascender; it keeps its size when left out.", False),
+        MASTER,
+    ),
+    destructive=False, idempotent=False,
+)
+def paste_svg(doc, name: str, svg: str, fit: bool = False, master: str = "") -> dict:
+    data = doc.need()
+    _have(doc, name)
+    i = model.master_index(data, master or None)
+    info = data["masters"][i]["info"]
+    top = info.get("ascender", info.get("unitsPerEm", 1000))
+    bottom = info.get("descender", 0)
+    document = svg.lstrip().startswith("<")
+    contours = outline.from_svg_document(svg) if document else outline.from_svg(svg, None)
+    contours = outline.flip_and_place(contours, top, bottom, fit, outline.svg_view_box(svg) if document else None)
+    g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    g["contours"] = g.get("contours", []) + contours
+    doc.set(("masters", i, "glyphs", name), g)
+    return {"name": name, "added": len(contours), "points": sum(len(c) for c in contours)}
 
 
 @command(
