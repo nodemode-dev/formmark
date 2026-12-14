@@ -136,9 +136,10 @@ export class ProjectStore {
   }
 
   private async fetchWanted(): Promise<void> {
-    const names = [...this.wanted].filter((n) => this.index.has(n)).slice(0, BATCH);
+    for (const n of this.wanted) if (!this.index.has(n) || this.previews.has(n)) this.wanted.delete(n);
+    const names = [...this.wanted].slice(0, BATCH);
     for (const n of names) this.wanted.delete(n);
-    this.wanted.clear();
+    if (this.wanted.size) this.want([]);
     if (!names.length) return;
     try {
       const reply = await api.previews(names);
