@@ -24,7 +24,7 @@ class BuildDialog extends Dialog {
         : `${checks(ICON_FORMATS, ['svg'])}<div class="ui-fontinfo-grid"><label class="ui-field">From<select class="ui-input" name="esource"><option value="project">This project</option><option value="basket">The export basket</option></select></label>
 <label class="ui-field">Preset<select class="ui-input" name="epreset"><option value="">None</option></select></label><label class="ui-field">Sizes (px)<input class="ui-input" name="esizes" value="24"></label><label class="ui-field">Scales<input class="ui-input" name="escales" value="1"></label>
 <label class="ui-field">Prefix<input class="ui-input" name="eprefix"></label><label class="ui-field">Suffix<input class="ui-input" name="esuffix"></label><label class="ui-field">Names<select class="ui-input" name="ecase"><option value="kebab">kebab-case</option><option value="snake">snake_case</option><option value="camel">camelCase</option><option value="pascal">PascalCase</option><option value="keep">as drawn</option></select></label>
-<label class="ui-field">Colour<input class="ui-input" name="ecolour" value="#000000"></label></div><label class="ui-check"><input type="checkbox" name="ezip">Zip the result</label><label class="ui-field">Save these settings as a preset<input class="ui-input" name="epname" placeholder="Name"></label>`;
+<label class="ui-field">Colour<input class="ui-input" name="ecolour" value="#000000"></label><label class="ui-field">At a place on the axes<input class="ui-input" name="eplace" placeholder="Weight=600"></label></div><label class="ui-check"><input type="checkbox" name="ezip">Zip the result</label><label class="ui-field">Save these settings as a preset<input class="ui-input" name="epname" placeholder="Name"></label>`;
     this.body.append(el(`<div class="ui-metrics-form">${body}<label class="ui-field">Folder (blank for FormMark's builds folder)<input class="ui-input" name="bfolder" spellcheck="false"></label>
 <p class="ui-note ui-build-stage" aria-live="polite"></p><div class="ui-build-files" role="list"></div></div>`));
     const go = el<HTMLButtonElement>(`<button class="ui-btn ui-btn-primary" type="button">${mode === 'export' ? 'Export' : 'Build'}</button>`);
@@ -36,6 +36,13 @@ class BuildDialog extends Dialog {
 
   show(): void {
     this.open();
+    if (this.mode === 'font') void Promise.all([api.run('build.validate', {}), api.run('build.hinters', {})]).then(([v, h]) => {
+      const val = (v as { result: { errors: Array<{ text: string }>; warnings: Array<{ text: string }> } }).result;
+      const hin = (h as { result: { otfautohint: { available: boolean }; ttfautohint: { available: boolean; downloadable: boolean } } }).result;
+      const tt = hin.ttfautohint.available ? 'ttfautohint ready' : hin.ttfautohint.downloadable ? 'ttfautohint can be downloaded' : 'ttfautohint not published for this computer yet';
+      const head = val.errors.length ? `Fix first: ${val.errors.map((e) => e.text).slice(0, 4).join(' ')}` : val.warnings.length ? `${val.warnings.length} things the build will fix, such as: ${val.warnings[0].text}` : 'The project is ready to build.';
+      setText(q(this.body, '.ui-build-stage'), `${head} Hinting: ${hin.otfautohint.available ? 'otfautohint ready' : 'otfautohint missing'}, ${tt}.`);
+    }, () => undefined);
     if (this.mode === 'export') void api.run('export.presets', {}).then((r) => {
       const sel = q<HTMLSelectElement>(this.body, '[name="epreset"]');
       const names = Object.keys((r as { result: { presets: Record<string, unknown> } }).result.presets);
@@ -58,7 +65,8 @@ class BuildDialog extends Dialog {
         const list = (s: string): number[] => s.split(/[\s,]+/).map(Number).filter((n) => n > 0);
         const options = { sizes: list(this.v('esizes')), scales: list(this.v('escales')), prefix: this.v('eprefix'), suffix: this.v('esuffix'), case: this.v('ecase'), colour: this.v('ecolour'), zip: this.on('ezip') };
         if (this.v('epname')) await api.run('export.preset', { name: this.v('epname'), formats: this.formats(), options: JSON.stringify(options) });
-        r = await api.run('export.icons', this.v('epreset') ? { preset: this.v('epreset'), source: this.v('esource'), folder: this.v('bfolder') } : { formats: this.formats(), source: this.v('esource'), folder: this.v('bfolder'), options: JSON.stringify(options) });
+        const place = this.v('eplace') ? { location: this.v('eplace') } : {};
+        r = await api.run('export.icons', this.v('epreset') ? { preset: this.v('epreset'), source: this.v('esource'), folder: this.v('bfolder'), ...place } : { formats: this.formats(), source: this.v('esource'), folder: this.v('bfolder'), options: JSON.stringify(options), ...place });
       }
       const res = (r as { result: Result }).result;
       setText(q(this.body, '.ui-build-stage'), [`${res.files.length} files in ${res.folder}`, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].join('. '));
