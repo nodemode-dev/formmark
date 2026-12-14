@@ -1,7 +1,7 @@
 {
   "name": "formmark",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "FormMark · the icon and font studio of the Form family",
   "license": "Apache-2.0",
   "type": "module",
