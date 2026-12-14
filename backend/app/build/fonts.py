@@ -1,0 +1,182 @@
+import copy
+import re
+import tempfile
+from pathlib import Path
+
+import ufo2ft
+from fontTools.designspaceLib import DesignSpaceDocument
+from fontTools.ttLib import TTFont
+from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
+
+from app.build import hinting
+from app.doc import features, fmark, interp, model
+
+UFO2FT_TAGS = ("kern", "mark", "mkmk")
+
+
+def _writers(project: dict) -> list:
+    off = set((project.get("fea") or {}).get("off", []))
+    out = []
+    if "kern" not in off:
+        out.append(KernFeatureWriter())
+    if not {"mark", "mkmk"} <= off:
+        out.append(MarkFeatureWriter())
+    return out
+
+
+def feature_text(project: dict, master_index: int = 0) -> str:
+    person = project.get("features") or ""
+    mine = features.defined_tags(person)
+    off = set((project.get("fea") or {}).get("off", []))
+    gen = features.generate(project, master_index)
+    head = "" if re.search(r"\blanguagesystem\b", features.strip_comments(person)) else "\n".join(features.languages(project, master_index)) + "\n"
+    tail = "\n".join(x for t, parts in gen.items() if t not in mine and t not in off and t not in UFO2FT_TAGS for x in parts if x)
+    return head + person + ("\n" if person and not person.endswith("\n") else "") + tail
+
+
+def family(project: dict) -> str:
+    return str(project["masters"][0]["info"].get("familyName") or project["name"])
+
+
+def safe(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "", text) or "Font"
+
+
+def ufo_for(project: dict, master_index: int = 0, style: str | None = None):
+    font = fmark.ufo_from_master(project["masters"][master_index], project)
+    font.info.familyName = family(project)
+    if style:
+        font.info.styleName = style
+    font.info.styleName = font.info.styleName or "Regular"
+    font.info.postscriptFontName = "%s-%s" % (safe(font.info.familyName), safe(font.info.styleName))
+    font.features.text = feature_text(project, master_index)
+    if not font.info.postscriptBlueValues:
+        info = project["masters"][master_index]["info"]
+        upm = float(info.get("unitsPerEm", 1000))
+        over = max(1, round(upm * 0.012))
+        tops = sorted({int(v) for v in (info.get("xHeight"), info.get("capHeight"), info.get("ascender")) if v})
+        zones = [-over, 0] + [z for t in tops for z in (t, t + over)]
+        font.info.postscriptBlueValues = zones[:14]
+    if not font.info.postscriptStemSnapV:
+        v, h = _stems(project["masters"][master_index])
+        if v:
+            font.info.postscriptStemSnapV = [v]
+        if h:
+            font.info.postscriptStemSnapH = [h]
+    if ".notdef" not in font:
+        g = font.newGlyph(".notdef")
+        g.width = int(project["masters"][master_index]["info"].get("unitsPerEm", 1000) * 0.5)
+    order = [".notdef"] + [n for n in font.lib.get("public.glyphOrder", []) if n != ".notdef"]
+    font.lib["public.glyphOrder"] = order
+    return font
+
+
+def _runs(segments: list, at: float, vertical: bool) -> list:
+    xs = []
+    for (x0, y0), (x1, y1) in segments:
+        a0, a1, b0, b1 = (x0, x1, y0, y1) if vertical else (y0, y1, x0, x1)
+        if (a0 <= at < a1) or (a1 <= at < a0):
+            xs.append(b0 + (at - a0) * (b1 - b0) / (a1 - a0))
+    xs.sort()
+    return [xs[i + 1] - xs[i] for i in range(0, len(xs) - 1, 2)]
+
+
+def _stems(master: dict) -> tuple:
+    from app.doc.kerning import _Flat
+    from app.doc import outline
+
+    glyphs = master["glyphs"]
+    info = master["info"]
+    mid = float(info.get("xHeight") or info.get("capHeight") or 500) / 2
+    v = h = 0
+    for name in ("l", "I", "n", "H"):
+        if name in glyphs and glyphs[name].get("contours"):
+            pen = _Flat()
+            outline.draw(glyphs[name], glyphs, pen)
+            runs = _runs(pen.segments, mid, False)
+            if runs:
+                v = round(min(runs))
+                break
+    for name in ("o", "O", "H", "e"):
+        if name in glyphs and glyphs[name].get("contours"):
+            pen = _Flat()
+            outline.draw(glyphs[name], glyphs, pen)
+            runs = _runs(pen.segments, glyphs[name].get("width", 0) / 2, True)
+            if runs:
+                h = round(min(runs))
+                break
+    return v, h
+
+
+def static_sources(project: dict) -> list:
+    if project.get("instances") and project["axes"]:
+        out = []
+        for inst in project["instances"]:
+            if not inst.get("static", True):
+                continue
+            single = interp.instance_project(project, inst["location"], design_coords=True)
+            out.append((inst["name"], single, 0))
+        return out
+    return [(m["info"].get("styleName") or m["name"], project, i) for i, m in enumerate(project["masters"])]
+
+
+def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
+    font.save(path)
+    files = [path]
+    for flavor, on in (("woff", woff), ("woff2", woff2)):
+        if on:
+            f = TTFont(path)
+            f.flavor = flavor
+            out = path.with_suffix("." + flavor)
+            f.save(out)
+            files.append(out)
+    return files
+
+
+def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None) -> dict:
+    files, notes = [], []
+    for style, source, i in static_sources(project):
+        if progress:
+            progress("Building %s %s" % (style, fmt.upper()))
+        ufo = ufo_for(source, i, style)
+        writers = _writers(source)
+        if fmt == "otf":
+            font = ufo2ft.compileOTF(ufo, removeOverlaps=True, optimizeCFF=ufo2ft.CFFOptimization.SUBROUTINIZE, featureWriters=writers)
+        else:
+            font = ufo2ft.compileTTF(ufo, removeOverlaps=True, featureWriters=writers)
+        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
+        font.save(path)
+        if hint:
+            try:
+                notes.append("%s hinted by %s" % (path.name, hinting.hint_otf(path) if fmt == "otf" else hinting.hint_ttf(path, download, progress)))
+            except Exception as exc:
+                notes.append("%s not hinted: %s" % (path.name, exc))
+        files += _finish(TTFont(path), path, woff, woff2)
+    return {"files": [str(f) for f in files], "notes": notes}
+
+
+def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None) -> dict:
+    if not project["axes"] or len(project["masters"]) < 2:
+        raise model.ModelError("A variable font needs at least one axis and two masters.")
+    report = interp.check(project)
+    if report["incompatible"]:
+        raise model.ModelError("%d glyphs are not compatible between masters; run interp.check." % report["incompatible"])
+    if progress:
+        progress("Building the variable %s" % ("TTF" if fmt == "ttf" else "CFF2 OTF"))
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = copy.deepcopy(project)
+        for m in staged["masters"]:
+            m["info"]["familyName"] = family(project)
+        where = fmark.save(staged, Path(tmp) / "build.fmark")
+        ds = DesignSpaceDocument.fromfile(str(where / fmark.DESIGNSPACE))
+        text = feature_text(project, 0)
+        for source in ds.sources:
+            source.font = fmark._open_ufo(Path(source.path))
+            source.font.features.text = text
+        ds.instances = [i for i in ds.instances if (i.lib or {}).get("ai.formmark.export", {}).get("variable", True)]
+        if fmt == "ttf":
+            font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
+        else:
+            font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
+    path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))
+    return {"files": [str(f) for f in _finish(font, path, woff, woff2)], "notes": []}
