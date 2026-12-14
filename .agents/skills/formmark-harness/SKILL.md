@@ -1,6 +1,6 @@
 ---
 name: formmark-harness
-description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the project engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5430, 5431 and 8430, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane. Not for drawing glyphs or editing projects in a running FormMark through MCP; that is the formmark-driving skill."
+description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the project engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5440, 5441 and 8440, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane. Not for drawing glyphs or editing projects in a running FormMark through MCP; that is the formmark-driving skill."
 license: Apache-2.0
 metadata:
   product: FormMark
@@ -31,10 +31,10 @@ For any task that edits files, load `laws-and-logs` as well as the specialist. I
 
 Run these from the repository root, in this order, and stop at the first failure.
 
-1. `./formmark doctor` prints ok, warn or FAIL for Node 22, npm, Python 3.12, the engine venv, Rust, and ports 5430 and 8430. Exit 0 means no FAIL line.
+1. `./formmark doctor` prints ok, warn or FAIL for Node 22, npm, Python 3.12, the engine venv, Rust, and ports 5440 and 8440. Exit 0 means no FAIL line.
 2. `./formmark version` prints the version from `frontend/src/version.ts`.
 3. `backend/venv/bin/python backend/formmark_engine.py --selfcheck` prints one JSON object and exits 0 when the engine imports and its routers mount. On Windows the interpreter is `backend\venv\Scripts\python.exe`.
-4. `./formmark` boots the engine on 127.0.0.1:8430 and the window on localhost:5430. `python3 skills/formmark-harness/scripts/health_probe.py --wait 30` confirms the engine answers `GET /api/health`.
+4. `./formmark` boots the engine on 127.0.0.1:8440 and the window on localhost:5440. `python3 skills/formmark-harness/scripts/health_probe.py --wait 30` confirms the engine answers `GET /api/health`.
 5. `python3 skills/formmark-harness/scripts/mcp_smoke.py --root .` starts the MCP server on stdio, adds a note, undoes it and exits 0.
 
 ## Hard stops

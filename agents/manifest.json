@@ -164,9 +164,11 @@
       "cmd_path_slant",
       "cmd_path_stroke",
       "cmd_project_close",
+      "cmd_project_demos",
       "cmd_project_info",
       "cmd_project_new",
       "cmd_project_open",
+      "cmd_project_open_demo",
       "cmd_project_revert",
       "cmd_project_save",
       "cmd_project_save_as"
@@ -224,6 +226,7 @@
       "cmd_library_smart_icons",
       "cmd_library_status",
       "cmd_path_preview",
+      "cmd_project_demos",
       "cmd_project_info"
     ],
     "approval_gated": [
@@ -337,6 +340,7 @@
       "cmd_project_close",
       "cmd_project_new",
       "cmd_project_open",
+      "cmd_project_open_demo",
       "cmd_project_revert",
       "cmd_project_save",
       "cmd_project_save_as"
