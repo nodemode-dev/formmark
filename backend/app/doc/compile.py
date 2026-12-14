@@ -100,5 +100,8 @@ def metrics_font(project: dict, master_index: int = 0, outlines: bool = False):
         except Exception as exc:
             warning = "The features could not be built for the preview: %s" % str(exc).splitlines()[0][:300]
     buf = io.BytesIO()
+    fb.font.recalcBBoxes = outlines
+    if not outlines:
+        fb.font["hhea"].advanceWidthMax = max((m[0] for m in fb.font["hmtx"].metrics.values()), default=0)
     fb.font.save(buf)
     return buf.getvalue(), order, warning
