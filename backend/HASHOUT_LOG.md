@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The project model is plain data · 0.3.0 (app/doc/model.py)
+
+A project is a dict that JSON can hold: `kind` (icons or font), `name`, `axes`, `masters` (each with `name`, `location`, UFO font `info`, `glyphs` and `kerning`), and what the masters share: `glyphOrder`, `groups`, `features` and `icons` (the grid and what `formmark.json` keeps for icon sets). A glyph is `unicodes`, `width`, `contours` (lists of UFO-style points: `x`, `y`, `type` of move, line, curve or qcurve, absent for an off-curve point, and `smooth`), `components` (`base` and a six-number `transform`), `anchors`, `guidelines` and `note`. Plain data rather than ufoLib2 objects because the undo journal copies and compares the parts a command touches, events name those parts by path, and the window and agents read the same shapes; ufoLib2 is used only where a project meets a file (`fmark.py`). Every master holds the same glyph names, which `check_project` holds a project to before it is accepted. Names, Unicode values (hex, `U+` allowed) and points are checked here so a bad value from an agent is refused with a sentence it can act on.
+
 ## The font libraries · 0.3.0 (requirements.txt, ../setup/freeze_backend, ../setup/freeze_backend.bat)
 
 fontTools 4.61.1 (MIT, with the woff and unicode extras: brotli MIT, unicodedata2 Apache-2.0) reads, writes and draws fonts; ufoLib2 0.19.1 (Apache-2.0, with attrs MIT) is the UFO 3 object model inside a `.fmark` project; glyphsLib 6.17.2 (Apache-2.0, with openstep-plist MIT) imports `.glyphs` and `.glyphspackage` and gives glyph names, categories and Unicode values. All are pinned and all are permissive, so the frozen engine may carry them. fontTools loads its table modules by name and glyphsLib reads its GlyphData XML at run time, so the freeze collects fontTools' submodules and glyphsLib's submodules and data; without them the frozen engine would import but fail on the first font it opened.

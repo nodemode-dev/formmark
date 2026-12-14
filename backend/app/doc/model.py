@@ -1,0 +1,183 @@
+import copy
+import re
+
+FORMAT = "formmark"
+FORMAT_VERSION = 1
+KINDS = ("icons", "font")
+NAME_MAX = 63
+GLYPH_NAME = re.compile(r"^[A-Za-z0-9_.\-]{1,63}$")
+POINT_TYPES = ("move", "line", "curve", "qcurve", None)
+
+INFO_FIELDS = {
+    "familyName": str, "styleName": str, "copyright": str, "trademark": str, "note": str,
+    "openTypeNameDesigner": str, "openTypeNameDesignerURL": str, "openTypeNameManufacturer": str,
+    "openTypeNameManufacturerURL": str, "openTypeNameLicense": str, "openTypeNameLicenseURL": str,
+    "openTypeNameDescription": str,
+    "unitsPerEm": int, "ascender": int, "descender": int, "xHeight": int, "capHeight": int,
+    "versionMajor": int, "versionMinor": int, "italicAngle": float,
+}
+SHARED_INFO = ("familyName", "copyright", "trademark", "openTypeNameDesigner", "openTypeNameDesignerURL",
+               "openTypeNameManufacturer", "openTypeNameManufacturerURL", "openTypeNameLicense",
+               "openTypeNameLicenseURL", "openTypeNameDescription", "unitsPerEm", "versionMajor", "versionMinor")
+
+
+class ModelError(ValueError):
+    pass
+
+
+def default_info(name: str, units_per_em: int, kind: str) -> dict:
+    upm = int(units_per_em)
+    return {
+        "familyName": name, "styleName": "Regular", "unitsPerEm": upm,
+        "ascender": round(upm * (1.0 if kind == "icons" else 0.75)), "descender": round(upm * (0.0 if kind == "icons" else -0.25)),
+        "xHeight": round(upm * 0.5), "capHeight": round(upm * 0.7), "versionMajor": 1, "versionMinor": 0,
+    }
+
+
+def default_icons(grid: int) -> dict:
+    return {"grid": int(grid), "keyline": 2, "padding": 2, "sets": [], "tags": {}, "licences": {}, "exports": []}
+
+
+def new_glyph(width: int = 0, unicodes=None) -> dict:
+    return {"unicodes": list(unicodes or []), "width": int(width), "contours": [], "components": [], "anchors": [], "guidelines": [], "note": ""}
+
+
+def new_project(kind: str, name: str, units_per_em: int = 1000, grid: int = 24) -> dict:
+    if kind not in KINDS:
+        raise ModelError("A project is an icon set (icons) or a font (font).")
+    name = check_name(name)
+    if not 16 <= int(units_per_em) <= 16384:
+        raise ModelError("Units per em is between 16 and 16384.")
+    if not 4 <= int(grid) <= 512:
+        raise ModelError("The icon grid is between 4 and 512 cells.")
+    info = default_info(name, units_per_em, kind)
+    master = {"name": "Regular", "location": {}, "info": info, "glyphs": {}, "kerning": {}}
+    if kind == "font":
+        master["glyphs"][".notdef"] = new_glyph(round(units_per_em * 0.5))
+        master["glyphs"]["space"] = new_glyph(round(units_per_em * 0.25), [0x20])
+    return {
+        "format": FORMAT, "version": FORMAT_VERSION, "kind": kind, "name": name,
+        "axes": [], "masters": [master], "glyphOrder": list(master["glyphs"]),
+        "groups": {}, "features": "", "icons": default_icons(grid) if kind == "icons" else {},
+    }
+
+
+def check_name(name) -> str:
+    text = str(name or "").strip()
+    if not text or len(text) > NAME_MAX or any(ord(c) < 32 for c in text):
+        raise ModelError("A project name is 1 to %d characters on one line." % NAME_MAX)
+    return text
+
+
+def check_glyph_name(name) -> str:
+    text = str(name or "").strip()
+    if not GLYPH_NAME.match(text):
+        raise ModelError("A glyph name is 1 to 63 letters, digits, periods, hyphens or underscores, like A, a.sc or uni2318.")
+    return text
+
+
+def parse_unicodes(text) -> list[int]:
+    out: list[int] = []
+    for word in re.split(r"[\s,]+", str(text or "").strip()):
+        if not word:
+            continue
+        value = word.upper().removeprefix("U+").removeprefix("0X")
+        try:
+            code = int(value, 16)
+        except ValueError:
+            raise ModelError("%s is not a Unicode value; write them in hex, like 0041 or U+1F600." % word) from None
+        if not 0 <= code <= 0x10FFFF or 0xD800 <= code <= 0xDFFF:
+            raise ModelError("U+%04X is outside Unicode." % code)
+        if code not in out:
+            out.append(code)
+    return out
+
+
+def clean_point(p) -> dict:
+    if isinstance(p, (list, tuple)):
+        p = {"x": p[0], "y": p[1], "type": p[2] if len(p) > 2 else None, "smooth": bool(p[3]) if len(p) > 3 else False}
+    if not isinstance(p, dict):
+        raise ModelError("A point is {x, y, type, smooth} or [x, y, type, smooth].")
+    try:
+        x, y = float(p["x"]), float(p["y"])
+    except (KeyError, TypeError, ValueError):
+        raise ModelError("A point needs numbers x and y.") from None
+    kind = p.get("type")
+    if kind not in POINT_TYPES:
+        raise ModelError("A point's type is move, line, curve, qcurve or none for an off-curve point.")
+    out = {"x": int(x) if x.is_integer() else round(x, 3), "y": int(y) if y.is_integer() else round(y, 3)}
+    if kind:
+        out["type"] = kind
+    if p.get("smooth") and kind:
+        out["smooth"] = True
+    return out
+
+
+def clean_contours(contours) -> list[list[dict]]:
+    if not isinstance(contours, list):
+        raise ModelError("Contours are a list of point lists.")
+    out = []
+    for contour in contours:
+        if not isinstance(contour, list) or not contour:
+            raise ModelError("Each contour is a list of at least one point.")
+        points = [clean_point(p) for p in contour]
+        if not any(p.get("type") for p in points) and len(points) < 2:
+            raise ModelError("A contour of off-curve points needs at least two.")
+        out.append(points)
+    return out
+
+
+def master_index(project: dict, master) -> int:
+    masters = project["masters"]
+    if master is None or master == "":
+        return 0
+    if isinstance(master, int) and 0 <= master < len(masters):
+        return master
+    for i, m in enumerate(masters):
+        if m["name"] == str(master):
+            return i
+    raise ModelError("There is no master %s; the project has %s." % (master, ", ".join(m["name"] for m in masters)))
+
+
+def glyph_summary(name: str, glyph: dict) -> dict:
+    return {
+        "name": name, "unicodes": ["%04X" % u for u in glyph.get("unicodes", [])], "width": glyph.get("width", 0),
+        "contours": len(glyph.get("contours", [])), "points": sum(len(c) for c in glyph.get("contours", [])),
+        "components": [c["base"] for c in glyph.get("components", [])],
+    }
+
+
+def summary(project: dict | None) -> dict:
+    if project is None:
+        return {"open": False}
+    first = project["masters"][0]
+    return {
+        "open": True, "kind": project["kind"], "name": project["name"], "unitsPerEm": first["info"].get("unitsPerEm", 1000),
+        "ascender": first["info"].get("ascender", 0), "descender": first["info"].get("descender", 0),
+        "masters": [{"name": m["name"], "location": m["location"]} for m in project["masters"]],
+        "axes": copy.deepcopy(project["axes"]), "glyphCount": len(project["glyphOrder"]),
+        "glyphs": [glyph_summary(n, first["glyphs"][n]) for n in project["glyphOrder"] if n in first["glyphs"]],
+        "grid": project.get("icons", {}).get("grid"),
+    }
+
+
+def check_project(project) -> dict:
+    if not isinstance(project, dict) or project.get("format") != FORMAT:
+        raise ModelError("This is not a FormMark project.")
+    if project.get("kind") not in KINDS:
+        raise ModelError("The project's kind is missing.")
+    masters = project.get("masters")
+    if not isinstance(masters, list) or not masters:
+        raise ModelError("The project has no master.")
+    order = project.get("glyphOrder")
+    if not isinstance(order, list):
+        raise ModelError("The project has no glyph order.")
+    names = set(masters[0].get("glyphs", {}))
+    for m in masters:
+        if set(m.get("glyphs", {})) != names:
+            raise ModelError("Master %s does not have the same glyphs as %s." % (m.get("name"), masters[0].get("name")))
+    missing = names - set(order)
+    if missing:
+        order.extend(sorted(missing))
+    project["glyphOrder"] = [n for n in order if n in names]
+    return project
