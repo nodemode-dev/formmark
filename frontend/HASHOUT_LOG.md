@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Text on the accent is dark ink on dark, white on light · 0.1.0 (src/styles/tokens.css)
+
+White on `#99e05a` reads at 1.6:1, so a primary button's label vanished. `--text-on-accent` is `#0d1208` in the dark theme (11.9:1) and stays white in the light theme, where the accent is `#3d6f14` (6.0:1). The light block sets it itself, because the dark block's selector also matches the root in the light theme.
+
 ## FormMark's accent: #99e05a on dark, #3d6f14 on light · 0.1.0 (src/styles/tokens.css)
 
 `#99e05a` is FormMark's hue in the family, chosen in the widest gap left on the family's colour wheel (between FormSlide and FormDAM). It reads at 11.8:1 on the dark background but only 1.3:1 on the light one, so the light theme uses the same hue darker, `#3d6f14`, which reads at 5.1:1 on the light background and carries white text at 6.0:1. Text on the accent in the dark theme is the next entry.
