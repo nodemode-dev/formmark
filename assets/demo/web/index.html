@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="formmark-version" content="0.13.0">
+<title>FormMark demo fonts</title>
+<link rel="stylesheet" href="icon-font/FormMarkDemoIcons.css">
+<style>
+@font-face { font-family: "FormMark Demo Sans"; src: url("fonts/FormMarkDemoSans-VF.woff2") format("woff2"); font-weight: 300 800; }
+:root { color-scheme: dark; --bg: #0d0d0d; --panel: #161616; --line: #2a2a2a; --text: #f2f2f2; --muted: #a0a0a0; --accent: #e0a800; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 22px; }
+.version { color: var(--muted); font-family: ui-monospace, monospace; font-size: 13px; }
+section { margin-top: 28px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 500; }
+.sample { font-family: "FormMark Demo Sans"; font-size: clamp(48px, 9vw, 120px); line-height: 1.1; overflow-wrap: anywhere; font-weight: 450; }
+label { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); }
+input[type="range"] { flex: 1 1 auto; max-width: 420px; accent-color: var(--accent); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+figure { margin: 0; padding: 14px 6px 8px; text-align: center; border: 1px solid var(--line); border-radius: 8px; }
+figure .fm { font-size: 32px; color: var(--text); }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.liga { font-family: "FormMark Demo Icons"; font-size: 32px; font-feature-settings: "liga"; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>FormMark demo fonts</h1>
+  <span class="version">Made with FormMark 0.13.0</span>
+</header>
+
+<section aria-labelledby="sans-head">
+  <h2 id="sans-head">FormMark Demo Sans, a variable font with one weight axis</h2>
+  <p class="sample" id="sample">FormMark Hanok</p>
+  <label>Weight <input id="weight" type="range" min="300" max="800" value="450" aria-label="Weight"> <output id="weight-value" for="weight">450</output></label>
+</section>
+
+<section aria-labelledby="icons-head">
+  <h2 id="icons-head">FormMark Demo Icons, an icon font with a class per icon</h2>
+  <div class="icons">
+    <figure><i class="fm fm-home" aria-hidden="true"></i><figcaption>fm-home</figcaption></figure>
+    <figure><i class="fm fm-search" aria-hidden="true"></i><figcaption>fm-search</figcaption></figure>
+    <figure><i class="fm fm-bell" aria-hidden="true"></i><figcaption>fm-bell</figcaption></figure>
+    <figure><i class="fm fm-mail" aria-hidden="true"></i><figcaption>fm-mail</figcaption></figure>
+    <figure><i class="fm fm-folder" aria-hidden="true"></i><figcaption>fm-folder</figcaption></figure>
+    <figure><i class="fm fm-heart" aria-hidden="true"></i><figcaption>fm-heart</figcaption></figure>
+    <figure><i class="fm fm-star" aria-hidden="true"></i><figcaption>fm-star</figcaption></figure>
+    <figure><i class="fm fm-check" aria-hidden="true"></i><figcaption>fm-check</figcaption></figure>
+    <figure><i class="fm fm-plus" aria-hidden="true"></i><figcaption>fm-plus</figcaption></figure>
+    <figure><i class="fm fm-menu" aria-hidden="true"></i><figcaption>fm-menu</figcaption></figure>
+    <figure><i class="fm fm-grid" aria-hidden="true"></i><figcaption>fm-grid</figcaption></figure>
+    <figure><i class="fm fm-arrow-right" aria-hidden="true"></i><figcaption>fm-arrow-right</figcaption></figure>
+  </div>
+  <p>The same icons as ligatures, typed as words: <span class="liga" aria-label="home star heart">home star heart</span></p>
+</section>
+
+<footer>
+  Both fonts were drawn and built in FormMark from the demo projects beside this page. The icon font's cheatsheet is <a href="icon-font/FormMarkDemoIcons.html">icon-font/FormMarkDemoIcons.html</a>. Open this file directly from disk; it needs no server.
+</footer>
+
+<script>
+const weight = document.getElementById('weight');
+const sample = document.getElementById('sample');
+const shown = document.getElementById('weight-value');
+weight.addEventListener('input', () => { sample.style.fontWeight = weight.value; shown.value = weight.value; });
+</script>
+</body>
+</html>
