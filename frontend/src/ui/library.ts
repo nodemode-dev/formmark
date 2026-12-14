@@ -83,6 +83,29 @@ class Library {
     this.root.addEventListener('click', (e) => void this.click(e));
     this.grid.addEventListener('dblclick', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.ui-lib-cell'); if (c) void this.place(); });
     this.grid.addEventListener('dragstart', (e) => this.drag(e));
+    this.side.addEventListener('dblclick', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('.ui-lib-item');
+      const set = b?.dataset.scopeSet !== undefined ? this.sets?.sets.find((s) => s.id === b.dataset.scopeSet) : undefined;
+      if (set) setDialog.show(set, this.sets?.groups ?? []);
+      const smart = b?.dataset.scopeSmart !== undefined ? this.sets?.smart.find((s) => s.id === b.dataset.scopeSmart) : undefined;
+      if (smart) smartDialog.edit(smart);
+    });
+    this.side.addEventListener('dragstart', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-scope-set]');
+      if (b && e.dataTransfer) { e.dataTransfer.setData('application/x-formmark-set', b.dataset.scopeSet!); e.dataTransfer.effectAllowed = 'move'; }
+    });
+    this.side.addEventListener('dragover', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-group]') || !e.dataTransfer?.types.includes('application/x-formmark-set')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+    });
+    this.side.addEventListener('drop', (e) => {
+      const head = (e.target as HTMLElement).closest<HTMLElement>('[data-group]');
+      const set = e.dataTransfer?.getData('application/x-formmark-set');
+      if (!head || !set) return;
+      e.preventDefault();
+      void api.run('library.set_info', { set, group: head.dataset.group }).then(() => this.loadSets(), noticeError);
+    });
     this.root.addEventListener('keydown', (e) => this.key(e));
     const tags = q<HTMLInputElement>(this.detail, '[name="tags"]'), desc = q<HTMLInputElement>(this.detail, '[name="desc"]');
     tags.addEventListener('change', () => void this.saveTags(tags.value, null));
@@ -113,13 +136,14 @@ class Library {
     const groups = s.groups.map((g) => {
       const sets = s.sets.filter((x) => x.group === g);
       if (!sets.length) return '';
-      return `<h3 class="ui-lib-group">${esc(g)}</h3>` + sets.map((x) => `<button class="ui-lib-item" type="button" data-scope-set="${esc(x.id)}" title="${esc(x.licence)}"><span>${esc(x.name)}</span><span class="ui-lib-n">${x.count}</span></button>`).join('');
+      return `<h3 class="ui-lib-group" data-group="${esc(g)}">${esc(g)}</h3>` + sets.map((x) => `<button class="ui-lib-item" type="button" draggable="true" data-scope-set="${esc(x.id)}" title="${esc(x.licence)}; double-click for its details"><span>${esc(x.name)}</span><span class="ui-lib-n">${x.count}</span></button>`).join('');
     }).join('');
-    const smart = s.smart.map((x) => `<button class="ui-lib-item" type="button" data-scope-smart="${esc(x.id)}" title="${esc(x.query)}"><span>${esc(x.name)}</span></button>`).join('');
+    const empty = s.groups.filter((g) => !s.sets.some((x) => x.group === g)).map((g) => `<h3 class="ui-lib-group" data-group="${esc(g)}">${esc(g)}</h3>`).join('');
+    const smart = s.smart.map((x) => `<button class="ui-lib-item" type="button" data-scope-smart="${esc(x.id)}" title="${esc(x.query)}; double-click to change it"><span>${esc(x.name)}</span></button>`).join('');
     this.side.innerHTML = `<button class="ui-lib-item" type="button" data-scope-all><span>All icons</span></button>`
       + `<button class="ui-lib-item" type="button" data-scope-starred><span>Starred</span><span class="ui-lib-n">${s.starred}</span></button>`
       + `<button class="ui-lib-item" type="button" data-scope-recent><span>Recently used</span><span class="ui-lib-n">${s.recent}</span></button>`
-      + (smart ? `<h3 class="ui-lib-group">Smart sets</h3>${smart}` : '') + groups;
+      + (smart ? `<h3 class="ui-lib-group">Smart sets</h3>${smart}` : '') + groups + empty;
     this.paintScope();
     fill(q(this.root, '[name="style"]'), 'Any style', s.styles);
     fill(q(this.root, '[name="category"]'), 'Any category', s.categories);
@@ -408,27 +432,76 @@ class QuickLook extends Dialog {
   }
 }
 
+class SetDialog extends Dialog {
+  private readonly fields: Record<string, HTMLInputElement> = {};
+  private readonly groups = el<HTMLDataListElement>('<datalist id="ui-lib-groups"></datalist>');
+  private readonly remove = el<HTMLButtonElement>('<button class="ui-btn ui-btn-danger" type="button">Remove from library</button>');
+  private set: LibSet | null = null;
+  constructor() {
+    super('Set details');
+    for (const [key, label, extra] of [['name', 'Name', ''], ['licence', 'Licence', ''], ['licence_url', 'Licence link', ''], ['credit', 'Credit to show', ''], ['notes', 'Notes', ''], ['group', 'Group', 'list="ui-lib-groups"']]) {
+      const f = el(`<label class="ui-field">${label}<input class="ui-input" name="${key}" autocomplete="off" ${extra}></label>`);
+      this.fields[key] = q<HTMLInputElement>(f, 'input');
+      this.body.append(f);
+    }
+    this.body.append(this.groups);
+    const cancel = el<HTMLButtonElement>('<button class="ui-btn" type="button">Cancel</button>'), save = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Save</button>');
+    this.foot.append(this.remove, cancel, save);
+    cancel.addEventListener('click', () => this.close());
+    save.addEventListener('click', () => void this.save());
+    this.remove.addEventListener('click', () => void this.drop());
+    this.body.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void this.save(); } });
+  }
+  show(set: LibSet, groups: string[]): void {
+    this.set = set;
+    this.setTitle(`${set.name}: details`);
+    const values: Record<string, string> = { name: set.name, licence: set.licence, licence_url: set.licenceUrl, credit: set.credit, notes: set.notes, group: set.group };
+    for (const [k, i] of Object.entries(this.fields)) i.value = values[k] ?? '';
+    this.groups.replaceChildren(...groups.map((g) => { const o = document.createElement('option'); o.value = g; return o; }));
+    setHidden(this.remove, set.kind === 'corpus');
+    this.open(this.fields.name);
+  }
+  private async save(): Promise<void> {
+    if (!this.set) return;
+    const params: Record<string, unknown> = { set: this.set.id };
+    for (const [k, i] of Object.entries(this.fields)) params[k] = i.value.trim();
+    try { await api.run('library.set_info', params); this.close(); await library?.loadSets(); } catch (err) { noticeError(err); }
+  }
+  private async drop(): Promise<void> {
+    if (!this.set) return;
+    try { await api.run('library.remove_set', { set: this.set.id }); notice(`Removed ${this.set.name} from the library; no files were touched.`, 'ok'); this.close(); await library?.loadSets(); library?.run(); } catch (err) { noticeError(err); }
+  }
+}
+
 class SmartDialog extends Dialog {
   private readonly name = el<HTMLInputElement>('<input class="ui-input" maxlength="63" autocomplete="off">');
   private readonly query = el<HTMLInputElement>('<input class="ui-input" maxlength="500" autocomplete="off" spellcheck="false" placeholder="tag:arrow set:lucide">');
+  private readonly remove = el<HTMLButtonElement>('<button class="ui-btn ui-btn-danger" type="button">Delete</button>');
+  private id = '';
   constructor() {
     super('New smart set');
     const a = el('<label class="ui-field">Name</label>'), b = el('<label class="ui-field">Rules, in the search language</label>');
     a.append(this.name); b.append(this.query);
     this.body.append(a, b, el('<p class="ui-field-note">A smart set fills itself with every icon its rules match, now and later: set:, tag:, style:, category:, licence:, starred:yes, name:/regex/, words, "phrases" and -exclusions.</p>'));
     const cancel = el<HTMLButtonElement>('<button class="ui-btn" type="button">Cancel</button>'), save = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Save</button>');
-    this.foot.append(cancel, save);
+    this.foot.append(this.remove, cancel, save);
     cancel.addEventListener('click', () => this.close());
     save.addEventListener('click', () => void this.save());
+    this.remove.addEventListener('click', () => void this.drop());
     this.body.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void this.save(); } });
   }
-  show(query: string): void { this.query.value = query; this.name.value = ''; this.open(this.name); }
+  show(query: string): void { this.id = ''; this.setTitle('New smart set'); setHidden(this.remove, true); this.query.value = query; this.name.value = ''; this.open(this.name); }
+  edit(s: { id: string; name: string; query: string }): void { this.id = s.id; this.setTitle(`${s.name}: rules`); setHidden(this.remove, false); this.name.value = s.name; this.query.value = s.query; this.open(this.query); }
   private async save(): Promise<void> {
     try {
-      await api.run('library.smart_set', { name: this.name.value.trim(), query: this.query.value.trim() });
+      await api.run('library.smart_set', { name: this.name.value.trim(), query: this.query.value.trim(), ...(this.id ? { id: this.id } : {}) });
       this.close();
       await library?.loadSets();
+      library?.run();
     } catch (err) { noticeError(err); }
+  }
+  private async drop(): Promise<void> {
+    try { await api.run('library.delete_smart_set', { id: this.id }); this.close(); await library?.loadSets(); } catch (err) { noticeError(err); }
   }
 }
 
@@ -465,12 +538,14 @@ class AskDialog extends Dialog {
 let library: Library | null = null;
 let quick: QuickLook;
 let smartDialog: SmartDialog;
+let setDialog: SetDialog;
 let askDialog: AskDialog;
 const ask = (title: string, label: string, then: (v: string) => Promise<void>): void => askDialog.show(title, label, then);
 
 onShellMounted(({ hosts }) => {
   quick = new QuickLook();
   smartDialog = new SmartDialog();
+  setDialog = new SetDialog();
   askDialog = new AskDialog();
   library = new Library(hosts.main);
   commands.add({

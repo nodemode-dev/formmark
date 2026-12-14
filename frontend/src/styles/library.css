@@ -10,6 +10,9 @@
 .ui-lib-item > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-lib-item:hover { background: var(--surface-2); color: var(--text-primary); }
 .ui-lib-item[aria-current="true"] { background: var(--accent-soft); color: var(--text-primary); }
+.ui-lib-group[data-group] { padding: var(--space-hair) 0; border-radius: var(--radius-sm); }
+.ui-btn.ui-btn-danger { color: var(--danger-text); border-color: var(--danger); margin-right: auto; }
+.ui-btn.ui-btn-danger[hidden] { display: none; }
 .ui-lib-n { color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 
 .ui-lib-main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
