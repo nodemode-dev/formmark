@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The shared finder 1.2.0 from FormTools, byte for byte · 0.2.0 (app/services/agent_lookup.py)
+
+`agent_lookup.py` is FormTools' copy at `nodemode-dev/formtools` main of 2026-12-13, SHA-256 `83cce4f6...bd911b`, copied with `cp` over the template's 1.0.1. 1.2.0 adds Grok to the programs with its install lines and folders, Cursor's Windows install line, `install_argv()` for the dock's Install buttons, `short_name()` (Windows 8.3 names) with a retry inside `start_argv` when a spaced program path meets another spaced word, a stricter `cmd_safe`, and npm, pnpm and bun shims started as node and script, never through cmd.exe. Every function the engine already calls keeps its signature, so nothing else changed for this commit; the engine self-check and the 24 window-authority tests pass with it. `setup/agents.py` now checks the file against the hash recorded for its version.
+
 ## The window key goes only to the holder of the launcher's code · kit fix window-authority (app/core/guard.py, app/main.py, app/routers/system.py, app/services/terminal.py, app/automation/stdio.py)
 
 `POST /api/window/key` was on the guard's open list and the engine wrote the key into the first page it served, so whichever local program asked first after a start held the window's authority. The route is off the open list now: the guard lets it through only with `x-formmark-claim` equal to `FORMMARK_WINDOW_CLAIM` (constant-time) and no token header, and the route still gives the key once per run. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from the engine's environment at import and kept out of dock terminals (`ENGINE_SECRETS`). With no code (an engine started by `boot_backend` alone) no browser window can take the key; the desktop shell's standard output handoff is unchanged. The engine no longer writes the key into a page it serves. The stdio bridge sends the agent key through an opener with no proxy and no redirects, so a proxy setting cannot carry the key off this computer.
