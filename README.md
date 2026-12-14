@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Live - v0.1.0" src="https://img.shields.io/badge/status-Live%20--%20v0.1.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.2.0" src="https://img.shields.io/badge/status-Live%20--%20v0.2.0-2ea043?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-2f7bf5?style=flat-square">
@@ -101,7 +101,7 @@ Read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and a
 
 ## Status
 
-0.1.0, the foundation. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
+0.2.0, the foundation with the family's shared parts. It runs from source on macOS, Linux and Windows; desktop builds come from formcompiler, made from [`apps/formmark.json`](apps/formmark.json), never by this repository.
 
 ## Licensing
 

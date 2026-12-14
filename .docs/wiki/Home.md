@@ -2,7 +2,7 @@
 
 FormMark is the Form family's icon and font studio. You draw icons, symbols and glyphs on one grid, keep them in a searchable library, and build icon sets, icon fonts and OpenType fonts, on your own computer with no account. Agent programs drive the same engine over MCP.
 
-These pages are a way in. They grow as each version lands; today FormMark is at its foundation (0.1.0).
+These pages are a way in. They grow as each version lands; today FormMark is at its foundation with the family's shared parts (0.2.0).
 
 ## Start here
 
