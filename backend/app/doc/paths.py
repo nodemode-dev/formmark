@@ -483,3 +483,53 @@ def slant_matrix(angle, correct=False):
 
 def transform(contours, m):
     return [[{**p, "x": outline._num(round(m[0] * p["x"] + m[2] * p["y"] + m[4], 2)), "y": outline._num(round(m[1] * p["x"] + m[3] * p["y"] + m[5], 2))} for p in c] for c in contours]
+
+
+def _winding(pt, polys):
+    x, y = pt
+    w = 0
+    for poly in polys:
+        for i in range(len(poly)):
+            x0, y0 = poly[i]
+            x1, y1 = poly[(i + 1) % len(poly)]
+            side = (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)
+            if y0 <= y < y1 and side > 0:
+                w += 1
+            elif y1 <= y < y0 and side < 0:
+                w -= 1
+    return w
+
+
+KNIFE_SLIT = 0.05
+
+
+def knife(contours, a, b):
+    closed = _closed(contours)
+    rest = [c for c in contours if c and c[0].get("type") == "move"]
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    if length < 1:
+        raise ModelError("Drag the knife across the outline.")
+    polys = [flatten(c) for c in closed]
+    if _winding(a, polys) or _winding(b, polys):
+        raise ModelError("Start and end the cut outside the filled shape.")
+    ux, uy = dx / length, dy / length
+    nx, ny = -uy * KNIFE_SLIT, ux * KNIFE_SLIT
+    slit = [[{"x": a[0] + nx, "y": a[1] + ny, "type": "line"}, {"x": b[0] + nx, "y": b[1] + ny, "type": "line"},
+             {"x": b[0] - nx, "y": b[1] - ny, "type": "line"}, {"x": a[0] - nx, "y": a[1] - ny, "type": "line"}]]
+    cut = boolean(closed, slit, "subtract")
+    out = []
+    seam = 0
+    for c in cut:
+        row = []
+        for p in c:
+            t = (p["x"] - a[0]) * ux + (p["y"] - a[1]) * uy
+            off = -(p["x"] - a[0]) * uy + (p["y"] - a[1]) * ux
+            if p.get("type") and abs(off) <= KNIFE_SLIT * 1.5 and -0.01 <= t <= length + 0.01:
+                p = {**p, "x": outline._num(round(a[0] + ux * t, 2)), "y": outline._num(round(a[1] + uy * t, 2)), "smooth": False}
+                seam += 1
+            row.append(p)
+        out.append(row)
+    if not seam:
+        return contours, 0
+    return rest + out, seam // 2
