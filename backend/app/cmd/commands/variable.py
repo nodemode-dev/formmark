@@ -439,6 +439,35 @@ def layer_add_intermediate(doc, name: str, location: str) -> dict:
     return {"layers": [{"name": s["name"], "location": s["location"], "glyphs": sorted(s["glyphs"])} for s in sparse]}
 
 
+@command("layer.set_intermediate", "Draw Intermediate Layer",
+         "Replace a glyph's drawing in an intermediate layer, from SVG path data with y up or points as JSON like glyph.set_outline takes; the layer must keep the masters' structure to interpolate.",
+         params=(NAME, Param("layer", "string", "The layer name, as font.axes lists it.", True, 63), Param("svg_path", "string", "SVG path data, y up, in font units.", False, 400000),
+                 Param("points", "string", "Contours as JSON: [[[x, y, type, smooth], ...], ...].", False, 400000), Param("width", "number", "The advance width there.", False)),
+         destructive=False, idempotent=False)
+def layer_set_intermediate(doc, name: str, layer: str, svg_path: str = "", points: str = "", width: float | None = None) -> dict:
+    import json
+
+    sparse = copy.deepcopy(doc.need().get("sparse") or [])
+    target = next((s for s in sparse if s.get("name") == layer and name in s["glyphs"]), None)
+    if target is None:
+        raise CommandError("%s has no intermediate layer %s." % (name, layer))
+    g = dict(target["glyphs"][name])
+    if svg_path:
+        g["contours"] = model.clean_contours(outline.from_svg(svg_path, None))
+    elif points:
+        try:
+            raw = json.loads(points)
+        except ValueError:
+            raise CommandError("points is not JSON.") from None
+        g["contours"] = model.clean_contours([[{"x": p[0], "y": p[1], "type": p[2] if len(p) > 2 else "line", "smooth": bool(p[3]) if len(p) > 3 else False} for p in c] for c in raw])
+    if width is not None:
+        g["width"] = outline._num(width)
+    target["glyphs"][name] = g
+    doc.set(("sparse",), sparse)
+    report = interp.check(doc.data, [name])
+    return {"name": name, "layer": layer, "compatible": not report["incompatible"], "check": report["report"]}
+
+
 @command("layer.remove_intermediate", "Remove Intermediate Layer", "Remove a glyph's intermediate layer by the layer's name.",
          params=(NAME, Param("layer", "string", "The layer name, as font.axes lists it.", True, 63)), destructive=True, idempotent=True)
 def layer_remove_intermediate(doc, name: str, layer: str) -> dict:
