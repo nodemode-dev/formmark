@@ -33,5 +33,5 @@
 .t-anchor { color: var(--text-secondary); }
 .t-comment { color: var(--text-secondary); font-style: italic; }
 .ui-fea-complete { position: absolute; min-width: 180px; max-width: 320px; }
-.ui-pop-item { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-primary); cursor: pointer; }
-.ui-pop-item.is-active, .ui-pop-item:hover { background: var(--accent-soft); }
+.ui-fea-complete .ui-pop-item { display: block; height: auto; padding: var(--space-1) var(--space-2); font-family: var(--font-mono); font-size: var(--fs-12); cursor: pointer; }
+.ui-fea-complete .ui-pop-item.is-active { background: var(--accent-soft); }
