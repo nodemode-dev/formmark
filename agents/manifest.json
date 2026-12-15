@@ -409,9 +409,12 @@
       "chat",
       "claude-code",
       "codex",
+      "opencode",
+      "grok-build",
       "cursor",
       "antigravity",
-      "grok",
+      "ollama",
+      "assistant",
       "outside-agents"
     ]
   },

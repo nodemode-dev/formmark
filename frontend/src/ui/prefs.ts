@@ -203,7 +203,7 @@ class Preferences {
 
   private fillAgents(body: HTMLElement): void {
     const dock = this.group('Agent Dock');
-    const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
+    const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code, the Assistant, and a tab for each of Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
     q(dockRow, 'button').addEventListener('click', () => { this.dialog.close(); commands.run('dock.toggle'); });
     const followRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Follow agents to the glyphs they change while you are not working</span><input type="checkbox"></label>');
     const follow = q<HTMLInputElement>(followRow, 'input');
@@ -211,7 +211,7 @@ class Preferences {
     this.syncs.push(() => { follow.checked = read(FOLLOW_KEY) !== 'off'; });
     dock.rows.append(dockRow, followRow);
     const outside = this.group('Outside Agents');
-    const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, Cursor, Antigravity or Grok running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
+    const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, OpenCode, Grok Build, Cursor or Antigravity running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
     q(outRow, 'button').addEventListener('click', () => { this.dialog.close(); openOutsideAgents(); });
     outside.rows.append(outRow, el('<p class="ui-prefs-note">Anything an agent would write to a file asks you first, with every argument shown.</p>'));
     body.append(dock.node, outside.node);

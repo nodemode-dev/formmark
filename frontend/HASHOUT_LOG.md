@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## OpenCode, Ollama and Grok Build in the dock · 0.17.0 (src/dock-adapter.ts, src/io/terminal-api.ts, src/dock-outside.ts, src/ui/prefs.ts)
+
+The suite's contract C3. The adapter's `Extra` gains `opencode` and `ollama`, listed after Codex and after Antigravity, and offered only to an engine at contract 2.3 or newer, as Grok is. The shared module (2.3.1, hash-locked) knows neither, so their names come through the adapter: `t()` answers "OpenCode" and "Ollama" for those ids and the engine's report carries `label`; Grok's label and the tour's two lines are `strings` overrides naming every program. The Window menu's Install an agent program lists all seven.
+
 ## Preferences, Providers and the Assistant tab · 0.17.0 (src/io/providers.ts, src/ui/providers-prefs.ts, src/ui/assistant.ts, src/ui/prefs.ts, src/dock-adapter.ts, src/styles/assistant.css)
 
 The suite's contract C2, the window's side. Preferences gains a Providers section between Agents and Network, built once with the dialog and filled in place from `/api/providers` (the provider list, the address, the model with a List Models button feeding a datalist, the key typed into a password field and sent once, never shown again: only "a key is kept, ending 1234" or the store's own error). A preset's address is read-only except Ollama's and LM Studio's; your own providers get a name and can be removed, their key with them. `.ui-prefs-pv` is `display: contents`, so its two groups sit in the section like the others.

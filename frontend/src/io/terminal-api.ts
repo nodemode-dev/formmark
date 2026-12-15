@@ -1,10 +1,10 @@
 import { call, socketUrl } from './api';
 
-export type TermKind = 'shell' | 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok' | 'agent';
+export type TermKind = 'shell' | 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok' | 'opencode' | 'ollama' | 'agent';
 export type ProgramKind = Exclude<TermKind, 'shell' | 'agent'>;
 export interface TermRecord { id: string; title: string; alive: boolean; kind: TermKind; tip?: string; status?: string }
-export interface ProgramStatus { installed: boolean; version: string | null; install: string; signedIn: boolean | null; label?: string; note?: string }
-export interface AgentReport { contract?: string; claude?: ProgramStatus; codex?: ProgramStatus; cursor?: ProgramStatus; antigravity?: ProgramStatus; grok?: ProgramStatus }
+export interface ProgramStatus { installed: boolean; version: string | null; install: string; signedIn: boolean | null; label?: string; note?: string; server?: string }
+export interface AgentReport { contract?: string; claude?: ProgramStatus; codex?: ProgramStatus; cursor?: ProgramStatus; antigravity?: ProgramStatus; grok?: ProgramStatus; opencode?: ProgramStatus; ollama?: ProgramStatus }
 export interface TermOpen { cols: number; rows: number; prompt?: string; resume?: string }
 
 const enc = encodeURIComponent;

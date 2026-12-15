@@ -21,7 +21,7 @@ except ImportError:
 SCROLLBACK = 256 * 1024
 MIN_COLS, MIN_ROWS = 10, 4
 MAX_SESSIONS = 16
-RESTARTABLE = ("shell", "claude", "codex", "cursor", "antigravity", "grok")
+RESTARTABLE = ("shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama")
 ENGINE_SECRETS = ("FORMMARK_TOKEN", "FORMMARK_WINDOW_KEY_STDOUT", "FORMMARK_WINDOW_CLAIM", "FORMMARK_TAB_TOKEN", "FORMMARK_MCP_URL")
 
 

@@ -56,7 +56,7 @@ def with_message(kind: str, message: str | None) -> list[str]:
     if message is None:
         return []
     if kind == "grok":
-        say("Grok is started without the first message; type it once Grok is ready.")
+        say("Grok Build is started without the first message; type it once Grok Build is ready.")
         return []
     if kind == "antigravity":
         return [f"--prompt-interactive={message}"]
@@ -74,6 +74,10 @@ def lookup():
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    extra = importlib.util.spec_from_file_location("formmark_agent_extra", os.path.join(os.path.dirname(LOOKUP), "agent_extra.py"))
+    found = importlib.util.module_from_spec(extra)
+    extra.loader.exec_module(found)
+    found.register(module)
     return module
 
 
@@ -162,7 +166,7 @@ def skill_hint(kind: str, folder: Path) -> str | None:
     if any((p / SKILL / "SKILL.md").is_file() for p in places):
         return None
     if kind == "grok":
-        return f"the {SKILL} skill is not in this folder's .agents/skills; Grok's tab in the window's agent dock has it"
+        return f"the {SKILL} skill is not in this folder's .agents/skills; Grok Build's tab in the window's agent dock has it"
     return f"the {SKILL} skill is not installed where this program looks for skills; ./formmark agents install {kind} copies it for this user"
 
 
