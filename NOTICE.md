@@ -72,6 +72,9 @@ The full text of each set's licence is at its licence link, which the library sh
 | afdko 5.0.1 for otfautohint, with defcon, fontParts, fontPens, ufonormalizer, lxml and tqdm, used unedited | Apache-2.0 (afdko), MIT (defcon, fontParts), BSD-3-Clause (fontPens, ufonormalizer, lxml), MPL-2.0 and MIT (tqdm) | `backend/requirements.txt` |
 | Pillow 13.0.0 for PNG, WebP, JPEG, ICO and ICNS exports | MIT-CMU | `backend/requirements.txt` |
 | brotli 1.2.1 for WOFF2, through fontTools' woff extra | MIT | `backend/requirements.txt` |
+| cryptography 51.0.1 (48.0.1 on Intel Macs, the last with a wheel there), AES-GCM for the provider keys file when no keychain answers, with cffi and pycparser | Apache-2.0 OR BSD-3-Clause (cryptography), MIT (cffi), BSD-3-Clause (pycparser) | `backend/requirements.txt` |
+| keyring 25.7.0, the provider keys in the system keychain, with jaraco.classes, jaraco.context, jaraco.functools, more-itertools, and SecretStorage and jeepney on Linux | MIT (keyring, jaraco.*, more-itertools, jeepney), BSD-3-Clause (SecretStorage) | `backend/requirements.txt` |
+| The Form family's shared key store, `form_secrets.py`, copied unchanged | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `backend/app/form_secrets.py` |
 
 TrueType hinting uses ttfautohint 1.8.4 (with FreeType and HarfBuzz built in). It is offered under the FreeType License or the GNU GPL version 2; FormMark's builds are distributed under the FreeType License from `nodemode-dev/formai-binaries`, and it links gnulib code under the LGPL 2.1 or later. FormMark does not carry it in this repository or its installer: it downloads it only when a person asks for TrueType hinting, and checks every file against `backend/app/data/ttfautohint-licence.json` before using it. CFF hinting uses otfautohint from afdko, listed above.
 | ptyprocess 0.7.0 | ISC; pure Python, the agent dock's pseudo-terminals on macOS and Linux | `backend/requirements.txt` (macOS and Linux only) |

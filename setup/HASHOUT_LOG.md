@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The frozen engine carries the keychain backends · 0.17.0 (freeze_backend, freeze_backend.bat, ../THIRD-PARTY-NOTICES.txt)
+
+`keyring` finds its backends through entry points, so the freeze collects its submodules and copies its metadata; without them the frozen engine would see no keychain and fall back to the sealed file on every system. `cryptography` is followed by PyInstaller's own hook. `notices.py` was run again for the two new pins.
+
 ## Grok has its own arm · 0.14.0 (grok, grok.bat, ../formmark, ../formmark.bat, agents.py)
 
 The dock had Grok since 0.2.0 and `agents install` wrote its `~/.grok/config.toml`, but the launcher had no `./formmark grok`, and the manifest's dock tabs and two help lines named four programs. `setup/grok` and `setup/grok.bat` are the Antigravity arm's twins with `grok`, the launcher's case and the batch file's own test gain it, `grok.bat` joins the batch files `agents check` reads for delayed expansion, and the manifest's dock tabs list `grok` after `antigravity`. A first message is not passed to Grok, which takes none on its command line; the arm says to type it.

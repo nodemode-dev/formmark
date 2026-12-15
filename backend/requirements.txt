@@ -7,5 +7,8 @@ glyphsLib==6.17.2   # .glyphs and .glyphspackage import and glyph names and cate
 ufo2ft==3.11.0   # compiling OTF, TTF and variable fonts; MIT (cffsubr Apache-2.0, booleanOperations MIT, fontMath MIT, pyclipper MIT)
 afdko==5.0.1   # otfautohint for CFF hinting; Apache-2.0 (defcon MIT, fontParts MIT, fontPens BSD-3-Clause, ufonormalizer BSD-3-Clause, lxml BSD-3-Clause, tqdm MPL-2.0 and MIT, used unedited)
 pillow==13.0.0   # PNG, WebP, JPEG, ICO and ICNS icon exports; MIT-CMU
+cryptography==51.0.1; sys_platform != "darwin" or platform_machine != "x86_64"   # AES-GCM for the provider keys file when no keychain answers; Apache-2.0 OR BSD-3-Clause
+cryptography==48.0.1; sys_platform == "darwin" and platform_machine == "x86_64"   # the last with a wheel for Intel Macs; Apache-2.0 OR BSD-3-Clause
+keyring==25.7.0   # provider keys in the system keychain (macOS Keychain, Windows Credential Locker, Secret Service on Linux); MIT
 ptyprocess==0.7.0; sys_platform != "win32"   # the agent dock's pseudo-terminals on macOS and Linux; ISC, pure Python
 pywinpty==3.0.5; sys_platform == "win32"   # the agent dock's pseudo-terminals on Windows (ConPTY); MIT
