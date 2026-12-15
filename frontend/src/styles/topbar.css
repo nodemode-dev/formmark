@@ -8,3 +8,20 @@
 @media (max-width: 900px) { .ui-brand { visibility: hidden; } }
 .ui-topbar-tools { display: flex; align-items: center; gap: var(--space-1); }
 .ui-topbar-gap { width: var(--space-2); }
+.ui-caption { display: none; }
+:root.has-own-titlebar .ui-topbar { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-right: 0; }
+:root.has-own-titlebar .ui-caption { display: flex; align-self: stretch; margin-left: var(--space-1); }
+.ui-caption button { display: inline-flex; align-items: center; justify-content: center; width: var(--caption-w); height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); cursor: default; }
+.ui-caption button:hover { background: var(--bg-hover); color: var(--text-primary); }
+.ui-caption button[data-caption="close"]:hover { background: var(--danger); color: var(--on-danger); }
+.ui-edges { display: none; }
+:root.has-own-titlebar .ui-edges { display: block; }
+.ui-edge { position: fixed; z-index: var(--z-edges); }
+.ui-edge[data-edge="North"] { top: 0; left: var(--edge-corner); right: var(--edge-corner); height: var(--edge-w); cursor: ns-resize; }
+.ui-edge[data-edge="South"] { bottom: 0; left: var(--edge-corner); right: var(--edge-corner); height: var(--edge-w); cursor: ns-resize; }
+.ui-edge[data-edge="East"] { right: 0; top: var(--edge-corner); bottom: var(--edge-corner); width: var(--edge-w); cursor: ew-resize; }
+.ui-edge[data-edge="West"] { left: 0; top: var(--edge-corner); bottom: var(--edge-corner); width: var(--edge-w); cursor: ew-resize; }
+.ui-edge[data-edge="NorthEast"] { top: 0; right: 0; width: var(--edge-corner); height: var(--edge-corner); cursor: nesw-resize; }
+.ui-edge[data-edge="NorthWest"] { top: 0; left: 0; width: var(--edge-corner); height: var(--edge-corner); cursor: nwse-resize; }
+.ui-edge[data-edge="SouthEast"] { bottom: 0; right: 0; width: var(--edge-corner); height: var(--edge-corner); cursor: nwse-resize; }
+.ui-edge[data-edge="SouthWest"] { bottom: 0; left: 0; width: var(--edge-corner); height: var(--edge-corner); cursor: nesw-resize; }

@@ -4,8 +4,10 @@ import { desktopEntry, onDesktopEntry, setDesktopEntry } from './desktop-entry';
 import { Dialog } from './dialogs';
 import { el, q, setAttr, setHidden, setText } from './dom';
 import { icon } from './icons';
+import { noticeError } from './notice';
 import { providersSection } from './providers-prefs';
 import { THEMES } from './theme-list';
+import { linuxSetting, useDesktopTitlebar, watchTitlebar } from './titlebar';
 import { DEFAULT_ACCENT, readLook, setLook, shownAccent } from './themes';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 
@@ -126,6 +128,15 @@ class Preferences {
     };
     onDesktopEntry(paintDesk);
     this.syncs.push(paintDesk);
+    const bar = this.group('Titlebar');
+    const barRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Use the desktop\'s titlebar</span><input type="checkbox"></label>');
+    const barBox = q<HTMLInputElement>(barRow, 'input');
+    barBox.addEventListener('change', () => { useDesktopTitlebar(barBox.checked).catch(noticeError); });
+    bar.rows.append(barRow, el('<p class="ui-prefs-note">Off, FormMark draws its own titlebar with the menus in it, the same on every Linux desktop. On, your desktop draws the titlebar and its buttons, and the menus sit in a row of their own under it. Kept on this computer; the window is built this way at the next start too.</p>'));
+    watchTitlebar((mode) => {
+      setHidden(bar.node, !linuxSetting());
+      if (barBox.checked !== (mode === 'desktop')) barBox.checked = mode === 'desktop';
+    });
     const reset = this.group('Reset');
     const btn = el<HTMLButtonElement>('<button class="ui-btn ui-prefs-danger" type="button">Reset All Preferences...</button>');
     let armed = false;
@@ -138,7 +149,7 @@ class Preferences {
     const row = el('<div class="ui-prefs-field is-run"><span class="ui-prefs-label">The theme, the interface size, the side panel and every other choice kept in this window go back to how FormMark comes. Projects and the icon library are kept.</span></div>');
     row.appendChild(btn);
     reset.rows.appendChild(row);
-    body.append(desk.node, reset.node);
+    body.append(desk.node, bar.node, reset.node);
   }
 
   private fillInterface(body: HTMLElement): void {

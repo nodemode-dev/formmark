@@ -30,6 +30,12 @@ try {
 } catch (e) {}
 try { if (window.innerWidth <= 900 || localStorage.getItem('formmark.side') === 'rail') document.documentElement.dataset.side = 'rail'; } catch (e) {}
 if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) { document.documentElement.dataset.shell = 'mac'; document.documentElement.classList.add('has-native-menus'); }
+(function () {
+  var root = document.documentElement, bar = window.__FORMMARK_TITLEBAR;
+  if (!('__TAURI_INTERNALS__' in window) || root.dataset.shell === 'mac') return;
+  if (bar === 'mac') { root.dataset.shell = 'mac'; root.classList.add('has-native-menus'); return; }
+  root.classList.add(bar === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
+})();
   </script>
   <link rel="stylesheet" href="/src/styles/fonts.css">
   <link rel="stylesheet" href="/src/styles/tokens.css">

@@ -127,6 +127,10 @@
 
   --topbar-h: 40px;
   --mac-buttons-w: 78px;
+  --caption-w: 46px;
+  --edge-w: 4px;
+  --edge-corner: 10px;
+  --on-danger: #ffffff;
   --status-h: 26px;
   --status-rev-w: 15ch;
   --panel-w: 232px;
@@ -159,6 +163,7 @@
   --z-menu: 200;
   --z-modal: 1000;
   --z-drag: 2000;
+  --z-edges: 2500;
   --z-toast: 3000;
   --z-overlay: 50000;
 }

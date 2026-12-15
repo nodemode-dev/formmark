@@ -10,6 +10,7 @@ const SHELL = `<div class="ui-app">
 <div class="ui-top-l"><button class="ui-wordmark" type="button" data-cmd="view.home" title="Home"><img class="ui-wordmark-mark" src="/formmark-mark.png" width="18" height="18" alt="" decoding="sync"><span translate="no">FormMark</span></button><nav class="ui-menubar" aria-label="Menus"></nav></div>
 <span class="ui-brand ui-top-title" aria-live="polite"></span>
 <div class="ui-topbar-tools"></div>
+<div class="ui-caption" role="group" aria-label="Window"><button type="button" data-caption="min"></button><button type="button" data-caption="max"></button><button type="button" data-caption="close"></button></div>
 </header>
 <aside class="ui-panel" id="ui-side" aria-label="Pages">
 <div class="ui-side-scroll">
@@ -25,6 +26,7 @@ const SHELL = `<div class="ui-app">
 </aside>
 <main class="ui-main" aria-label="Project"></main>
 <footer class="ui-status"></footer>
+<div class="ui-edges" aria-hidden="true"><div class="ui-edge" data-edge="North"></div><div class="ui-edge" data-edge="South"></div><div class="ui-edge" data-edge="East"></div><div class="ui-edge" data-edge="West"></div><div class="ui-edge" data-edge="NorthEast"></div><div class="ui-edge" data-edge="NorthWest"></div><div class="ui-edge" data-edge="SouthEast"></div><div class="ui-edge" data-edge="SouthWest"></div></div>
 </div>`;
 
 export type NavGroup = 'pages' | 'project' | 'create' | 'foot';
@@ -57,7 +59,8 @@ function mountShell(appHost: HTMLElement): ShellHosts {
   if (appHost.childElementCount > 0) throw new Error('the shell is already mounted');
   appHost.innerHTML = SHELL;
   const root = q(appHost, '.ui-app');
-  if (document.documentElement.dataset.shell === 'mac') for (const part of ['.ui-topbar', '.ui-top-l', '.ui-brand']) q(root, part).setAttribute('data-tauri-drag-region', '');
+  const own = document.documentElement.classList.contains('has-own-titlebar');
+  if (document.documentElement.dataset.shell === 'mac' || own) for (const part of ['.ui-topbar', '.ui-top-l', '.ui-brand']) q(root, part).setAttribute('data-tauri-drag-region', '');
   const nav = (group: NavGroup): HTMLElement => q(root, `.ui-side-nav[data-group="${group}"]`);
   return {
     root,

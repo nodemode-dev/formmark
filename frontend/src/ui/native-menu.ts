@@ -90,9 +90,9 @@ export class NativeMenus {
         }
       }
       document.documentElement.classList.add('has-native-menus');
-    } catch {
+    } catch (err) {
       this.off = true;
-      document.documentElement.classList.remove('has-native-menus');
+      console.warn('[formmark] the macOS menu bar could not be built; on macOS no menu bar is drawn in the window, so Search Commands (Cmd+K) reaches every command', err);
     } finally {
       this.working = false;
       if (this.again) {

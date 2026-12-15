@@ -6,6 +6,7 @@ import './ui/desktop-entry';
 import './ui/prefs';
 import './ui/about';
 import './ui/topbar';
+import './ui/titlebar';
 import './ui/menubar';
 import './ui/native-menu';
 import './ui/sidebar';
