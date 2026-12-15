@@ -19,8 +19,18 @@ const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
   const combo = comboOf(e);
   return /^Mod\+[^+]+$/.test(combo) && commands.forCombo(combo) !== undefined;
 };
-import { icon } from './ui/icons';
+import { ICONS, icon } from './ui/icons';
 import { onTheme } from './ui/themes';
+import { ASSISTANT, mountAssistant } from './ui/assistant';
+import { openPreferences } from './ui/prefs';
+
+const assistantTab = { id: ASSISTANT.id, label: ASSISTANT.label, icon: ICONS.assistant, mount: (host: HTMLElement) => mountAssistant(host, () => openPreferences('Providers')) };
+
+function showOwnTab(dock: Dock<Extra>, label: string): void {
+  if (!dock.isOpen()) dock.toggle(true, 'none');
+  const tab = Array.from(document.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')).find((t) => t.textContent?.trim() === label);
+  tab?.click();
+}
 
 type Extra = 'antigravity' | 'grok';
 
@@ -104,7 +114,7 @@ export function formmarkDock(): DockAdapter<Extra> {
     chordLabel: () => keyLabel(DOCK_KEYS),
     isDockChord: (e) => comboOf(e) === DOCK_KEYS,
     passKey: windowKeyFromTerminal,
-    tabs: () => ({ builtin: offered }),
+    tabs: () => ({ builtin: offered, own: [assistantTab] }),
     classes: { iconButton: 'ui-icon-btn', button: 'ui-btn', primaryButton: 'ui-btn ui-btn-primary', input: 'ui-input', select: 'ui-input', note: 'ui-note' },
     t: (_key, english) => english.replace(/\{(app|noun|start)\}/g, (_m, name: string) => WORDS[name as keyof typeof WORDS] ?? ''),
     onTheme: (handler) => { onTheme(() => handler()); },
@@ -179,6 +189,17 @@ onShellMounted(({ hosts }) => {
       run: () => {
         focus.invite();
         dock.toggle();
+      },
+    },
+    {
+      id: 'assistant.show',
+      title: 'Assistant',
+      summary: "Open the Assistant in the agent dock: ask it in words and it runs FormMark's own commands with the language model provider chosen in Preferences, Providers. Off until turned on there.",
+      icon: 'assistant',
+      group: 'Window',
+      run: () => {
+        focus.invite();
+        showOwnTab(dock, ASSISTANT.label);
       },
     },
     {

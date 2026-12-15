@@ -2,6 +2,12 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Preferences, Providers and the Assistant tab · 0.17.0 (src/io/providers.ts, src/ui/providers-prefs.ts, src/ui/assistant.ts, src/ui/prefs.ts, src/dock-adapter.ts, src/styles/assistant.css)
+
+The suite's contract C2, the window's side. Preferences gains a Providers section between Agents and Network, built once with the dialog and filled in place from `/api/providers` (the provider list, the address, the model with a List Models button feeding a datalist, the key typed into a password field and sent once, never shown again: only "a key is kept, ending 1234" or the store's own error). A preset's address is read-only except Ollama's and LM Studio's; your own providers get a name and can be removed, their key with them. `.ui-prefs-pv` is `display: contents`, so its two groups sit in the section like the others.
+
+The Assistant is an app tab of the shared dock (`tabs().own`, so the hash-locked module is untouched) and the Window command Assistant. It sends the question with the window's own commands (id, title, summary; the dock, Preferences, the palette and install commands are left out) and the engine runs the engine's commands itself; the calls that come back are window commands, run here only when enabled, with what ran shown line by line. It stays disabled, with a button to Preferences, while it is off or has no model. Its answers can wait 5 minutes (`call` takes a wait now; everything else keeps 30 seconds).
+
 ## Kerning opens with letters the font has · 0.16.0 (src/ui/font/kerning.ts, src/styles/kerning.css)
 
 Kerning opened on the line `AVATAR Toyota WAVE LYNX Type To Ta Te Yo` for every font. A font that has few of those letters (Demo Sans has H, O, F, M, n, m, o, r, a and k) showed a nearly empty line: each missing letter took the width of the font's empty glyph, so three letters stood far to the right of a blank canvas, which reads as a broken view. `sample` keeps that line when the font has at least half of its letters, and otherwise makes one from the font's own letters and digits, capitals first (`HOFM nmorak`). `ownText` puts it in the box when Kerning opens, before the shaper is loaded, so the first line drawn is the right one, and again when the project changes; it never touches a line the person typed or chose (`auto` holds the last line FormMark put there).

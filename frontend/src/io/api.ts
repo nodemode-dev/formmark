@@ -99,11 +99,11 @@ async function failure(res: Response): Promise<ApiError> {
   return new ApiError(res.status, message, code);
 }
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, wait = TIMEOUT_MS): Promise<T> {
   const headers: Record<string, string> = { ...keyHeaders() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const ctl = new AbortController();
-  const timer = window.setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = window.setTimeout(() => ctl.abort(), wait);
   let res: Response;
   try {
     res = await fetch(path, { method, headers, body: body === undefined ? null : JSON.stringify(body), signal: ctl.signal });

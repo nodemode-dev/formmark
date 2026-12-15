@@ -4,6 +4,7 @@ import { desktopEntry, onDesktopEntry, setDesktopEntry } from './desktop-entry';
 import { Dialog } from './dialogs';
 import { el, q, setAttr, setHidden, setText } from './dom';
 import { icon } from './icons';
+import { providersSection } from './providers-prefs';
 import { THEMES } from './theme-list';
 import { DEFAULT_ACCENT, readLook, setLook, shownAccent } from './themes';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
@@ -15,6 +16,7 @@ const SECTIONS: Array<{ name: string; art: string }> = [
   { name: 'General', art: 'settings' },
   { name: 'Interface', art: 'palette' },
   { name: 'Agents', art: 'terminal' },
+  { name: 'Providers', art: 'providers' },
   { name: 'Network', art: 'cloudOff' },
 ];
 
@@ -48,6 +50,7 @@ class Preferences {
     this.fillGeneral(this.body('General'));
     this.fillInterface(this.body('Interface'));
     this.fillAgents(this.body('Agents'));
+    this.body('Providers').appendChild(providersSection());
     this.fillNetwork(this.body('Network'));
     const done = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Done</button>');
     done.addEventListener('click', () => this.dialog.close());
@@ -219,6 +222,7 @@ class Preferences {
     g.rows.append(
       el('<p class="ui-prefs-note">Nothing on its own. FormMark has no account, no telemetry and no update check, and its engine listens on 127.0.0.1 only. Your projects and your icon library stay on this computer.</p>'),
       el('<p class="ui-prefs-note">The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker\'s install line and runs it only when you press Install.</p>'),
+      el('<p class="ui-prefs-note">The Assistant, off until you turn it on in Providers, sends what you ask it, the names of FormMark\'s commands and their results to the language model provider you chose there, and nowhere else. List Models asks that provider for its models.</p>'),
     );
     body.appendChild(g.node);
   }
@@ -315,7 +319,7 @@ export function openPreferences(section = ''): void {
 commands.add({
   id: 'app.settings',
   title: 'Preferences',
-  summary: 'The theme and accent, the interface size, the agent dock and what FormMark sends over the network.',
+  summary: 'The theme and accent, the interface size, the agent dock, language model providers and the Assistant, and what FormMark sends over the network.',
   icon: 'settings',
   group: 'File',
   keys: 'Mod+,',
@@ -327,4 +331,11 @@ commands.add({
   icon: 'cloudOff',
   group: 'File',
   run: () => openPreferences('Network'),
+}, {
+  id: 'app.preferences_providers',
+  title: 'Providers and the Assistant',
+  summary: 'Preferences at Providers: the language model provider, its model and key, and whether the Assistant is on.',
+  icon: 'providers',
+  group: 'File',
+  run: () => openPreferences('Providers'),
 });
