@@ -69,7 +69,7 @@ _feed_lock = threading.Lock()
 
 
 def available() -> bool:
-    return PtyProcess is not None
+    return PtyProcess is not None and not config.on_android()
 
 
 def bind(loop: asyncio.AbstractEventLoop) -> None:
@@ -153,6 +153,8 @@ def _pump(session: Session, proc, gen: int) -> None:
 
 
 def _spawn(cwd: str, cols: int, rows: int, argv: list[str] | None = None, env: dict | None = None):
+    if config.on_android():
+        raise OSError(config.not_on_android("A terminal tab", "Agents run in Termux; the dock's Termux tab starts them there."))
     if PtyProcess is None:
         raise OSError("the terminal needs ptyprocess (pywinpty on Windows); run ./formmark install")
     return PtyProcess.spawn(argv or login_shell(), cwd=cwd, env=env or base_env(), dimensions=(max(MIN_ROWS, rows), max(MIN_COLS, cols)))

@@ -34,7 +34,9 @@ def check(project: dict, master_index: int = 0) -> dict:
         if g.get("unicodes") and not g.get("contours") and not g.get("components") and name not in ("space", "nbspace", "uni00A0") and g.get("width", 0) == 0:
             warnings.append({"kind": "empty", "glyph": name, "text": "%s has a code point but no drawing and no width." % name})
     checked = 0
-    for name in project["glyphOrder"]:
+    if not paths.available():
+        warnings.append({"kind": "overlap", "text": "Overlaps were not checked: removing overlaps is not available in this build, so the build keeps contours as drawn."})
+    for name in project["glyphOrder"] if paths.available() else []:
         g = glyphs.get(name)
         if not g or len(g.get("contours", [])) < 2:
             continue

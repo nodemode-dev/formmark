@@ -94,7 +94,7 @@ def report(fresh: bool = False) -> dict:
     if not fresh and _cache["value"] is not None and time.time() - _cache["at"] < CACHE_SECONDS:
         return _cache["value"]
     out = {}
-    for kind in KINDS:
+    for kind in KINDS if not config.on_android() else ():
         found = located(kind, fresh)
         install = agent_lookup.install(kind)
         ask = {"claude": signed_in, "codex": codex_signed_in}.get(kind)
@@ -102,6 +102,9 @@ def report(fresh: bool = False) -> dict:
         out[kind] = agent_lookup.answer(found, install, "") | {"signedIn": signed, "install": install, "title": found.title, "label": TITLES[kind]}
         if found.state != "runs":
             out[kind]["note"] = brief(found) + (" " + GROK_PLAN if kind == "grok" else "")
+    for kind in KINDS if config.on_android() else ():
+        out[kind] = {"installed": False, "version": None, "install": "", "signedIn": None, "title": TITLES[kind], "label": TITLES[kind],
+                     "note": config.not_on_android(f"The {TITLES[kind]} program", "Agents that run in Termux are in the dock's Termux tab.")}
     address = ollama_entry().get("base_url") or ""
     if address and providers.answers({"id": "ollama", "name": "Ollama", "kind": "preset", "base_url": address}):
         out["ollama"]["server"] = address

@@ -28,6 +28,8 @@ def record() -> dict:
 
 def triple() -> str:
     machine = platform.machine().lower()
+    if config.on_android():
+        return "aarch64-linux-android"
     if sys.platform == "darwin":
         return ("aarch64" if machine in ("arm64", "aarch64") else "x86_64") + "-apple-darwin"
     if sys.platform == "win32":
@@ -47,7 +49,14 @@ def _sha(path: Path) -> str:
     return h.hexdigest()
 
 
+def _packed() -> Path | None:
+    given = os.environ.get("FORMMARK_TTFAUTOHINT")
+    return Path(given) if given and Path(given).is_file() else None
+
+
 def ttfautohint_path() -> Path | None:
+    if config.on_android():
+        return _packed()
     rec = record()
     target = rec.get("targets", {}).get(triple())
     if not target:
@@ -62,10 +71,16 @@ def ttfautohint_path() -> Path | None:
 def status() -> dict:
     rec = record()
     t = triple()
-    return {
-        "otfautohint": {"available": shutil.which("otfautohint", path=str(Path(sys.executable).parent)) is not None or _has_afdko(), "licence": "Apache-2.0"},
-        "ttfautohint": {"available": ttfautohint_path() is not None, "downloadable": t in rec.get("targets", {}), "release": rec.get("release"), "licence": rec.get("licence"), "triple": t},
+    android = config.on_android()
+    out = {
+        "otfautohint": {"available": _has_afdko() if android else shutil.which("otfautohint", path=str(Path(sys.executable).parent)) is not None or _has_afdko(), "licence": "Apache-2.0"},
+        "ttfautohint": {"available": ttfautohint_path() is not None, "downloadable": not android and t in rec.get("targets", {}), "release": rec.get("release"), "licence": rec.get("licence"), "triple": t},
     }
+    if android and not out["otfautohint"]["available"]:
+        out["otfautohint"]["note"] = config.not_on_android("PostScript (CFF) hinting", "TrueType hinting works when this build carries ttfautohint.")
+    if android and not out["ttfautohint"]["available"]:
+        out["ttfautohint"]["note"] = config.not_on_android("TrueType hinting", "This build of the app was made without ttfautohint.")
+    return out
 
 
 def _has_afdko() -> bool:
@@ -76,6 +91,8 @@ def _has_afdko() -> bool:
 
 
 def download_ttfautohint(progress=None) -> Path:
+    if config.on_android():
+        raise RuntimeError("Android runs no program downloaded after install; FormMark for Android carries ttfautohint in the app when its build includes it.")
     rec = record()
     t = triple()
     target = rec.get("targets", {}).get(t)
@@ -105,6 +122,8 @@ def download_ttfautohint(progress=None) -> Path:
 
 
 def hint_otf(path: Path) -> str:
+    if not _has_afdko():
+        raise RuntimeError(config.not_on_android("PostScript (CFF) hinting") if config.on_android() else "otfautohint (afdko) is missing from this install; run ./formmark install.")
     from afdko.otfautohint.__main__ import main as otfautohint
 
     out = path.with_suffix(".hinted.otf")
@@ -122,6 +141,8 @@ def hint_otf(path: Path) -> str:
 
 def hint_ttf(path: Path, download: bool = False, progress=None) -> str:
     prog = ttfautohint_path()
+    if prog is None and config.on_android():
+        raise RuntimeError(config.not_on_android("TrueType hinting", "This build of the app was made without ttfautohint."))
     if prog is None and download:
         prog = download_ttfautohint(progress)
     if prog is None:

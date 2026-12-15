@@ -330,7 +330,13 @@ def import_designspace(path: Path) -> dict:
 
 
 def import_glyphs(path: Path) -> dict:
-    import glyphsLib
+    try:
+        import glyphsLib
+    except ImportError:
+        from app.core import config
+
+        raise ModelError(config.not_on_android("Importing .glyphs and .glyphspackage files", "Export the font as a UFO, OTF or TTF and import that.")
+                         if config.on_android() else "Importing .glyphs files needs glyphsLib, which is missing from this install; run ./formmark install.") from None
     try:
         gs = glyphsLib.GSFont(str(path))
         ds = glyphsLib.to_designspace(gs, ufo_module=ufoLib2, minimal=True)

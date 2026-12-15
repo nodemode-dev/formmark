@@ -1,19 +1,34 @@
 import math
 
-import pathops
 from fontTools.pens.pointPen import PointToSegmentPen, SegmentToPointPen
 
+from app.core import config
 from app.doc import outline
 from app.doc.model import ModelError
 
-OPS = {"union": pathops.PathOp.UNION, "subtract": pathops.PathOp.DIFFERENCE, "intersect": pathops.PathOp.INTERSECTION, "exclude": pathops.PathOp.XOR}
-CAPS = {"butt": pathops.LineCap.BUTT_CAP, "round": pathops.LineCap.ROUND_CAP, "square": pathops.LineCap.SQUARE_CAP}
-JOINS = {"miter": pathops.LineJoin.MITER_JOIN, "round": pathops.LineJoin.ROUND_JOIN, "bevel": pathops.LineJoin.BEVEL_JOIN}
+try:
+    import pathops
+except ImportError:
+    pathops = None
+
+OPS = {"union": "UNION", "subtract": "DIFFERENCE", "intersect": "INTERSECTION", "exclude": "XOR"}
+CAPS = {"butt": "BUTT_CAP", "round": "ROUND_CAP", "square": "SQUARE_CAP"}
+JOINS = {"miter": "MITER_JOIN", "round": "ROUND_JOIN", "bevel": "BEVEL_JOIN"}
 EPS = 1e-6
 SMOOTH_FILLET = 1.35
 
 
-def to_skia(contours: list[list[dict]]) -> pathops.Path:
+def available() -> bool:
+    return pathops is not None
+
+
+def _need(what: str) -> None:
+    if pathops is None:
+        raise ModelError(config.not_on_android(what, "Draw the shape with the pen and shape tools, or do this step in FormMark on a computer.")
+                         if config.on_android() else "%s needs skia-pathops, which is missing from this install; run ./formmark install." % what)
+
+
+def to_skia(contours: list[list[dict]]):
     path = pathops.Path()
     pen = PointToSegmentPen(path.getPen())
     for c in contours:
@@ -24,7 +39,7 @@ def to_skia(contours: list[list[dict]]) -> pathops.Path:
     return path
 
 
-def from_skia(path: pathops.Path) -> list[list[dict]]:
+def from_skia(path) -> list[list[dict]]:
     collect = outline.Collect()
     path.draw(SegmentToPointPen(collect))
     return [[{**p, "x": outline._num(round(p["x"], 2)), "y": outline._num(round(p["y"], 2))} for p in c] for c in collect.contours]
@@ -37,6 +52,7 @@ def _closed(contours):
 def remove_overlap(contours):
     if not contours:
         return []
+    _need("Removing overlaps")
     try:
         return mark_smooth(from_skia(pathops.simplify(to_skia(contours), fix_winding=True, keep_starting_points=True, clockwise=False)))
     except pathops.PathOpsError as exc:
@@ -46,8 +62,9 @@ def remove_overlap(contours):
 def boolean(a, b, op: str):
     if op not in OPS:
         raise ModelError("The operation is union, subtract, intersect or exclude.")
+    _need("Combining paths (union, subtract, intersect, exclude)")
     try:
-        return mark_smooth(from_skia(pathops.op(to_skia(_closed(a)), to_skia(_closed(b)), OPS[op], fix_winding=True, keep_starting_points=True, clockwise=False)))
+        return mark_smooth(from_skia(pathops.op(to_skia(_closed(a)), to_skia(_closed(b)), getattr(pathops.PathOp, OPS[op]), fix_winding=True, keep_starting_points=True, clockwise=False)))
     except pathops.PathOpsError as exc:
         raise ModelError("The operation failed: %s" % exc) from None
 
@@ -350,9 +367,10 @@ def stroke(contours, width, cap="butt", join="miter", miter=4.0, dash=None):
         raise ModelError("A stroke is wider than 0 units.")
     if cap not in CAPS or join not in JOINS:
         raise ModelError("Caps are butt, round or square; joins are miter, round or bevel.")
+    _need("Turning strokes into outlines")
     path = to_skia(contours)
     try:
-        path.stroke(width, CAPS[cap], JOINS[join], miter, dash_array=dash or None)
+        path.stroke(width, getattr(pathops.LineCap, CAPS[cap]), getattr(pathops.LineJoin, JOINS[join]), miter, dash_array=dash or None)
         path.convertConicsToQuads()
         return mark_smooth(from_skia(pathops.simplify(path, fix_winding=True, keep_starting_points=False, clockwise=False)))
     except pathops.PathOpsError as exc:

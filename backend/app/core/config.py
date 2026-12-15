@@ -12,7 +12,7 @@ BACKEND_PORT = 8440
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
 PACKS_DIR = Path(getattr(sys, "_MEIPASS", BACKEND_DIR)) / "skills" if getattr(sys, "frozen", False) else REPO_DIR / "skills"
-DEMOS_DIR = Path(getattr(sys, "_MEIPASS", BACKEND_DIR)) / "demo" if getattr(sys, "frozen", False) else REPO_DIR / "assets" / "demo"
+DEMOS_DIR = Path(getattr(sys, "_MEIPASS", BACKEND_DIR)) / "demo" if getattr(sys, "frozen", False) else Path(os.environ.get("FORMMARK_DEMOS") or REPO_DIR / "assets" / "demo")
 
 
 def _load_env_file() -> None:
