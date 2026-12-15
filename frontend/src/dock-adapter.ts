@@ -22,9 +22,12 @@ const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
 import { ICONS, icon } from './ui/icons';
 import { onTheme } from './ui/themes';
 import { ASSISTANT, mountAssistant } from './ui/assistant';
+import { onAndroid } from './ui/android';
 import { openPreferences } from './ui/prefs';
+import { TERMUX, mountTermux } from './ui/termux';
 
 const assistantTab = { id: ASSISTANT.id, label: ASSISTANT.label, icon: ICONS.assistant, mount: (host: HTMLElement) => mountAssistant(host, () => openPreferences('Providers')) };
+const termuxTab = { id: TERMUX.id, label: TERMUX.label, icon: ICONS.terminal, mount: (host: HTMLElement) => mountTermux(host, () => openPreferences('Providers')) };
 
 function showOwnTab(dock: Dock<Extra>, label: string): void {
   if (!dock.isOpen()) dock.toggle(true, 'none');
@@ -118,11 +121,11 @@ export function formmarkDock(): DockAdapter<Extra> {
       storage: { key: 'formmark.agentDock' },
       sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 520, maxWidthShare: 0.6, defaultWidth: 560, keepWidth: 640 },
     },
-    firstRun: () => !anyDialogOpen(),
+    firstRun: () => !anyDialogOpen() && !onAndroid(),
     chordLabel: () => keyLabel(DOCK_KEYS),
     isDockChord: (e) => comboOf(e) === DOCK_KEYS,
     passKey: windowKeyFromTerminal,
-    tabs: () => ({ builtin: offered, own: [assistantTab] }),
+    tabs: () => (onAndroid() ? { builtin: [], own: [assistantTab, termuxTab] } : { builtin: offered, own: [assistantTab] }),
     classes: { iconButton: 'ui-icon-btn', button: 'ui-btn', primaryButton: 'ui-btn ui-btn-primary', input: 'ui-input', select: 'ui-input', note: 'ui-note' },
     t: (key, english) => (PROGRAM_LABELS[key] ?? english).replace(/\{(app|noun|start)\}/g, (_m, name: string) => WORDS[name as keyof typeof WORDS] ?? ''),
     onTheme: (handler) => { onTheme(() => handler()); },
@@ -180,7 +183,7 @@ onShellMounted(({ hosts }) => {
   const dock = new Dock(formmarkDock());
   agentDock = dock;
   dock.mount(hosts.root, hosts.status);
-  void engineOffers().then((kinds) => {
+  if (!onAndroid()) void engineOffers().then((kinds) => {
     if (kinds.join() === offered.join()) return;
     offered = kinds;
     dock.refresh();
@@ -216,14 +219,26 @@ onShellMounted(({ hosts }) => {
       summary: 'Open a new shell tab in the agent dock.',
       icon: 'terminal',
       group: 'Window',
+      enabled: () => !onAndroid(),
       run: () => {
         focus.invite();
         void dock.newTerminal();
       },
     },
   );
-  const programs: Array<[ProgramKind, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
-  commands.add(...programs.map(([kind, title]) => ({
+  if (onAndroid()) commands.add({
+    id: 'termux.show',
+    title: 'Termux Agents',
+    summary: 'Open the dock\'s Termux tab: Claude Code, Codex, OpenCode and Grok Build started in Termux on this device, the two setup steps when Termux is not ready, and whether Ollama answers at its address.',
+    icon: 'terminal',
+    group: 'Window',
+    run: () => {
+      focus.invite();
+      showOwnTab(dock, TERMUX.label);
+    },
+  });
+  const programs: Array<[ProgramKind, string]> =[['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
+  commands.add(...(onAndroid() ? [] : programs).map(([kind, title]) => ({
     id: `agents.install.${kind}`,
     title: `Install ${title}`,
     summary: `Run ${title}'s own install command in a new dock tab, where you see every line it runs. The dock opens ${title} when the install ends.`,

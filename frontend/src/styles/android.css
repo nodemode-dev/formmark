@@ -1,0 +1,17 @@
+:root[data-platform="android"] .ui-topbar { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; }
+:root[data-platform="android"] .ui-top-l { min-width: 0; overflow: hidden; }
+:root[data-platform="android"] .ui-menubar { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+:root[data-platform="android"] .ui-menubar::-webkit-scrollbar { display: none; }
+:root[data-platform="android"] .ui-menubar-btn { flex: none; }
+:root[data-platform="android"][data-form="tablet"], :root[data-platform="android"][data-form="phone"] { --topbar-h: 48px; --status-h: 32px; }
+:root[data-platform="android"][data-form="tablet"] .ui-menubar-btn, :root[data-platform="android"][data-form="phone"] .ui-menubar-btn { height: var(--touch-ctl); padding: 0 var(--space-3); font-size: var(--fs-13); }
+:root[data-platform="android"][data-form="tablet"] .ui-topbar-tools > .ui-icon-btn, :root[data-platform="android"][data-form="phone"] .ui-topbar-tools > .ui-icon-btn { width: var(--touch-ctl); height: var(--touch-ctl); }
+:root[data-platform="android"][data-form="tablet"] .ui-pop-item, :root[data-platform="android"][data-form="phone"] .ui-pop-item { height: auto; min-height: var(--touch-ctl); }
+:root[data-platform="android"][data-form="phone"] .ui-top-title, :root[data-platform="android"][data-form="phone"] .ui-wordmark > span { display: none; }
+:root[data-platform="android"][data-form="phone"] .ui-topbar-gap { display: none; }
+.ui-termux { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-2) var(--space-3); overflow-y: auto; box-sizing: border-box; }
+.ui-termux p, .ui-termux ol, .ui-termux ul { margin: 0; }
+.ui-termux ol[hidden], .ui-termux .ui-btn[hidden] { display: none; }
+.ui-termux-acts, .ui-termux-agents { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; list-style: none; }
+.ui-termux-steps { padding-left: var(--space-5); color: var(--text-secondary); font-size: var(--fs-12); }
+.ui-build-file-acts { display: inline-flex; gap: var(--space-1); }

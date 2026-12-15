@@ -2,7 +2,8 @@ import { api } from '../../io/api';
 import { live } from '../../io/live';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
-import { el, escapeHtml, patchList, q, setText } from '../dom';
+import { onAndroid, saveFolderToDevice, saveToDevice, shareFromDevice } from '../android';
+import { el, escapeHtml, patchList, q, setHidden, setText } from '../dom';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 
@@ -26,11 +27,22 @@ class BuildDialog extends Dialog {
 <label class="ui-field">Prefix<input class="ui-input" name="eprefix"></label><label class="ui-field">Suffix<input class="ui-input" name="esuffix"></label><label class="ui-field">Names<select class="ui-input" name="ecase"><option value="kebab">kebab-case</option><option value="snake">snake_case</option><option value="camel">camelCase</option><option value="pascal">PascalCase</option><option value="keep">as drawn</option></select></label>
 <label class="ui-field">Colour<input class="ui-input" name="ecolour" value="#000000"></label><label class="ui-field">At a place on the axes<input class="ui-input" name="eplace" placeholder="Weight=600"></label></div><label class="ui-check"><input type="checkbox" name="ezip">Zip the result</label><label class="ui-field">Save these settings as a preset<input class="ui-input" name="epname" placeholder="Name"></label>`;
     this.body.append(el(`<div class="ui-metrics-form">${body}<label class="ui-field">Folder (blank for FormMark's builds folder)<input class="ui-input" name="bfolder" spellcheck="false"></label>
-<p class="ui-note ui-build-stage" aria-live="polite"></p><div class="ui-build-files" role="list"></div></div>`));
+<p class="ui-note ui-build-stage" aria-live="polite"></p><button class="ui-btn" type="button" data-saveall hidden>Save All to This Device...</button><div class="ui-build-files" role="list"></div></div>`));
     const go = el<HTMLButtonElement>(`<button class="ui-btn ui-btn-primary" type="button">${mode === 'export' ? 'Export' : 'Build'}</button>`);
     this.foot.append(go);
     go.addEventListener('click', () => void this.run(go));
-    this.body.addEventListener('click', (e) => { const p = (e.target as HTMLElement).closest<HTMLElement>('[data-install]')?.dataset.install; if (p) void api.run('build.install', { path: p }).then((r) => setText(q(this.body, '.ui-build-stage'), `Installed ${(r as { result: { name: string } }).result.name} for testing.`), noticeError); });
+    if (onAndroid()) this.body.querySelector<HTMLInputElement>('[name="bdownload"]')?.closest('label')?.setAttribute('hidden', '');
+    this.body.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const saved = t.closest<HTMLElement>('[data-save]')?.dataset.save;
+      const shared = t.closest<HTMLElement>('[data-share]')?.dataset.share;
+      const all = t.closest<HTMLElement>('[data-saveall]')?.dataset.folder;
+      if (saved) { void saveToDevice(saved); return; }
+      if (shared) { void shareFromDevice(shared); return; }
+      if (all) { void saveFolderToDevice(all); return; }
+      const p = t.closest<HTMLElement>('[data-install]')?.dataset.install;
+      if (p) void api.run('build.install', { path: p }).then((r) => setText(q(this.body, '.ui-build-stage'), `Installed ${(r as { result: { name: string } }).result.name} for testing.`), noticeError);
+    });
     live.on('build', (m) => { if (!this.scrim.hidden) setText(q(this.body, '.ui-build-stage'), String(m.stage ?? '')); });
   }
 
@@ -75,9 +87,15 @@ class BuildDialog extends Dialog {
         verified = v.result.ok ? `All ${v.result.fonts.length} fonts reopen and round trip through TTX` : `${v.result.fonts.filter((f) => !f.ok).length} fonts failed to round trip`;
       }
       setText(q(this.body, '.ui-build-stage'), [`${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
+      const saveAll = q<HTMLButtonElement>(this.body, '[data-saveall]');
+      saveAll.dataset.folder = res.folder;
+      setHidden(saveAll, !onAndroid());
+      const acts = (f: string): string => onAndroid()
+        ? `<span class="ui-build-file-acts"><button class="ui-btn" type="button" data-save="${escapeHtml(f)}">Save...</button><button class="ui-btn" type="button" data-share="${escapeHtml(f)}">Share...</button></span>`
+        : /\.(otf|ttf)$/.test(f) ? `<button class="ui-btn" type="button" data-install="${escapeHtml(f)}">Install for testing</button>` : '';
       patchList(q(this.body, '.ui-build-files'), res.files.slice(0, 60), {
         key: (f) => f,
-        create: (f) => el(`<div class="ui-build-file" role="listitem"><span>${escapeHtml(f.split(/[\\/]/).pop() ?? f)}</span>${/\.(otf|ttf)$/.test(f) ? `<button class="ui-btn" type="button" data-install="${escapeHtml(f)}">Install for testing</button>` : ''}</div>`),
+        create: (f) => el(`<div class="ui-build-file" role="listitem"><span>${escapeHtml(f.split(/[\\/]/).pop() ?? f)}</span>${acts(f)}</div>`),
         update: () => undefined,
       });
     } catch (err) { setText(q(this.body, '.ui-build-stage'), ''); noticeError(err); }

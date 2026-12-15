@@ -29,6 +29,7 @@ import './ui/canvas/index';
 import './ui/agent-follow';
 import './ui/shortcuts';
 import './ui/open-from-system';
+import './ui/android';
 import './ui/status';
 import './dock-adapter';
 import { claimKey } from './io/api';
