@@ -4,6 +4,208 @@
   "release": "1.8.4",
   "licence": "FTL AND LGPL-2.1-or-later AND MIT-Modern-Variant",
   "url": "https://github.com/nodemode-dev/formai-binaries/releases/download/ttfautohint-1.8.4/{archive}",
-  "targets": {},
-  "files": []
+  "targets": {
+    "aarch64-apple-darwin": {
+      "archive": "ttfautohint-1.8.4-aarch64-apple-darwin.tar.gz",
+      "folder": "ttfautohint-1.8.4-aarch64-apple-darwin",
+      "program": "ttfautohint"
+    },
+    "x86_64-apple-darwin": {
+      "archive": "ttfautohint-1.8.4-x86_64-apple-darwin.tar.gz",
+      "folder": "ttfautohint-1.8.4-x86_64-apple-darwin",
+      "program": "ttfautohint"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "archive": "ttfautohint-1.8.4-x86_64-unknown-linux-gnu.tar.gz",
+      "folder": "ttfautohint-1.8.4-x86_64-unknown-linux-gnu",
+      "program": "ttfautohint"
+    },
+    "x86_64-pc-windows-msvc": {
+      "archive": "ttfautohint-1.8.4-x86_64-pc-windows-msvc.tar.gz",
+      "folder": "ttfautohint-1.8.4-x86_64-pc-windows-msvc",
+      "program": "ttfautohint.exe"
+    },
+    "aarch64-linux-android": {
+      "archive": "ttfautohint-1.8.4-aarch64-linux-android.tar.gz",
+      "folder": "ttfautohint-1.8.4-aarch64-linux-android",
+      "program": "ttfautohint"
+    }
+  },
+  "files": [
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "ttfautohint",
+      "sha256": "6510b0edd48a7b0351a870495856a0dac976e79b971241f87e3a9add81421706"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "HARFBUZZ-COPYING.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "LGPL-OFFER.txt",
+      "sha256": "f90036b3e1ddd778fb64aee8f064ec599bf1fd2e9dcd8370ea64dd9aa4663edc"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "README.md",
+      "sha256": "407b54caaba31367645243e3997fadb2921dbdc297abbe05117c7cb8c181fc66"
+    },
+    {
+      "triple": "aarch64-apple-darwin",
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "86e0672e14de0d60597373dd64b59edf07baae03c86456b43bb159433a16f5de"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "ttfautohint",
+      "sha256": "097fb4fe6751d1f084b39af4e97716fa5cddd0cc4c03c72348f9fac8313dd5fe"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "HARFBUZZ-COPYING.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "LGPL-OFFER.txt",
+      "sha256": "f90036b3e1ddd778fb64aee8f064ec599bf1fd2e9dcd8370ea64dd9aa4663edc"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "README.md",
+      "sha256": "0f21f4d4371d7fb7d010aeceb64da84abcf015f39f6ea62b89f98874e7f82dfb"
+    },
+    {
+      "triple": "x86_64-apple-darwin",
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "6bdbbb98928301938ab765a6ae95138538ba70b7d5d00e696178577e863b1570"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "ttfautohint",
+      "sha256": "25c99b1ebe8bf8eec04764034ad772a45dd942e16d188183db23f54e370d296d"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "HARFBUZZ-COPYING.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "LGPL-OFFER.txt",
+      "sha256": "f90036b3e1ddd778fb64aee8f064ec599bf1fd2e9dcd8370ea64dd9aa4663edc"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "README.md",
+      "sha256": "562cb8d56692d9fcbd5bd018f7011799407cfc7338f81c2045223fbe07faeae3"
+    },
+    {
+      "triple": "x86_64-unknown-linux-gnu",
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "372f9cd072e306c87d111317d628a5007c2ea5f44dc5930bb4a2cd53db510b63"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "ttfautohint.exe",
+      "sha256": "116f3c838a7f76ac2e28ea0236252c74ec5906abbd34e3e1840432ea77e7f33d"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "HARFBUZZ-COPYING.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "LGPL-OFFER.txt",
+      "sha256": "f90036b3e1ddd778fb64aee8f064ec599bf1fd2e9dcd8370ea64dd9aa4663edc"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "README.md",
+      "sha256": "f038978cf75f36db16aea8f7f4c1560c93aeb4ceac4bcc26023c345e51ca7ffc"
+    },
+    {
+      "triple": "x86_64-pc-windows-msvc",
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "dc0d1041e0dad2e646615050cb75eeaef666ef97bebba2d425b4a43f14636179"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "ttfautohint",
+      "sha256": "8e30630dc5f14318cc9922b89a541d8eb632e6a079320d9a4cc8d42738bca31a"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "HARFBUZZ-COPYING.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "LGPL-OFFER.txt",
+      "sha256": "f90036b3e1ddd778fb64aee8f064ec599bf1fd2e9dcd8370ea64dd9aa4663edc"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "README.md",
+      "sha256": "0402bc4a9e428a6466d4393ea118a518269f5468f8bf9c233e9963e0cd47bf3d"
+    },
+    {
+      "triple": "aarch64-linux-android",
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "8bffa4191e08855f3d4166504be2e10bdfdc22c79310af04725034b3c6be4379"
+    }
+  ]
 }
