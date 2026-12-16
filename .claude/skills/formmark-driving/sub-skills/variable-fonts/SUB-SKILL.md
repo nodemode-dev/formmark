@@ -1,6 +1,6 @@
 ---
 name: variable-fonts
-description: Axes and mappings, masters, named instances, interpolation and compatibility, alternate and intermediate layers, and icon weight and optical size axes in a running FormMark. Use when a project has or needs more than one master.
+description: Axes and mappings, masters, named instances, interpolation and compatibility, delta transforms that keep stems (small caps, superiors, condensed and slanted variants), alternate and intermediate layers, and icon weight and optical size axes in a running FormMark. Use when a project has or needs more than one master.
 ---
 
 # Variable fonts
@@ -28,6 +28,15 @@ Commands take places as `Axis=value` pairs in user units, by axis name or tag: `
 ## Looking at instances
 
 `interp.glyph` answers one glyph at a place (path, width, points); `interp.previews` several; `interp.preview_binary` the shaping font there with interpolated widths and kerning. `master.extrapolate` makes a master beyond the others (a Black from Regular and Bold) and widens the axis.
+
+## Delta transforms (keeping stems)
+
+`glyph.delta_transform` scales, condenses or expands, and slants glyphs in every master at once while their stems stay as they were: each master's result is interpolated or extrapolated to the weight where the geometric scale brings the measured stems back to their targets, then scaled. One undo step.
+
+- Small caps from capitals: `{names: "A B C", scale_x: 80, scale_y: 80, suffix: ".sc"}` makes `A.sc` and the rest. Condensed: `{names: "n", scale_x: 85}`. Oblique: `{names: "n", slant: 12}` keeps vertical stems measured across the slant.
+- `keep` is vertical (default), horizontal or both. Both keeps contrast too, and needs two axes that move stems independently (weight and contrast or width); with one axis it is refused and says what the horizontal stems would become, unless the font's contrast is the same along the axis.
+- `stem_v` and `stem_h` set targets: units (`80`), a percentage of the source (`90%`), or one per master in order (`40,160`). Superiors usually want lighter stems than the source.
+- `dry_run: true` answers, per master, the place it moved to, the stems before, the target and after, and notes such as extrapolation; read it before changing anything. A font with one master or no axis is refused: add a master on a weight axis first.
 
 ## Layers
 

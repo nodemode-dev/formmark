@@ -25,7 +25,7 @@ Opening, making or closing a project with unsaved changes is refused unless `dis
 | Command | Arguments | Effect |
 | --- | --- | --- |
 | `glyph.add` | `name` and/or `unicodes`, optional `width`, `after` | A known name gets its Unicode value (A gets 0041); a Unicode value alone gets the standard name. |
-| `glyph.rename` | `name`, `new_name` | Follows components, kerning and groups. |
+| `glyph.rename` | `name`, `new_name` | Follows components, kerning, groups, metrics keys and saved selections. Many at once: `glyph.rename_pattern`, `glyph.rename_many` (`sub-skills/actions-and-batch/SUB-SKILL.md`). |
 | `glyph.delete` | `name` | Refused while another glyph uses it as a component. |
 | `glyph.duplicate` | `name`, optional `new_name` | Copies without Unicode values. |
 | `glyph.set_unicodes` | `name`, `unicodes` (hex, spaces between, empty clears) | A value another glyph holds is refused. |
