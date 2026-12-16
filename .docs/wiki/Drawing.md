@@ -36,9 +36,33 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 
 ## Snapping and guides
 
-Points snap to the metric lines, the width, guides, other points' positions and the icon grid when they come within 6 pixels; a dashed line shows what they caught. Turn snapping off in the inspector's View, or hold Ctrl or Command while dragging.
+With Snap Suggestions on (View, Snap Suggestions, Ctrl or Command, Shift and semicolon), dragging a point, a handle, a whole contour or a component marks the places it can land near the pointer and highlights the nearest one, with a short label that says what it is (a cap height, the stem of n); letting go lands there. It suggests:
+
+1. Grid: the icon grid's points.
+2. Nodes: the other points of the glyph.
+3. Handles: the other handles of the glyph.
+4. Extremes: a point level with another contour's top, bottom, left or right extreme.
+5. Stems: the near or far side of a stem, at the width measured in this glyph or a related one.
+6. Sidebearings and metric lines: the left and right sidebearings, baseline, x-height, cap height, ascender, descender and their overshoots.
+7. Guides: the glyph's guides.
+8. Other masters: where the same point sits in the glyph's other masters.
+9. Neighbouring glyphs: a stem edge or a measurement shared with related glyphs.
+
+While dragging, Tab moves to the next suggestion and Shift and Tab to the one before; a number key from 1 to 9 keeps to that kind only (the numbers above), and 0 or the same number again brings back every kind; hold Ctrl or Command to drag without snapping. Preferences, Canvas turns each kind on or off. With Snap Suggestions off, points snap as before: to the metric lines, the width, guides, other points' positions and the icon grid when they come within 6 pixels, with a dashed line showing what they caught. Turn all snapping off in the inspector's View.
 
 Drag from the top ruler for a horizontal guide or from the left ruler for a vertical one. Drag a guide to move it, and off the canvas to remove it. Guides belong to the glyph and are saved with it.
+
+## Quick measurements
+
+With Quick Measurements on (View, Quick Measurements, Ctrl or Command, Shift and M), the canvas reads measurements without the Measure tool:
+
+- Point at one point, then at another, to read the distance between them, the angle and dx and dy. Hold Alt (Option on a Mac) to keep the first point and measure several points from it.
+- Hold Alt while dragging a node, a handle or a contour's edge to read the offset from where the drag began, the stem and bar the point makes and how much they changed, and the change in both sidebearings. On an edge, press Alt after the drag has started, since Alt and a click on an edge adds a point.
+- The Measure tool (M) gives the same readout, its ends caught by the points under the pointer.
+- With two or more points selected, their width and height stay on screen; with two on-curve points across a stem, the stem too.
+- Every readout also compares across the font: the offset to the nearest metric line, cap height to x-height, the same point in up to two other masters with their stem, and the stem and sidebearings of up to two related glyphs (the ones typed in Context, otherwise n and o, H and O, or zero and one).
+
+The readout sits over the canvas and never moves anything around it. Preferences, Canvas can keep it on screen until Escape or a click, and turns it off, as does View, Quick Measurements.
 
 ## Seeing more
 
