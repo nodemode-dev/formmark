@@ -340,7 +340,7 @@ commands.add({
   title: 'What FormMark Sends',
   summary: 'Local only: Preferences at Network, which says what FormMark sends over the network, and when.',
   icon: 'cloudOff',
-  group: 'File',
+  group: 'Help',
   run: () => openPreferences('Network'),
 }, {
   id: 'app.preferences_providers',
