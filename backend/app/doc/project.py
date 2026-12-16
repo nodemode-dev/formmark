@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from app.core import config
-from app.doc import events, model
+from app.doc import events, metrickeys, model
 from app.doc.model import ModelError
 
 HISTORY = 200
@@ -125,6 +125,7 @@ class Project:
             self._touched = {}
             try:
                 result = work(self)
+                metrickeys.follow(self, list(self._touched))
             except BaseException:
                 for path, before in reversed(list(self._touched.items())):
                     self._place(path, before)

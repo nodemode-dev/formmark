@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## VFJ files open from the desktop · 0.18.0 (src/open_paths.rs)
+
+`SUFFIXES` lists `vfj` beside the other source formats, so a VFJ file opened from the desktop or passed on the command line reaches the window the way a .glyphs file does. The engine imports it (`sourcefiles.import_vfj`).
+
 ## FormMark's own titlebar on Linux and Windows, the desktop's as a Linux setting · 0.17.0 (src/titlebar.rs, src/main.rs, build.rs, capabilities/default.json)
 
 The suite's contract C4 (discussion #43). The main window is built with `decorations(titlebar::decorated(handle))`: false on Linux and Windows, so the page's top bar is the window's only titlebar (the mark, the menu bar, the centred title, the tools, then minimise, maximise or restore and close), true on macOS, which keeps its traffic lights and the global menu bar and never shows menus in the window. On Linux, `titlebar.json` in the app's config folder (`{"desktop": true}`) asks for the desktop's titlebar instead; it is read before the window is built, so the window is never redecorated after it shows, and `titlebar_set` writes it and changes the open window at once when the person flips the setting in Preferences, General. The page learns the mode from `window.__FORMMARK_TITLEBAR` ("own", "desktop" or "mac"), an initialization script that runs before any of the page, and its boot script sets the class before the first paint. The capability adds `start-resize-dragging` (the page's resize edges on all sides of an undecorated window), `internal-toggle-maximize` (a double-click on the drag region) and the two commands.

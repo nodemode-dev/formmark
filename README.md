@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.17.1" src="https://img.shields.io/badge/version-0.17.1-eef0f4?style=flat-square">
+  <img alt="version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux, Android" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Android-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.17.1" src="https://img.shields.io/badge/status-Live%20--%20v0.17.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -106,7 +106,7 @@ FormMark opens on Home, with the pages in the sidebar: the Icon Library, Command
 | | |
 | --- | --- |
 | **Projects** | `.fmark` folders that hold UFO 3 masters and a designspace. Imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, and a glyph grid that adds glyphs by name or Unicode value. [Projects](.docs/wiki/Projects.md), [The project folder](.docs/wiki/Project-Folder.md) |
-| **Drawing** | Pen, curvature, rectangle, ellipse, polygon and star tools; smooth, tangent and G2 points; snapping to metrics, guides and the icon grid; measuring, tracing over an image, and copy and paste as SVG. [Drawing](.docs/wiki/Drawing.md) |
+| **Drawing** | Pen, curvature, rectangle, ellipse, polygon and star tools; smooth, tangent and G2 points; snap suggestions while dragging (grid, nodes, handles, extremes, stems, metrics, guides, other masters and related glyphs) that Tab cycles through; quick measurements on the canvas and the Measure tool; tracing over an image, and copy and paste as SVG. [Drawing](.docs/wiki/Drawing.md) |
 | **Paths and components** | Remove overlap, union, subtract, intersect and exclude with curves kept, offset, outline stroke, rounded corners, ink traps, slant and a knife, with live previews; accented glyphs built from components and anchors. [Paths and components](.docs/wiki/Paths-and-Components.md) |
 | **Icon studio** | Icon sets with a shared grid, padding and stroke style, live stroke icons, Apple, Material and Play guide overlays, pixel previews, bitmap tracing in colour layers, palettes, linked variants and a consistency check. [Icon studio](.docs/wiki/Icon-Studio.md) |
 | **Library** | 38,971 open icons from ten sets, your own folders, icon fonts, sprites and projects beside them, instant search, smart sets, tags and stars, licences and credits, similar and duplicate finding, drag out as SVG, JSX or PNG, and daily backups. [Library](.docs/wiki/Library.md) |
@@ -219,7 +219,7 @@ Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/P
 The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
 > [!IMPORTANT]
-> **Status:** Live, 0.17.1. Built and released for macOS, Windows and Linux, and it runs from source on all three; the Android app is built by `setup/build_android`. See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** Live, 0.18.0. Built and released for macOS, Windows and Linux, and it runs from source on all three; the Android app is built by `setup/build_android`. See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and agents alike. [CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs, [docs/](docs) how a new app is made from this one and how it is released.
 

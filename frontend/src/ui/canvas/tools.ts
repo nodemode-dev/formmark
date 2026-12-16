@@ -1,9 +1,10 @@
 import { attrs, type Editor, type Guide, Pool, type Pointer, svg, type Tool } from './editor';
 import {
   boundsOf, type Contour, copyContours, ellipseContour, hitPoint, hitSegment, insertPoint, isClosed, isOn, key, moveHandle,
-  movePoints, nextIndex, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
+  movePoints, nextIndex, pathD, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
 } from './geometry';
 import { snapPoint } from './snap';
+import { componentMatrix, placed, SnapDrag } from './snap-drag';
 
 const DRAG_PX = 3;
 const GUIDE_PX = 4;
@@ -52,14 +53,43 @@ function boxHandles(ed: Editor): BoxHandle[] {
 export function selectTool(ed: Editor): Tool {
   let start: Pointer | null = null;
   let now: Pointer | null = null;
-  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' | 'scale' | 'bg' = 'none';
+  let mode: 'none' | 'points' | 'handle' | 'marquee' | 'width' | 'guide' | 'scale' | 'bg' | 'component' = 'none';
   let bgFrom = { x: 0, y: 0 };
+  const sd = new SnapDrag(ed);
+  let ref: { c: number; i: number } | null = null;
+  let comp: { index: number; m: [number, number, number, number, number, number]; contours: Contour[]; ref: { x: number; y: number }; dx: number; dy: number } | null = null;
   let scaleFrom: { box: { x0: number; y0: number; x1: number; y1: number }; h: BoxHandle } | null = null;
   let grabbed: { c: number; i: number } | null = null;
   let base: Contour[] = [];
   let baseSel = new Set<string>();
   let guide = -1;
   let moved = false;
+
+  const beginPoints = (p: Pointer): void => {
+    if (!grabbed) return;
+    let best = grabbed, bd = Infinity;
+    if (mode === 'points') for (const k of ed.sel) { const r = unkey(k); const q = base[r.c]?.[r.i]; const d = q ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity; if (d < bd) { bd = d; best = r; } }
+    ref = best;
+    if (sd.on) sd.begin([...base, ...sd.componentContours()], mode === 'handle' ? new Set([key(grabbed)]) : withHandles(base, ed.sel), key(best));
+  };
+  const componentAt = (p: Pointer): boolean => {
+    const g = ed.glyph;
+    if (!g) return false;
+    for (let i = g.components.length - 1; i >= 0; i--) {
+      const b = sd.bases().get(g.components[i].base);
+      if (!b?.bounds) continue;
+      const m = componentMatrix(g.components[i]);
+      const box = boundsOf([[b.bounds[0], b.bounds[1]], [b.bounds[2], b.bounds[1]], [b.bounds[0], b.bounds[3]], [b.bounds[2], b.bounds[3]]].map(([x, y]) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] })));
+      if (!box || p.x < box.x0 || p.x > box.x1 || p.y < box.y0 || p.y > box.y1) continue;
+      const contours = placed(b.full, m);
+      let at = { x: m[4], y: m[5] }, bd = ed.tol * 3;
+      for (const q of contours.flat()) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; at = { x: q.x, y: q.y }; } }
+      comp = { index: i, m, contours, ref: at, dx: 0, dy: 0 };
+      if (sd.on) sd.begin([...base, ...sd.componentContours(i)], new Set());
+      return true;
+    }
+    return false;
+  };
 
   return {
     id: 'select',
@@ -83,6 +113,7 @@ export function selectTool(ed: Editor): Tool {
         else if (!ed.sel.has(k)) { ed.sel.clear(); ed.sel.add(k); }
         grabbed = hit;
         mode = !isOn(ed.contours[hit.c][hit.i]) && ed.sel.size === 1 ? 'handle' : 'points';
+        beginPoints(p);
         ed.invalidate('overlay');
         return;
       }
@@ -107,9 +138,11 @@ export function selectTool(ed: Editor): Tool {
         }
         mode = 'points';
         grabbed = { c: seg.c, i: seg.from };
+        beginPoints(p);
         ed.invalidate('overlay');
         return;
       }
+      if (!p.shift && !p.alt && componentAt(p)) { mode = 'component'; return; }
       const bg = ed.background;
       if (bg && !bg.locked && !p.shift && !p.alt) {
         const h = (ed.ascender - ed.descender) * bg.scale;
@@ -125,17 +158,25 @@ export function selectTool(ed: Editor): Tool {
       if (!moved && Math.hypot(p.sx - start.sx, p.sy - start.sy) < DRAG_PX) return;
       moved = true;
       if (mode === 'points' && grabbed) {
-        const anchor = base[grabbed.c][grabbed.i];
-        const target = snapPoint(anchor.x + (p.x - start.x), anchor.y + (p.y - start.y), ed.snapSources(withHandles(base, ed.sel)), ed.camera.scale, ed.snapOn && !p.mod);
+        const r = sd.active && ref ? ref : grabbed;
+        const anchor = base[r.c][r.i];
+        const rx = anchor.x + (p.x - start.x), ry = anchor.y + (p.y - start.y);
+        const target = sd.active ? { ...sd.resolve(rx, ry, ed.snapOn && !p.mod), lineX: null, lineY: null } : snapPoint(rx, ry, ed.snapSources(withHandles(base, ed.sel)), ed.camera.scale, ed.snapOn && !p.mod);
         let dx = target.x - anchor.x, dy = target.y - anchor.y;
         if (p.shift) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
         ed.draft = movePoints(base, ed.sel, dx, dy);
         ed.hoverLine = target;
         ed.invalidate('glyph', 'overlay');
       } else if (mode === 'handle' && grabbed) {
-        const t = snapPoint(p.x, p.y, ed.snapSources(new Set([key(grabbed)])), ed.camera.scale, ed.snapOn && !p.mod);
+        const t = sd.active ? sd.resolve(p.x, p.y, ed.snapOn && !p.mod) : snapPoint(p.x, p.y, ed.snapSources(new Set([key(grabbed)])), ed.camera.scale, ed.snapOn && !p.mod);
         ed.draft = moveHandle(base, grabbed, t.x, t.y);
         ed.invalidate('glyph', 'overlay');
+      } else if (mode === 'component' && comp) {
+        const rx = comp.ref.x + (p.x - start.x), ry = comp.ref.y + (p.y - start.y);
+        const t = sd.active ? sd.resolve(rx, ry, ed.snapOn && !p.mod) : snapPoint(rx, ry, ed.snapSources(new Set()), ed.camera.scale, ed.snapOn && !p.mod);
+        comp.dx = round(t.x - comp.ref.x); comp.dy = round(t.y - comp.ref.y);
+        if (p.shift) { if (Math.abs(comp.dx) > Math.abs(comp.dy)) comp.dy = 0; else comp.dx = 0; }
+        ed.preview(pathD(placed(comp.contours, [1, 0, 0, 1, comp.dx, comp.dy])) || null);
       } else if (mode === 'scale' && scaleFrom) {
         const { box, h } = scaleFrom;
         const w = box.x1 - box.x0, ht = box.y1 - box.y0;
@@ -180,9 +221,17 @@ export function selectTool(ed: Editor): Tool {
       const was = mode;
       mode = 'none';
       ed.hoverLine = { lineX: null, lineY: null };
+      sd.end();
+      const moving = comp;
+      comp = null; ref = null;
+      if (moving) ed.preview(null);
       if (!moved) { ed.tool.paint?.(ed.layers.tool); start = null; return; }
       scaleFrom = null;
       if ((was === 'points' || was === 'handle' || was === 'scale') && ed.draft) void ed.commit(ed.draft);
+      else if (was === 'component' && moving && ed.glyph && (moving.dx || moving.dy)) {
+        const m = moving.m;
+        void ed.commitComponents(ed.glyph.components.map((c, i) => (i === moving.index ? { base: c.base, transform: [m[0], m[1], m[2], m[3], round(m[4] + moving.dx), round(m[5] + moving.dy)] } : c)));
+      }
       else if (was === 'width' && ed.glyph) void ed.commitWidth(ed.glyph.width);
       else if (was === 'guide' && ed.glyph) {
         const r = ed.canvas.getBoundingClientRect();
@@ -193,7 +242,14 @@ export function selectTool(ed: Editor): Tool {
       ed.invalidate('overlay');
       ed.tool.paint?.(ed.layers.tool);
     },
-    cancel() { if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } mode = 'none'; start = null; now = null; },
+    cancel() { if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } if (comp) ed.preview(null); sd.end(); comp = null; ref = null; mode = 'none'; start = null; now = null; },
+    key(e) {
+      if (!sd.active || !start || !now) return false;
+      if (e.key === 'Control' || e.key === 'Meta') { now = { ...now, mod: true }; ed.tool.move(now, true); return false; }
+      if (!sd.key(e)) return false;
+      if (moved) ed.tool.move(now, true);
+      return true;
+    },
     paint(layer) {
       marquee(layer, ed, mode === 'marquee' ? start : null, mode === 'marquee' ? now : null);
       let frame = layer.querySelector<SVGGElement>('.ui-selbox');

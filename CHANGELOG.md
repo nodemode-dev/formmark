@@ -2,6 +2,54 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.18.0
+
+Snap Suggestions and Quick Measurements on the canvas, colour fonts in depth, new source and bitmap exports, a kerning audit with right-to-left pairs, metrics expressions, saved selections, Generate Glyphs, Compare Fonts, Check Glyph Set, Match Moves and Stem Analytics. Part of issue #19.
+
+For the person using it:
+
+- **Snap Suggestions:** dragging a node, a handle, whole contours or a component suggests where it can land (nodes, extremes, stem edges, metric lines and overshoots, sidebearings, guides, other masters, related glyphs), with the nearest highlighted and named; release lands on it. Tab and Shift Tab cycle the suggestions, 1 to 9 keep to one kind (0 for all), and Ctrl or Cmd moves without snapping. Components can be dragged on the canvas to place them.
+- **Quick Measurements:** point at one point, then another, to read the distance, the angle and dx and dy; hold Alt (Option) to measure several points from the first. Holding Alt while dragging shows the offset from where the drag began, the stem and bar the point makes and how much they changed, and the change in both sidebearings. With points selected, the canvas shows the selection's width and height, and the stem when two selected points sit across one. Measurements reach across masters and neighbouring glyphs, and the Measure tool's readout locks its ends to points.
+- **Canvas preferences:** Preferences has a Canvas section to turn Snap Suggestions and Quick Measurements on or off, choose the kinds it suggests and keep the readout until Escape or a click. View has Snap Suggestions (Ctrl or Cmd, Shift and ;) and Quick Measurements (Ctrl or Cmd, Shift and M).
+- **Colour gradients:** colour layers take linear, radial and sweep gradients with stops from the palette and their own alpha, a repeat or reflect mode, a transform and a blend mode. Builds write them as COLRv1 and keep flat layers as COLRv0 for older systems. The canvas shows gradients as they will look, with handles to drag a gradient's start, end, centre, radius or angles.
+- **Variable colour:** with "This master only", a layer's gradient can differ between masters, and variable fonts get colour that changes along the axes; named instances get the colour in between.
+- **Bitmap and SVG colour glyphs:** import a PNG per glyph for each pixel size (written as sbix and CBDT/CBLC), or give a glyph an SVG, see it on the canvas and change the colour of each element (written to the SVG table).
+- **Colour in fonts:** colour layers, palettes and colour builds work in fonts as well as icon sets, and variable fonts now get their colour tables.
+- **Source exports:** export as UFO 3 (with a .designspace when the project has axes), as a .glyphs file (format 3, or 2) or as VFJ, from Build Font or the File menu. Each export is read back and checked, and anything the format could not keep is listed instead of being dropped. VFJ files open as new projects.
+- **SFD, BDF and EOT:** export SFD sources (one per master, with outlines, components, anchors, kerning and intermediate layers), BDF 2.1 bitmap fonts at the pixel sizes you choose, and EOT around the built TTF, from File or Build Font.
+- **Kerning Audit:** a new tab in the kerning view lists exceptions and the redundant ones, glyph pairs whose outlines collide or come closer than a distance you set, and common pairs with no kerning; fix each with one click, or remove every redundant exception at once.
+- **Right-to-left kerning:** Hebrew, Arabic and other right-to-left pairs, including unencoded alternates, are measured, proposed and shown in reading order in the kerning view, the Pairs table (with a right-to-left filter) and the audit.
+- **Metrics expressions:** a sidebearing or width can be an expression like =n, =o+10, =|H or =n*0.9, typed straight into the inspector; it updates whenever a glyph it names changes, and an expression that would loop is refused and named.
+- **Saved selections:** Edit, Saved Selections keeps named sets of glyphs or of nodes in a glyph in the project. Shift, Ctrl or Cmd click selects several glyphs in the grid.
+- **Generate Glyphs:** Font, Generate Glyphs makes accented letters from components placed by anchors, ligatures from their parts, and small caps and alternates as copies to edit, each with its Unicode value, from names like aacute, uni0108, f_f_i, a.sc or A.alt.
+- **Compare Fonts:** compares the open font with another project or a built font file: glyphs only in one, and outlines, widths, components, anchors, Unicode values, kerning and features that differ, with both outlines drawn over each other.
+- **Check Glyph Set:** checks the font against a Unicode block, the letters a language needs (36 languages), your own list or a sample text, and adds the missing glyphs.
+- **Match Moves:** moving a point, handle or contour in one master moves the same points in the other masters, by the same distance or scaled; one undo takes it back everywhere.
+- **Stem Analytics:** measures stems in every glyph and master, shows the dominant stems and the glyphs that stray, and the canvas can show each stem's width.
+
+### Fixed
+- Importing a .glyphs file keeps each glyph's export setting, note, mark colour and guides, and a one-master file no longer gets an extra Weight axis.
+- A static build of each master coloured every master like the first one.
+- A kerning exception set to 0 is kept instead of silently falling back to the group value.
+
+### Known issues
+- BDF bitmaps are drawn without TrueType hinting, so thin strokes can drop out at small sizes.
+- The .glyphs and VFJ exports keep substitution rules only where the format can, and the .glyphs export does not yet write metrics expressions as that format's metrics keys; every export lists what it left out.
+- A saved selection is not updated when one of its glyphs is renamed.
+- Opening a glyph in a font with axes shifts the inspector once as the axes section appears (also in 0.17.2).
+
+For developers:
+
+- New engine commands, each with its MCP tool: `export.ufo`, `export.glyphs`, `export.vfj`, `export.sfd`, `export.bdf`, `export.eot` (asked every time, because they write files); `colour.read`, `colour.set_paint`, `colour.set_bitmap`, `colour.remove_bitmap`, `colour.set_svg`, `colour.remove_svg`, `colour.set_svg_colour`; `kern.audit`, `kern.exception`, `kern.remove_redundant`; `font.generate_glyphs`; `selection.save`, `selection.list`, `selection.get`, `selection.rename`, `selection.delete`; `font.compare`, `font.compare_glyph`, `font.glyph_sets`, `font.check_glyph_set`, `font.stems`, `glyph.stems` and `glyph.match_moves`. `kern.list` and `kern.resolve` mark right-to-left pairs. The engine lists 190 commands.
+- No new dependencies: fontTools, ufoLib2, glyphsLib and ufo2ft were already pinned.
+
+## 0.17.2
+
+A small fix release.
+
+### Fixed
+- Help now holds What FormMark Sends and What the Person Sees, with the other agent readouts. Edit no longer collects about sixty commands that are not edits: the axis, master, instance and interpolation commands and the builds are under Font, exports under File, layers under Glyph and the library under Icon. Every command keeps its name and shortcut, and the command palette is unchanged.
+
 ## 0.17.1
 
 A small fix release.

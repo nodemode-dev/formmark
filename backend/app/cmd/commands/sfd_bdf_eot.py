@@ -1,0 +1,75 @@
+import tempfile
+from pathlib import Path
+
+from app.build import fonts, validate
+from app.cmd.commands.build import FOLDER, _folder, _job
+from app.cmd.registry import CommandError, Param, command
+from app.export import bdf, eot, sfd
+
+
+def _checked(doc) -> dict:
+    data = doc.need()
+    if data.get("kind") != "font":
+        raise CommandError("This export is for fonts; an icon set is built with build.iconfont.")
+    report = validate.check(data)
+    if report["errors"]:
+        raise CommandError("Fix these first: %s" % "; ".join(e["text"] for e in report["errors"][:6]))
+    return data
+
+
+@command("export.sfd", "Export SFD Source",
+         "Export the font as SFD text sources: one .sfd per master with font info, glyph outlines as spline sets, components as references, anchors in mark lookups, kerning as pair lookup subtables, and sparse layers as extra layers of the default master.",
+         params=(FOLDER,), read_only=True, destructive=False, idempotent=False)
+def export_sfd(doc, folder: str = "") -> dict:
+    data = doc.need()
+    if data.get("kind") != "font":
+        raise CommandError("This export is for fonts; an icon set is built with build.iconfont.")
+    out = _folder(folder, fonts.family(data) + " sfd")
+    result = _job("SFD export", lambda progress: sfd.export(data, out, progress))
+    result["folder"] = str(out)
+    return result
+
+
+@command("export.bdf", "Export BDF Bitmaps",
+         "Export BDF 2.1 bitmap fonts: each static style of the font is built as TTF and every glyph rasterized, without anti-aliasing, at each pixel size asked for, one .bdf per style and size.",
+         params=(Param("sizes", "string", "Pixel sizes separated by commas, like 12, 16, 24; 16 when left out.", False, 200), FOLDER),
+         read_only=True, destructive=False, idempotent=False)
+def export_bdf(doc, sizes: str = "16", folder: str = "") -> dict:
+    data = _checked(doc)
+    try:
+        px = bdf.parse_sizes(sizes) or [16]
+    except ValueError as exc:
+        raise CommandError(str(exc)) from None
+    out = _folder(folder, fonts.family(data) + " bdf")
+
+    def work(progress):
+        with tempfile.TemporaryDirectory() as tmp:
+            built = fonts.build_static(data, Path(tmp), "ttf", False, False, False, False, progress)
+            ttfs = [f for f in built["files"] if f.endswith(".ttf")]
+            r = bdf.export(ttfs, px, out, progress)
+        r["notes"] = built["notes"] + ["Rasterized from unhinted outlines, one pixel on where its centre is inside the outline."]
+        return r
+
+    result = _job("BDF export", work)
+    result["folder"] = str(out)
+    return result
+
+
+@command("export.eot", "Export EOT",
+         "Export Embedded OpenType: each static style is built as TTF, optionally hinted, and wrapped uncompressed in an EOT version 2.1 header; the TTF is written beside it.",
+         params=(FOLDER, Param("hint", "boolean", "true hints the TTF with ttfautohint first.", False),
+                 Param("download", "boolean", "true lets FormMark download its checked ttfautohint when hinting needs it.", False)),
+         read_only=True, destructive=False, idempotent=False)
+def export_eot(doc, folder: str = "", hint: bool = False, download: bool = False) -> dict:
+    data = _checked(doc)
+    out = _folder(folder, fonts.family(data) + " eot")
+
+    def work(progress):
+        built = fonts.build_static(data, out, "ttf", hint, False, False, download, progress)
+        ttfs = [f for f in built["files"] if f.endswith(".ttf")]
+        r = eot.export(ttfs, progress)
+        return {"files": ttfs + r["files"], "notes": built["notes"]}
+
+    result = _job("EOT export", work)
+    result["folder"] = str(out)
+    return result

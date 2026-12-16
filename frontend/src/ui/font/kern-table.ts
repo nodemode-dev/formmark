@@ -8,11 +8,11 @@ import { projectStore } from '../project-store';
 const ROW = 28;
 const COMMON = 'A V; A W; A Y; A T; A v; A w; A y; L T; L V; L W; L Y; P A; T A; T a; T e; T o; T r; T y; V A; V a; V e; V o; W a; W e; W o; Y a; Y e; Y o; F a; F o; r a; r o; v a; w a; y a; y o; f f; quoteleft A; A quoteright';
 
-interface Row { left: string; right: string; value: number; kind: string; locked: boolean }
+interface Row { left: string; right: string; value: number; kind: string; locked: boolean; rtl?: boolean }
 
 const PANE = `<div class="ui-preview-bar">
 <input class="ui-input" name="kfilter" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-label="Filter pairs">
-<select class="ui-input" name="kkind" aria-label="Kind of pair"><option value="">All pairs</option><option value="groups">Group pairs</option><option value="exception">Exceptions</option><option value="glyphs">Glyph pairs</option></select>
+<select class="ui-input" name="kkind" aria-label="Kind of pair"><option value="">All pairs</option><option value="groups">Group pairs</option><option value="exception">Exceptions</option><option value="glyphs">Glyph pairs</option><option value="rtl">Right-to-left pairs</option></select>
 <select class="ui-input" name="ksort" aria-label="Sort"><option value="">By first name</option><option value="right">By second name</option><option value="value">Tightest first</option><option value="-value">Loosest first</option></select>
 <span class="ui-insp-note" data-kt="count"></span><span class="ui-kern-spacer"></span>
 <button class="ui-btn" type="button" data-kt="propose">Propose Kerning...</button><button class="ui-btn" type="button" data-kt="scale">Scale...</button><button class="ui-btn" type="button" data-kt="copy">Copy From Master...</button></div>
@@ -20,7 +20,7 @@ const PANE = `<div class="ui-preview-bar">
 <select class="ui-input" name="kop" aria-label="Change"><option value="set">Set to</option><option value="add">Add</option><option value="scale">Scale by</option></select>
 <input class="ui-input ui-spacing-num" name="kbulk" inputmode="decimal" aria-label="Value"><button class="ui-btn" type="button" data-kt="apply">Apply</button>
 <button class="ui-btn" type="button" data-kt="lock">Lock</button><button class="ui-btn" type="button" data-kt="unlock">Unlock</button><button class="ui-btn" type="button" data-kt="delete">Delete</button></div>
-<div class="ui-kt-head" aria-hidden="true"><span>First</span><span>Second</span><span>Value</span><span>Kind</span><span></span></div>
+<div class="ui-kt-head" aria-hidden="true"><span title="Right-to-left pairs show their second glyph here, as they read">Left</span><span>Right</span><span>Value</span><span>Kind</span><span></span></div>
 <div class="ui-kt-scroll" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Kerning pairs"><div class="ui-kt-space"></div></div>`;
 
 export class KernTable {
@@ -94,7 +94,8 @@ export class KernTable {
       if (row.style.transform !== y) row.style.transform = y;
       setAttr(row, 'data-i', String(i));
       const cells = row.children;
-      setText(cells[0], r.left); setText(cells[1], r.right); setText(cells[2], String(r.value)); setText(cells[3], r.kind === 'groups' ? 'Groups' : r.kind === 'exception' ? 'Exception' : 'Glyphs');
+      setText(cells[0], r.rtl ? r.right : r.left); setText(cells[1], r.rtl ? r.left : r.right); setText(cells[2], String(r.value));
+      setText(cells[3], `${r.kind === 'groups' ? 'Groups' : r.kind === 'exception' ? 'Exception' : 'Glyphs'}${r.rtl ? ' · RTL' : ''}`);
       const lockKey = r.locked ? '1' : '0';
       const lockCell = cells[4] as HTMLElement;
       if (lockCell.dataset.k !== lockKey) { lockCell.dataset.k = lockKey; lockCell.innerHTML = r.locked ? icon('lock') : ''; }

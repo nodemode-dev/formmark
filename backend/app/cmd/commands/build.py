@@ -51,7 +51,7 @@ def build_hinters(doc) -> dict:
          params=(Param("formats", "string", "Any of otf, ttf, variable, cff2, woff, woff2, separated by commas; otf, ttf, woff2 when left out.", False, 200), FOLDER,
                  Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, ttfautohint for TTF.", False),
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
-                 Param("colour", "string", "none, colr0 or colr1 for colour layers; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False)),
+                 Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False)),
          read_only=False, destructive=False, idempotent=False)
 def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False) -> dict:
     data = doc.need()
@@ -78,8 +78,9 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
                 notes += r["notes"]
         for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):
             if fmt in want:
-                r = fonts.build_variable(data, out, kind, woff, woff2, progress)
+                r = fonts.build_variable(data, out, kind, woff, woff2, progress, cv, svg)
                 files += r["files"]
+                notes += r["notes"]
         return {"folder": str(out), "files": files, "notes": notes, "warnings": [w["text"] for w in report["warnings"][:40]]}
 
     return _job("font build", work)

@@ -93,7 +93,7 @@ class OpenDialog {
     this.dialog.body.append(el(
       `<div class="ui-form">` +
       `<label class="ui-field">Path<input class="ui-input" name="path" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Projects/My Icons.fmark"></label>` + browse +
-      `<span class="ui-field-note">A .fmark project opens as it is. A UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 is imported as a new project, not saved until you save it.</span>` +
+      `<span class="ui-field-note">A .fmark project opens as it is. A UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 is imported as a new project, not saved until you save it.</span>` +
       `<label class="ui-check"><input type="checkbox" name="cubic">Turn TrueType outlines into cubic curves</label>` +
       `<span class="ui-settings-head" data-recent-head>Recent</span><ol class="ui-recent" aria-label="Recent projects"></ol>` + MASK + `</div>`));
     const body = this.dialog.body;

@@ -53,6 +53,8 @@
 .ui-prefs-field.is-check, .ui-prefs-field.is-run { grid-template-columns: minmax(0, 1fr) auto; }
 .ui-prefs-field.is-check { cursor: pointer; }
 .ui-prefs-field.is-check input { accent-color: var(--accent-color); }
+.ui-prefs-field.is-check.is-sub { padding-left: var(--space-4); }
+.ui-prefs-field.is-check:has(input:disabled) { color: var(--text-muted); cursor: default; }
 .ui-prefs-field.is-top { align-items: start; }
 .ui-prefs-field.is-top > .ui-prefs-label { padding-top: 7px; }
 .ui-prefs-label { line-height: 1.45; }

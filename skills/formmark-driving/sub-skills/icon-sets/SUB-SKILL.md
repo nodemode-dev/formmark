@@ -30,6 +30,8 @@ Working in an icon set (`kind` icons) in a running FormMark: the set's style, li
 
 `icon.add_layer` moves contours into a colour layer glyph (`name.layerN`) drawn in a palette colour given as a number or a hex value (new hex values join the palette). `icon.set_layer_colour`, `icon.recolour` (across the set), `icon.set_palette` and `icon.swap_palette` change colours. `icon.layers` reads them back with SVG path data.
 
+Colour layers work in fonts too. `colour.set_paint` gives a layer a solid, linear, radial or sweep paint (stops are palette numbers with alpha, points are font units, with an optional transform and composite mode); with `master` it changes one master only, so the paint varies over the axes. `colour.set_bitmap` and `colour.remove_bitmap` keep a PNG per pixel size, `colour.set_svg`, `colour.set_svg_colour` and `colour.remove_svg` keep an editable SVG source, and `colour.read` reads all of it back. A build with colour `colr1` writes gradients as COLRv1 and flat layers as COLRv0; any colour build adds sbix, CBDT/CBLC and the SVG sources.
+
 ## Checking and reading
 
 - `icon.check_set` returns each icon's issues: stroke width, padding, grid fit, empty. Fix what the person agrees to fix; do not silently change their icons to pass the check.

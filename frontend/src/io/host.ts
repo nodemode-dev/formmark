@@ -14,7 +14,7 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
   }
 }
 
-const FONT_FILES = { name: 'Fonts and font sources', extensions: ['ufo', 'designspace', 'glyphs', 'glyphspackage', 'otf', 'ttf', 'woff', 'woff2'] };
+const FONT_FILES = { name: 'Fonts and font sources', extensions: ['ufo', 'designspace', 'glyphs', 'glyphspackage', 'vfj', 'otf', 'ttf', 'woff', 'woff2'] };
 
 export const host = {
   desktopEntryStatus: () => invoke<DesktopEntryStatus>('desktop_entry_status'),

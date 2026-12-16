@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-const SUFFIXES: &[&str] = &["fmark", "ufo", "designspace", "glyphs", "glyphspackage", "otf", "ttf", "woff", "woff2"];
+const SUFFIXES: &[&str] = &["fmark", "ufo", "designspace", "glyphs", "glyphspackage", "vfj", "otf", "ttf", "woff", "woff2"];
 
 #[derive(Default)]
 pub struct Pending(pub Mutex<Vec<String>>);

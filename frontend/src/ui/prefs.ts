@@ -1,8 +1,10 @@
 import { openOutsideAgents } from '../dock-outside';
+import { onSnapSettings, setSnapSettings, SNAP_KINDS, snapSettings, type SnapSettings } from './canvas/snap-settings';
+import type { SnapKind } from './canvas/snap-suggest';
 import { commands } from './commands';
 import { desktopEntry, onDesktopEntry, setDesktopEntry } from './desktop-entry';
 import { Dialog } from './dialogs';
-import { el, q, setAttr, setHidden, setText } from './dom';
+import { el, isMac, q, setAttr, setHidden, setText } from './dom';
 import { icon } from './icons';
 import { noticeError } from './notice';
 import { providersSection } from './providers-prefs';
@@ -17,10 +19,25 @@ const ACCENTS = [DEFAULT_ACCENT, '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6
 const SECTIONS: Array<{ name: string; art: string }> = [
   { name: 'General', art: 'settings' },
   { name: 'Interface', art: 'palette' },
+  { name: 'Canvas', art: 'toolSelect' },
   { name: 'Agents', art: 'terminal' },
   { name: 'Providers', art: 'providers' },
   { name: 'Network', art: 'cloudOff' },
 ];
+
+const SNAP_KIND_LABELS: Record<SnapKind, string> = {
+  grid: 'Grid',
+  node: 'Nodes',
+  handle: 'Handles',
+  extreme: 'Extremes',
+  stem: 'Stems',
+  metric: 'Sidebearings and metric lines',
+  guide: 'Guides',
+  master: 'Other masters',
+  neighbour: 'Neighbouring glyphs',
+};
+const SNAP_SUPPRESS = isMac ? 'holding Cmd' : 'holding Ctrl';
+const MEASURE_KEY = isMac ? 'Option' : 'Alt';
 
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
 const pct = (scale: number): string => `${Math.round(scale * 100)}%`;
@@ -51,6 +68,7 @@ class Preferences {
     for (const s of SECTIONS) this.addSection(s.name, s.art);
     this.fillGeneral(this.body('General'));
     this.fillInterface(this.body('Interface'));
+    this.fillCanvas(this.body('Canvas'));
     this.fillAgents(this.body('Agents'));
     this.body('Providers').appendChild(providersSection());
     this.fillNetwork(this.body('Network'));
@@ -212,6 +230,45 @@ class Preferences {
     body.append(theme.node, size.node);
   }
 
+  private fillCanvas(body: HTMLElement): void {
+    const check = (label: string, sub = false): { row: HTMLLabelElement; box: HTMLInputElement } => {
+      const row = el<HTMLLabelElement>(`<label class="ui-prefs-field is-check${sub ? ' is-sub' : ''}"><span class="ui-prefs-label"></span><input type="checkbox"></label>`);
+      setText(q(row, '.ui-prefs-label'), label);
+      return { row, box: q<HTMLInputElement>(row, 'input') };
+    };
+    const snap = this.group('Snap Suggestions');
+    const suggest = check('Show snap suggestions while dragging');
+    suggest.box.addEventListener('change', () => setSnapSettings({ suggest: suggest.box.checked }));
+    snap.rows.append(suggest.row);
+    const kinds = new Map<SnapKind, HTMLInputElement>();
+    for (const k of SNAP_KINDS) {
+      const c = check(SNAP_KIND_LABELS[k], true);
+      c.box.addEventListener('change', () => setSnapSettings({ kinds: { ...snapSettings().kinds, [k]: c.box.checked } }));
+      kinds.set(k, c.box);
+      snap.rows.append(c.row);
+    }
+    snap.rows.append(el(`<p class="ui-prefs-note">While you drag a point, a handle, a contour or a component, the places it can land are marked and the nearest is highlighted; letting go lands on it. Tab and Shift Tab move through them, ${SNAP_SUPPRESS} drops snapping while it is held, and 1 to 9 keep to one kind, in the order above (0 for all). Off, points snap to the grid, guides, metrics and other points as before. Also View, Snap Suggestions.</p>`));
+    const measure = this.group('Quick Measurements');
+    const quick = check('Show measurements on the canvas');
+    quick.box.addEventListener('change', () => setSnapSettings({ measure: quick.box.checked }));
+    const hold = check('Keep the readout until Escape or a click', true);
+    hold.box.addEventListener('change', () => setSnapSettings({ measureHold: hold.box.checked }));
+    measure.rows.append(quick.row, hold.row, el(`<p class="ui-prefs-note">Point at one point, then another, to read the distance, the angle and dx and dy; hold ${MEASURE_KEY} to measure several points from the first. Hold ${MEASURE_KEY} while you drag to read the offset, the stem the point makes and the sidebearing change. With points selected, their width and height stay on screen. Readouts also compare other masters and related glyphs. Also View, Quick Measurements.</p>`));
+    const paint = (s: SnapSettings): void => {
+      if (suggest.box.checked !== s.suggest) suggest.box.checked = s.suggest;
+      for (const [k, box] of kinds) {
+        if (box.checked !== s.kinds[k]) box.checked = s.kinds[k];
+        if (box.disabled === s.suggest) box.disabled = !s.suggest;
+      }
+      if (quick.box.checked !== s.measure) quick.box.checked = s.measure;
+      if (hold.box.checked !== s.measureHold) hold.box.checked = s.measureHold;
+      if (hold.box.disabled === s.measure) hold.box.disabled = !s.measure;
+    };
+    onSnapSettings(paint);
+    this.syncs.push(() => paint(snapSettings()));
+    body.append(snap.node, measure.node);
+  }
+
   private fillAgents(body: HTMLElement): void {
     const dock = this.group('Agent Dock');
     const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code, the Assistant, and a tab for each of Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
@@ -330,7 +387,7 @@ export function openPreferences(section = ''): void {
 commands.add({
   id: 'app.settings',
   title: 'Preferences',
-  summary: 'The theme and accent, the interface size, the agent dock, language model providers and the Assistant, and what FormMark sends over the network.',
+  summary: 'The theme and accent, the interface size, snap suggestions and quick measurements on the canvas, the agent dock, language model providers and the Assistant, and what FormMark sends over the network.',
   icon: 'settings',
   group: 'File',
   keys: 'Mod+,',
@@ -340,7 +397,7 @@ commands.add({
   title: 'What FormMark Sends',
   summary: 'Local only: Preferences at Network, which says what FormMark sends over the network, and when.',
   icon: 'cloudOff',
-  group: 'File',
+  group: 'Help',
   run: () => openPreferences('Network'),
 }, {
   id: 'app.preferences_providers',

@@ -6,7 +6,7 @@ from app.cmd.commands.glyph import MASTER, NAME, _have
 from app.cmd.commands.glyph import add as add_glyph
 from app.cmd.commands.icon import _icons, _unique
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, outline, trace
+from app.doc import model, outline, paint, trace
 from app.doc.model import ModelError
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -49,8 +49,9 @@ def _write_layers(doc, name: str, layers: list) -> None:
     for i in range(len(doc.data["masters"])):
         g = copy.deepcopy(doc.data["masters"][i]["glyphs"][name])
         icon = dict(g.get("icon") or {})
+        own = {lay["glyph"]: lay["paint"] for lay in icon.get("layers") or [] if lay.get("paint")} if i else {}
         if layers:
-            icon["layers"] = layers
+            icon["layers"] = [dict(lay, paint=own[lay["glyph"]]) if lay["glyph"] in own and paint.shape(own[lay["glyph"]]) == paint.shape(lay.get("paint")) else lay for lay in copy.deepcopy(layers)]
         else:
             icon.pop("layers", None)
         g["icon"] = icon
@@ -76,7 +77,7 @@ def _new_layer(doc, owner: str, contours_by_master: list) -> str:
          params=(Param("colours", "string", "The colours as a JSON list of hex values.", True, 4000), Param("palette", "integer", "Which palette, from 0; the next new one to add a palette.", False)),
          destructive=False, idempotent=True)
 def set_palette(doc, colours: str, palette: int = 0) -> dict:
-    data = _icons(doc)
+    data = doc.need()
     try:
         given = json.loads(colours)
     except ValueError:
@@ -86,7 +87,7 @@ def set_palette(doc, colours: str, palette: int = 0) -> dict:
     pals = _palettes(data)
     if not 0 <= palette <= len(pals):
         raise CommandError("There are %d palettes; give 0 to %d." % (len(pals), len(pals)))
-    used = 1 + max([lay["palette"] for m in data["masters"] for g in m["glyphs"].values() for lay in _layers(g)] or [-1])
+    used = 1 + max([k for m in data["masters"] for g in m["glyphs"].values() for lay in _layers(g) for k in paint.indices(lay)] or [-1])
     if len(given) < used:
         raise CommandError("Icons use %d colours of the palette; give at least that many." % used)
     if palette == len(pals):
@@ -122,7 +123,7 @@ def swap_palette(doc, palette: int) -> dict:
                  Param("colour", "string", "A palette number or a hex colour, added to the palette when new; 0 when left out.", False, 10), MASTER),
          destructive=False, idempotent=False)
 def add_layer(doc, name: str, contours: str = "", colour: str = "0", master: str = "") -> dict:
-    data = _icons(doc)
+    data = doc.need()
     _have(doc, name)
     if (data["masters"][0]["glyphs"][name].get("icon") or {}).get("layerOf"):
         raise CommandError("%s is itself a colour layer." % name)
@@ -158,7 +159,7 @@ def add_layer(doc, name: str, contours: str = "", colour: str = "0", master: str
          params=(NAME, Param("layer", "integer", "The layer's number, from 0 at the bottom.", True), Param("colour", "string", "A palette number or a hex colour.", True, 10)),
          destructive=False, idempotent=True)
 def set_layer_colour(doc, name: str, layer: int, colour: str) -> dict:
-    data = _icons(doc)
+    data = doc.need()
     _have(doc, name)
     layers = _layers(data["masters"][0]["glyphs"][name])
     if not 0 <= layer < len(layers):
@@ -234,7 +235,7 @@ def trace_image(doc, name: str, image: str = "", pixels: str = "", width: int = 
 @command("icon.layers", "Read Colour Layers", "Read an icon's colour layers with their palette colours and outlines as SVG path data in font units (y up).",
          params=(NAME, MASTER), read_only=True, destructive=False, idempotent=True)
 def layers_of(doc, name: str, master: str = "") -> dict:
-    data = _icons(doc)
+    data = doc.need()
     _have(doc, name)
     i = model.master_index(data, master or None)
     glyphs = data["masters"][i]["glyphs"]

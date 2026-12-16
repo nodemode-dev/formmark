@@ -23,6 +23,10 @@ Building fonts and icon fonts, exporting icon files and code, presets, the expor
 
 The answer has the folder, the files, notes and warnings. Report the folder and file names, not file contents.
 
+## Font sources
+
+`export.ufo` writes UFO 3 masters and, when the font has axes, a `.designspace`; `export.glyphs` writes one `.glyphs` file (`version` 3, or 2); `export.vfj` writes one VFJ. They work for fonts and icon sets alike and need no clean validation. Each answer has `files` and `notCarried`: the written file is read back with FormMark's importer and every difference is listed there. Tell the person what is in `notCarried`; an empty list means nothing was lost.
+
 ## Icon fonts
 
 `build.iconfont` builds TTF, WOFF2 and WOFF with Private Use Area code points stored in the project, so they never change between builds; new icons get new code points. It writes a CSS file (class prefix `prefix`), a JSON of code points and ligature words, and an HTML cheatsheet. Colour layers become COLR v0 unless `colour` says otherwise.
