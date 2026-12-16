@@ -17,9 +17,11 @@ export interface ColourLayer { glyph: string; palette: number; colour: string; s
 export interface GlyphAxis { name: string; minimum: number; default: number; maximum: number }
 export interface LocalMaster { name: string; location: Record<string, number>; width: number; contours: Contour[]; componentsPath?: string; skinPath?: string }
 export interface SkinRef { contour: number; skin: string }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string>; skins: SkinRef[]; skinPath: string; axes: GlyphAxis[]; localMasters: LocalMaster[]; layer: string; image?: GlyphImage | null }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string>; skins: SkinRef[]; skinPath: string; axes: GlyphAxis[]; localMasters: LocalMaster[]; layer: string; image?: GlyphImage | null; booleans: LiveBooleans }
 export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number; pen?: boolean; pressure?: number; samples?: Array<{ x: number; y: number; pressure?: number }> }
 export interface GlyphImage { fileName: string; transformation: number[]; width?: number; height?: number; opacity?: number; locked?: boolean }
+export interface BoolOp { op: string; operands: string[] }
+export interface LiveBooleans { stack: BoolOp[]; path: string; notes: string[]; compatible: boolean; contours: number[]; components: number[] }
 export interface Tool {
   id: string;
   cursor: string;
@@ -36,7 +38,7 @@ const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
-<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="skin" class="ui-skin-path" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="skeleton" class="ui-skeleton-path" d="M0 0" visibility="hidden"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g><g data-layer="snap" class="ui-snap" visibility="hidden" aria-hidden="true"><path class="ui-snap-hints" d="M0 0"></path><path class="ui-snap-guide" d="M0 0"></path><path class="ui-snap-ring" d="M0 0"></path><text class="ui-snap-label" x="0" y="0"> </text></g></svg></div>`;
+<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="skin" class="ui-skin-path" d="M0 0" visibility="hidden"></path><path data-layer="boolean" class="ui-boolean-path" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="skeleton" class="ui-skeleton-path" d="M0 0" visibility="hidden"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g><g data-layer="snap" class="ui-snap" visibility="hidden" aria-hidden="true"><path class="ui-snap-hints" d="M0 0"></path><path class="ui-snap-guide" d="M0 0"></path><path class="ui-snap-ring" d="M0 0"></path><text class="ui-snap-label" x="0" y="0"> </text></g></svg></div>`;
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
@@ -59,6 +61,15 @@ export class Pool<K extends keyof SVGElementTagNameMap> {
   end(): void { for (let i = this.used; i < this.nodes.length; i++) if (this.nodes[i].style.display !== 'none') this.nodes[i].style.display = 'none'; }
 }
 
+function liveBooleans(g: Record<string, unknown>): LiveBooleans {
+  const stack = ((g.booleans as BoolOp[] | undefined) ?? []).map((b) => ({ op: String(b.op), operands: (b.operands ?? []).map(String) }));
+  const used = (g.booleanOperands as { contours?: number[]; components?: number[] } | undefined) ?? {};
+  return {
+    stack, path: stack.length ? String(g.svgPath ?? '') : '', notes: ((g.booleanNotes as string[] | undefined) ?? []).map(String),
+    compatible: g.booleanCompatible !== false, contours: (used.contours ?? []).map(Number), components: (used.components ?? []).map(Number),
+  };
+}
+
 export function attrs(node: Element, values: Record<string, string | number>): void {
   for (const [k, v] of Object.entries(values)) { const s = String(v); if (node.getAttribute(k) !== s) node.setAttribute(k, s); }
 }
@@ -76,6 +87,7 @@ export class Editor {
   readonly livePath: SVGPathElement;
   readonly skinPath: SVGPathElement;
   readonly skeletonPath: SVGPathElement;
+  readonly booleanPath: SVGPathElement;
   readonly rulerTop: SVGSVGElement;
   readonly rulerLeft: SVGSVGElement;
   private readonly handlePool: Pool<'line'>;
@@ -127,6 +139,7 @@ export class Editor {
     this.livePath = q<SVGPathElement>(this.canvas, '[data-layer="live-stroke"]');
     this.skinPath = q<SVGPathElement>(this.canvas, '[data-layer="skin"]');
     this.skeletonPath = q<SVGPathElement>(this.canvas, '[data-layer="skeleton"]');
+    this.booleanPath = q<SVGPathElement>(this.canvas, '[data-layer="boolean"]');
     this.colourPool = new Pool(q<SVGGElement>(this.canvas, '[data-layer="colour"]'), 'path', 'ui-colour-layer');
     this.rulerTop = q<SVGSVGElement>(this.section, '.ui-ruler-top');
     this.rulerLeft = q<SVGSVGElement>(this.section, '.ui-ruler-left');
@@ -250,6 +263,7 @@ export class Editor {
       components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number), ...(c.location ? { location: { ...c.location } } : {}), ...(c.parts ? { parts: { ...c.parts } } : {}) })),
       metricsKeys: { ...((g.metricsKeys as Record<string, string> | undefined) ?? {}) },
       image: (g.image as GlyphImage | undefined) ?? null,
+      booleans: liveBooleans(g),
     };
     const same = this.glyph && this.glyph.name === name && this.glyph.width === fresh.width && JSON.stringify(this.glyph.contours) === JSON.stringify(fresh.contours)
       && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath
@@ -257,7 +271,8 @@ export class Editor {
       && JSON.stringify(this.glyph.stroke) === JSON.stringify(fresh.stroke) && JSON.stringify(this.glyph.layers) === JSON.stringify(fresh.layers)
       && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys) && JSON.stringify(this.glyph.image ?? null) === JSON.stringify(fresh.image)
       && this.glyph.skinPath === fresh.skinPath && JSON.stringify(this.glyph.skins) === JSON.stringify(fresh.skins) && this.glyph.layer === fresh.layer
-      && JSON.stringify(this.glyph.axes) === JSON.stringify(fresh.axes) && JSON.stringify(this.glyph.localMasters) === JSON.stringify(fresh.localMasters);
+      && JSON.stringify(this.glyph.axes) === JSON.stringify(fresh.axes) && JSON.stringify(this.glyph.localMasters) === JSON.stringify(fresh.localMasters)
+      && JSON.stringify(this.glyph.booleans) === JSON.stringify(fresh.booleans);
     if (same) return;
     this.componentsOverride = null;
     this.skinDraft = null;
@@ -321,7 +336,9 @@ export class Editor {
       const live = this.liveStroke();
       const skinned = new Set(this.glyph.skins.map((s) => s.contour));
       const own = skinned.size ? this.contours.filter((_, i) => !skinned.has(i)) : this.contours;
-      attrs(this.glyphPath, { d: pathD(own) || 'M0 0', class: `ui-glyph-path is-${this.mode}${live ? ' is-centerline' : ''}` });
+      const bool = this.glyph.booleans.stack.length > 0;
+      attrs(this.glyphPath, { d: pathD(own) || 'M0 0', class: `ui-glyph-path is-${this.mode}${live ? ' is-centerline' : ''}${bool ? ' is-operand' : ''}` });
+      attrs(this.booleanPath, bool ? { d: this.glyph.booleans.path || 'M0 0', visibility: 'visible', class: `ui-boolean-path is-${this.mode}${this.draft ? ' is-stale' : ''}` } : { visibility: 'hidden' });
       if (skinned.size) {
         attrs(this.skeletonPath, { d: pathD(this.contours.filter((_, i) => skinned.has(i))) || 'M0 0', visibility: this.mode === 'preview' ? 'hidden' : 'visible' });
         attrs(this.skinPath, { d: (this.skinDraft ?? this.glyph.skinPath) || 'M0 0', visibility: 'visible', class: `ui-skin-path is-${this.mode}` });
@@ -333,7 +350,7 @@ export class Editor {
       if (live) attrs(this.livePath, { d: pathD(this.contours) || 'M0 0', 'stroke-width': live.width, 'stroke-linecap': live.cap, 'stroke-linejoin': live.join, visibility: 'visible', class: `ui-live-stroke is-${this.mode}` });
       else attrs(this.livePath, { visibility: 'hidden' });
       const coloured = this.glyph.layers.length > 0 && this.mode !== 'outline';
-      attrs(this.componentsPath, { d: coloured ? 'M0 0' : (this.componentsOverride ?? this.glyph.componentsPath) || 'M0 0', class: `ui-components-path is-${this.mode}` });
+      attrs(this.componentsPath, { d: coloured ? 'M0 0' : (this.componentsOverride ?? this.glyph.componentsPath) || 'M0 0', class: `ui-components-path is-${this.mode}${bool ? ' is-operand' : ''}` });
       this.colourPool.begin();
       if (coloured) this.glyph.layers.forEach((l, i) => attrs(this.colourPool.take(), { d: l.svgPath || 'M0 0', fill: this.colourFill(l, i), 'data-glyph': l.glyph, class: `ui-colour-layer is-${this.mode}` }));
       this.colourPool.end();

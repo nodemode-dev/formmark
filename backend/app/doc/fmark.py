@@ -8,7 +8,7 @@ import ufoLib2
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor, Guideline
 
-from app.doc import model, outline, tthints
+from app.doc import booleans, model, outline, tthints
 from app.doc.model import ModelError
 
 SUFFIX = ".fmark"
@@ -86,7 +86,15 @@ def glyph_from_ufo(g) -> dict:
         **({"metricsKeys": dict(g.lib[KEYS_LIB])} if isinstance(g.lib.get(KEYS_LIB), dict) else {}),
         **({"ttHints": tthints.loose_hints(g.lib[tthints.GLYPH_LIB])} if isinstance(g.lib.get(tthints.GLYPH_LIB), list) and g.lib[tthints.GLYPH_LIB] else {}),
         **({"image": _image_from_ufo(g)} if g.image is not None and g.image.fileName else {}),
+        **({"booleans": _stack(g.lib[booleans.LIB])} if g.lib.get(booleans.LIB) and _stack(g.lib[booleans.LIB]) else {}),
     }
+
+
+def _stack(value) -> list:
+    try:
+        return booleans.clean_stack(value)
+    except ModelError:
+        return []
 
 
 def _image_from_ufo(g) -> dict:
@@ -178,6 +186,8 @@ def ufo_from_master(master: dict, project: dict):
             g.lib["public.markColor"] = _mark_ufo(data["mark"])
         if data.get("metricsKeys"):
             g.lib[KEYS_LIB] = dict(data["metricsKeys"])
+        if data.get("booleans"):
+            g.lib[booleans.LIB] = copy.deepcopy(data["booleans"])
         if data.get("ttHints"):
             g.lib[tthints.GLYPH_LIB] = copy.deepcopy(data["ttHints"])
         _varc_to_lib(data, g.lib)

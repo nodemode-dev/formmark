@@ -87,7 +87,14 @@
 .ui-parts-row.ui-varc-add .ui-varc-wide { grid-column: span 2; }
 .ui-varc-inline { display: flex; gap: var(--space-1); }
 .ui-varc-inline .ui-input { flex: 1; min-width: 0; height: var(--ctl-sm); }
-.ui-axis-row.is-unset output { opacity: 0.5; }.ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-axis-row.is-unset output { opacity: 0.5; }
+.ui-boolean-path { fill: var(--text-primary); fill-opacity: 0.32; stroke: var(--text-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-boolean-path.is-outline { fill: none; }
+.ui-boolean-path.is-preview { fill-opacity: 1; stroke: none; }
+.ui-boolean-path.is-stale { fill-opacity: 0.12; stroke-opacity: 0.35; }
+.ui-glyph-path.is-operand, .ui-components-path.is-operand { fill: none; stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 4 3; }
+.ui-glyph-path.is-operand.is-preview, .ui-components-path.is-operand.is-preview { stroke: none; }
+.ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 .ui-handle { stroke: var(--text-muted); stroke-width: 1; }
 .ui-node { fill: var(--bg-primary); stroke: var(--text-primary); stroke-width: 1.2; }
@@ -133,6 +140,14 @@
 .ui-parts-row.is-component { grid-template-columns: auto minmax(0, 1fr); }
 .ui-parts-row .ui-input { height: var(--ctl-sm); min-width: 0; font-variant-numeric: tabular-nums; }
 .ui-insp .ui-parts-row[hidden], .ui-insp [data-read="parts-empty"][hidden] { display: none; }
+.ui-parts-row.is-bool { grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; }
+.ui-parts-row.is-bool .ui-insp-note { overflow-wrap: anywhere; }
+.ui-insp .ui-bool-comp[hidden], .ui-insp [data-read="bool-empty"][hidden], .ui-insp [data-read="bool-nocomps"][hidden] { display: none; }
+.ui-bool-box { display: grid; align-content: start; gap: var(--space-1); height: calc(var(--ctl-sm) * 3 + var(--space-1) * 2); overflow-y: auto; }
+.ui-bool-box.is-comps { height: calc(var(--ctl-sm) * 2 + var(--space-1)); }
+.ui-bool-comp { min-height: var(--ctl-sm); }
+.ui-bool-notes { height: 4.2em; min-height: 0; overflow-y: auto; }
+.ui-bool-notes.is-warning { color: var(--warn); }
 .ui-insp [data-box][hidden], .ui-insp [data-smooth][hidden], .ui-insp [data-trace][hidden] { display: none; }
 .ui-insp .ui-seg > button { min-width: 0; padding: 0 var(--space-2); font-size: var(--fs-11); }
 

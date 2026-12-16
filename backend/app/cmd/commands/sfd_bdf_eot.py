@@ -4,6 +4,7 @@ from pathlib import Path
 from app.build import fonts, validate
 from app.cmd.commands.build import FOLDER, _folder, _job
 from app.cmd.registry import CommandError, Param, command
+from app.doc import booleans
 from app.export import bdf, eot, sfd
 
 
@@ -25,7 +26,7 @@ def export_sfd(doc, folder: str = "") -> dict:
     if data.get("kind") != "font":
         raise CommandError("This export is for fonts; an icon set is built with build.iconfont.")
     out = _folder(folder, fonts.family(data) + " sfd")
-    result = _job("SFD export", lambda progress: sfd.export(data, out, progress))
+    result = _job("SFD export", lambda progress: sfd.export(booleans.flat_project(data), out, progress))
     result["folder"] = str(out)
     return result
 

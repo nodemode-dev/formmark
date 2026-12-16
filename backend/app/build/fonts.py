@@ -11,7 +11,7 @@ from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 from app.build import colour, hinting, tthint
 from app.core import config
 from app.build import varc as varc_table
-from app.doc import features, fmark, interp, model, paths, varc
+from app.doc import booleans, features, fmark, interp, model, paths, varc
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -67,7 +67,7 @@ def safe(text: str) -> str:
 
 
 def ufo_for(project: dict, master_index: int = 0, style: str | None = None):
-    font = fmark.ufo_from_master(project["masters"][master_index], project)
+    font = fmark.ufo_from_master(booleans.flat_master(project, master_index), project)
     font.info.familyName = family(project)
     if style:
         font.info.styleName = style
@@ -205,7 +205,7 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
     if keep_varc and fmt != "ttf":
         notes.append("Variable components are kept as a VARC table only in the variable TTF; the CFF2 font has them decomposed.")
     with tempfile.TemporaryDirectory() as tmp:
-        staged = copy.deepcopy(varc.flatten_project(project))
+        staged = copy.deepcopy(varc.flatten_project(booleans.flat_project(project)))
         for m in staged["masters"]:
             m["info"]["familyName"] = family(project)
         where = fmark.save(staged, Path(tmp) / "build.fmark")

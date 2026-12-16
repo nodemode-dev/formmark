@@ -188,6 +188,7 @@ def glyph_summary(name: str, glyph: dict) -> dict:
         "contours": len(glyph.get("contours", [])), "points": sum(len(c) for c in glyph.get("contours", [])),
         "components": [c["base"] for c in glyph.get("components", [])],
         **({"mark": glyph["mark"]} if glyph.get("mark") else {}), **({"export": False} if glyph.get("export") is False else {}),
+        **({"booleans": len(glyph["booleans"])} if glyph.get("booleans") else {}),
     }
 
 

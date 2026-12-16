@@ -21,6 +21,7 @@ import './ui/font/preview';
 import './ui/font/spacing';
 import './ui/font/metrics-dialog';
 import './ui/font/generate-dialog';
+import './ui/font/delta-dialog';
 import './ui/selections';
 import './ui/actions';
 import './ui/batch-export';

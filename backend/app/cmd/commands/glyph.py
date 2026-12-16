@@ -318,7 +318,7 @@ def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bo
 
 @command(
     "glyph.get", "Read Glyph",
-    "Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds.",
+    "Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. A glyph with live booleans lists its stack in booleans, and svgPath and bounds are the result.",
     params=(NAME, MASTER),
     read_only=True, destructive=False, idempotent=True,
 )
@@ -340,6 +340,11 @@ def get(doc, name: str, master: str = "") -> dict:
         if g.get("skins"):
             lm["skinPath"] = outline.svg_path({"contours": lm.get("skinOutline") or []}, glyphs)
         lm.pop("skinOutline", None)
+    if g.get("booleans"):
+        from app.cmd.commands.boolean import describe
+
+        live = describe(data, name, i)
+        out.update(booleanOperands=live["operands"], booleanNotes=live["notes"], booleanCompatible=live["compatible"])
     return out
 
 

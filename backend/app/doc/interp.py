@@ -185,7 +185,11 @@ def check(project: dict, names: list | None = None) -> dict:
             names_b = {a.get("name") for a in g.get("anchors", [])}
             if names_a != names_b:
                 issues.append({"kind": "anchors", "master": where, "text": "anchors differ: %s" % ", ".join(sorted((names_a ^ names_b) - {None})), "fix": False})
-        hard = [i for i in issues if i["kind"] in ("contours", "points", "types", "components", "local", "skins")]
+        if not issues and any(g.get("booleans") for _, g, _ in srcs):
+            from app.doc import booleans
+
+            issues += (booleans.check_glyph(project, name) or {}).get("issues", [])
+        hard = [i for i in issues if i["kind"] in ("contours", "points", "types", "components", "local", "skins", "boolean")]
         kinks = [] if hard or issues else _kinks(project, name, srcs)
         if issues or kinks:
             report.append({"glyph": name, "compatible": not hard and not issues, "issues": issues, "kinks": kinks})

@@ -7,7 +7,7 @@ import ufoLib2
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor
 
-from app.doc import fmark, model, outline, varc
+from app.doc import booleans, fmark, model, outline, varc
 from app.doc.model import ModelError
 
 FORMATS = ("ufo", "glyphs", "vfj")
@@ -845,6 +845,9 @@ def carry_notes(project: dict, kind: str) -> list:
 def export(project: dict, kind: str, folder: Path, version: int = 3) -> dict:
     if kind not in FORMATS:
         raise ModelError("The interchange formats are %s." % ", ".join(FORMATS))
+    live = booleans.has_any(project)
+    if kind != "ufo":
+        project = booleans.flat_project(project)
     project = model.check_project(copy.deepcopy(project))
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -855,6 +858,9 @@ def export(project: dict, kind: str, folder: Path, version: int = 3) -> dict:
     else:
         files = write_vfj(project, folder)
     notes = []
+    if live:
+        notes.append("Live booleans were kept as operands with their stack in each glyph's lib (%s), so FormMark reopens them live." % booleans.LIB if kind == "ufo"
+                     else "Live booleans were written as their results, since the format has no record for them.")
     if kind == "ufo" and len(project["masters"]) > 1 and not project["axes"]:
         notes.append("The project has masters but no axes, so no .designspace was written; each master is its own UFO.")
     notes += carry_notes(project, kind)

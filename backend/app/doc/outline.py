@@ -88,6 +88,14 @@ def draw_points(glyph: dict, pen) -> None:
 def draw(glyph: dict, glyphs: dict, pen, depth: int = 0) -> None:
     if depth > DEPTH:
         raise ModelError("Components nest too deeply or refer back to themselves.")
+    if glyph.get("booleans"):
+        from app.doc import booleans
+
+        try:
+            glyph = booleans.flat(glyph, glyphs, depth)
+        except ModelError as exc:
+            if "nest too deeply" in str(exc):
+                raise
     point_pen = PointToSegmentPen(pen)
     skinned = {s.get("contour") for s in glyph.get("skins") or []} if "skinOutline" in glyph else set()
     contours = [c for i, c in enumerate(glyph.get("contours", [])) if i not in skinned] + (glyph.get("skinOutline") or [] if skinned else [])

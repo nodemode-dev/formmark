@@ -1,4 +1,5 @@
 import { api } from '../../io/api';
+import { commands } from '../commands';
 import { el, q, setAttr, setClass, setHidden, setText, setTitle } from '../dom';
 import { noticeError } from '../notice';
 import type { Editor, NodeSize, ViewMode } from './editor';
@@ -14,7 +15,7 @@ const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-i
 <label class="ui-check" data-smooth><input type="checkbox" name="smooth">Smooth point</label></section>
 <section class="ui-insp-section" data-part="transform"><h3 class="ui-insp-head">Transform</h3>
 <div class="ui-insp-grid">${ROW('Rotate', 'rotate', 'value="15"')}<button class="ui-btn" type="button" data-do="rotate">Rotate</button>${ROW('Scale %', 'scale', 'value="110"')}<button class="ui-btn" type="button" data-do="scale">Scale</button>${ROW('Skew', 'skew', 'value="10"')}<button class="ui-btn" type="button" data-do="skew">Skew</button></div>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="flipH">Flip horizontal</button><button class="ui-btn" type="button" data-do="flipV">Flip vertical</button></div></section>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="flipH">Flip horizontal</button><button class="ui-btn" type="button" data-do="flipV">Flip vertical</button><button class="ui-btn" type="button" data-do="delta" title="Scale, condense or slant in every master while keeping the stems">Keep stems...</button></div></section>
 <section class="ui-insp-section" data-part="shapes"><h3 class="ui-insp-head">Shapes</h3>
 <div class="ui-insp-grid">${ROW('Corner', 'corner', 'value="0"')}${ROW('Sides', 'sides', 'value="6"')}${ROW('Star %', 'star', 'value="0"')}</div></section>
 <section class="ui-insp-section" data-part="view"><h3 class="ui-insp-head">View</h3>
@@ -153,6 +154,7 @@ export function mountInspector(ed: Editor): void {
       case 'skew': commitTransform(skew(v('skew'), 0)); break;
       case 'flipH': commitTransform(scale(-1, 1)); break;
       case 'flipV': commitTransform(scale(1, -1)); break;
+      case 'delta': commands.run('glyph.delta_transform_dialog'); break;
     }
   });
 }

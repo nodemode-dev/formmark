@@ -7,6 +7,7 @@ import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { mountAnchorsPanel } from './anchors-panel';
 import { mountAxesPanel } from './axes-panel';
+import { mountBooleanPanel } from './boolean-panel';
 import { mountColourPanel } from './colour-panel';
 import { mountSkinsPanel } from './skins-panel';
 import { mountVarcPanel } from './varc-panel';
@@ -75,6 +76,7 @@ function mount(main: HTMLElement): Editor {
   mountInspector(ed);
   mountDrawPanel(ed);
   mountTracePanel(ed);
+  mountBooleanPanel(ed);
   mountPathMenu(ed);
   mountAnchorsPanel(ed);
   mountGlyphInfo(ed);
