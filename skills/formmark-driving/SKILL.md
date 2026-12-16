@@ -24,6 +24,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | A font's info and vertical metrics, the glyph table, character sets and missing glyphs, sidebearings, tabular figures, metrics keys, the preview font | `sub-skills/font-basics/SUB-SKILL.md` |
 | Kerning groups, pairs, exceptions and locks, spacing and kerning proposals, OpenType feature code and generated features, icon ligatures | `sub-skills/kerning-and-features/SUB-SKILL.md` |
 | Axes and mappings, masters, named instances, interpolation and compatibility, alternate and intermediate layers, icon weight and optical size axes | `sub-skills/variable-fonts/SUB-SKILL.md` |
+| FormMark's TrueType hinting: zones and stem widths, manual hints per glyph, the autohinter, the pixel preview, building hinted TTFs | `sub-skills/truetype-hinting/SUB-SKILL.md` |
 | Building OTF, TTF, variable and web fonts, hinting, colour tables, icon fonts with CSS and cheatsheets, exporting icon files, app icons and code, presets, the export basket, installing test fonts | `sub-skills/build-and-export/SUB-SKILL.md` |
 | Working from a tab of the agent dock, beside a person in the open window | `sub-skills/agent-dock/SUB-SKILL.md` |
 

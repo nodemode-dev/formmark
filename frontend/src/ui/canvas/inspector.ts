@@ -167,7 +167,7 @@ export function mountInspector(ed: Editor): void {
 
   host.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-do], [data-mode], [data-nodes]');
-    if (!t) return;
+    if (!t || !host.contains(t)) return;
     if (t.dataset.mode) { ed.mode = t.dataset.mode as ViewMode; ed.saveView(); ed.invalidate('glyph', 'overlay'); paint(); return; }
     if (t.dataset.nodes) { ed.nodeSize = t.dataset.nodes as NodeSize; ed.saveView(); ed.invalidate('overlay'); paint(); return; }
     const v = (n: string): number => num(input(n).value) ?? 0;

@@ -40,25 +40,28 @@ def build_validate(doc, master: str = "") -> dict:
     return validate.check(data, model.master_index(data, master or None))
 
 
-@command("build.hinters", "Hinting Tools", "Say which hinting tools are ready: otfautohint for CFF fonts, and ttfautohint for TrueType, which FormMark downloads on request and checks against its record.",
+@command("build.hinters", "Hinting Tools", "Say which hinting tools are ready: otfautohint for CFF fonts, ttfautohint for TrueType, which FormMark downloads on request and checks against its record, and FormMark's own TrueType hinting, always ready.",
          params=(), read_only=True, destructive=False, idempotent=True)
 def build_hinters(doc) -> dict:
-    return {**hinting.status(), "jobs": jobs.state()}
+    return {**hinting.status(), "formmark": {"available": True, "licence": "Apache-2.0"}, "jobs": jobs.state()}
 
 
 @command("build.font", "Build Font",
          "Build the font: static OTF and TTF for each master, or each named instance marked static, a variable TTF or CFF2 OTF from the axes, with WOFF and WOFF2 beside them, optional automatic hinting and colour tables. Answers the files and notes; one build runs at a time.",
          params=(Param("formats", "string", "Any of otf, ttf, variable, cff2, woff, woff2, separated by commas; otf, ttf, woff2 when left out.", False, 200), FOLDER,
-                 Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, ttfautohint for TTF.", False),
+                 Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, and ttfautohint for TTF unless hinter says otherwise.", False),
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
-                 Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False)),
+                 Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False),
+                 Param("hinter", "string", "How static TTFs are hinted: none, ttfautohint, or formmark (each glyph's own TrueType hints, FormMark's autohinter for glyphs without them); ttfautohint when hint is true, none otherwise, when left out.", False, 12)),
          read_only=False, destructive=False, idempotent=False)
-def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False) -> dict:
+def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "") -> dict:
     data = doc.need()
     want = {f.strip().lower() for f in formats.split(",") if f.strip()}
     bad = want - {"otf", "ttf", "variable", "cff2", "woff", "woff2"}
     if bad:
         raise CommandError("Unknown formats: %s." % ", ".join(sorted(bad)))
+    if hinter not in ("", "none", "ttfautohint", "formmark"):
+        raise CommandError("hinter is none, ttfautohint or formmark.")
     report = validate.check(data)
     if report["errors"]:
         raise CommandError("Fix these first: %s" % "; ".join(e["text"] for e in report["errors"][:6]))
@@ -73,7 +76,7 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
         for fmt in ("otf", "ttf"):
             if fmt in want:
                 web = fmt == "ttf" or "ttf" not in want
-                r = fonts.build_static(data, out, fmt, hint, woff and web, woff2 and web, download, progress, cv, svg)
+                r = fonts.build_static(data, out, fmt, hint, woff and web, woff2 and web, download, progress, cv, svg, hinter)
                 files += r["files"]
                 notes += r["notes"]
         for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):
@@ -81,6 +84,8 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
                 r = fonts.build_variable(data, out, kind, woff, woff2, progress, cv, svg)
                 files += r["files"]
                 notes += r["notes"]
+                if hinter == "formmark" and fmt == "variable":
+                    notes.append("The variable TTF is left unhinted: FormMark's TrueType hints are built into static TTFs.")
         return {"folder": str(out), "files": files, "notes": notes, "warnings": [w["text"] for w in report["warnings"][:40]]}
 
     return _job("font build", work)

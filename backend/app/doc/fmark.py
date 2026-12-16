@@ -8,7 +8,7 @@ import ufoLib2
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor, Guideline
 
-from app.doc import model, outline
+from app.doc import model, outline, tthints
 from app.doc.model import ModelError
 
 SUFFIX = ".fmark"
@@ -36,6 +36,7 @@ def glyph_from_ufo(g) -> dict:
         **({"icon": copy.deepcopy(g.lib[ICON_LIB])} if isinstance(g.lib.get(ICON_LIB), dict) else {}),
         **({"mark": _mark_hex(g.lib["public.markColor"])} if isinstance(g.lib.get("public.markColor"), str) else {}),
         **({"metricsKeys": dict(g.lib[KEYS_LIB])} if isinstance(g.lib.get(KEYS_LIB), dict) else {}),
+        **({"ttHints": tthints.loose_hints(g.lib[tthints.GLYPH_LIB])} if isinstance(g.lib.get(tthints.GLYPH_LIB), list) and g.lib[tthints.GLYPH_LIB] else {}),
     }
 
 
@@ -65,7 +66,11 @@ def master_from_ufo(font, name: str, location: dict) -> dict:
     glyphs = {g.name: glyph_from_ufo(g) for g in font}
     for n in skip & set(glyphs):
         glyphs[n]["export"] = False
-    return {"name": name, "location": dict(location), "info": info, "glyphs": glyphs, "kerning": kerning}
+    out = {"name": name, "location": dict(location), "info": info, "glyphs": glyphs, "kerning": kerning}
+    hinting = tthints.loose_settings(font.lib.get(tthints.FONT_LIB))
+    if hinting is not None:
+        out["ttHinting"] = hinting
+    return out
 
 
 def ufo_from_master(master: dict, project: dict):
@@ -91,7 +96,11 @@ def ufo_from_master(master: dict, project: dict):
             g.lib["public.markColor"] = _mark_ufo(data["mark"])
         if data.get("metricsKeys"):
             g.lib[KEYS_LIB] = dict(data["metricsKeys"])
-    skip = [n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
+        if data.get("ttHints"):
+            g.lib[tthints.GLYPH_LIB] = copy.deepcopy(data["ttHints"])
+    if isinstance(master.get("ttHinting"), dict):
+        font.lib[tthints.FONT_LIB] = copy.deepcopy(master["ttHinting"])
+    skip =[n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
     if skip:
         font.lib["public.skipExportGlyphs"] = skip
     for left, rights in master.get("kerning", {}).items():

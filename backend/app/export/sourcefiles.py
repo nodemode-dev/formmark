@@ -17,7 +17,7 @@ GLYPH_FIELDS = ("unicodes", "width", "contours", "components", "anchors", "guide
 FIELD_WORDS = {
     "unicodes": "Unicode values", "width": "advance widths", "contours": "outlines", "components": "components", "anchors": "anchors",
     "guidelines": "glyph guides", "note": "glyph notes", "mark": "glyph mark colours", "export": "export flags",
-    "icon": "icon data (strokes, colour layers, tags)", "metricsKeys": "metrics keys",
+    "icon": "icon data (strokes, colour layers, tags)", "metricsKeys": "metrics keys", "ttHints": "TrueType hints",
 }
 FONT_INFO = {
     "copyright": "copyright", "trademark": "trademark", "note": "note", "openTypeNameDesigner": "designer",

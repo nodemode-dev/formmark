@@ -30,6 +30,7 @@ import './ui/font/features-view';
 import './ui/canvas/index';
 import './ui/canvas/match-moves';
 import './ui/canvas/stem-overlay';
+import './ui/canvas/hint-panel';
 import './ui/font/compare-fonts';
 import './ui/font/glyph-set-check';
 import './ui/font/stem-analytics';

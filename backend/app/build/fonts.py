@@ -8,7 +8,7 @@ from fontTools.designspaceLib import DesignSpaceDocument
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
-from app.build import colour, hinting
+from app.build import colour, hinting, tthint
 from app.core import config
 from app.doc import features, fmark, interp, model, paths
 
@@ -156,25 +156,30 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
     return files
 
 
-def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
+def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False, hinter: str = "") -> dict:
     files, notes = [], _limits(fmt)
     overlaps = paths.available()
+    tt = hinter or ("ttfautohint" if hint else "none")
     for style, source, i in static_sources(project):
         if progress:
             progress("Building %s %s" % (style, fmt.upper()))
         ufo = ufo_for(source, i, style)
         writers = _writers(source)
+        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if fmt == "otf":
             font = ufo2ft.compileOTF(ufo, removeOverlaps=overlaps, optimizeCFF=_cff_level(), featureWriters=writers)
+        elif tt == "formmark":
+            report: dict = {}
+            font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers, postProcessorClass=tthint.post_processor(source, i, report))
+            notes.append(tthint.note(path.name, report))
         else:
             font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers)
-        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if colour_version is not None:
             tables = colour.add_colour(font, source, colour_version, svg, i)
             if tables:
                 notes.append("%s has %s" % (path.name, ", ".join(tables)))
         font.save(path)
-        if hint:
+        if hint and fmt == "otf" or fmt == "ttf" and tt == "ttfautohint":
             try:
                 notes.append("%s hinted by %s" % (path.name, hinting.hint_otf(path) if fmt == "otf" else hinting.hint_ttf(path, download, progress)))
             except Exception as exc:

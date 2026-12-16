@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## TrueType hints panel, tool and canvas marks · 0.19.0 (src/ui/canvas/hint-panel.ts, src/ui/canvas/inspector.ts, src/ui/font/build-dialog.ts, src/main.ts, src/styles/canvas.css)
+
+Issue #19. The TrueType hints section is built once at the end of the inspector with every part at its final size (two fixed 128x150 canvases, reserved note lines, a fixed-height pooled hint list), so fetching the list and the preview never moves anything; the pixel grids are drawn on canvas from the engine's `hint.preview`, with the outline over them, so the window shows exactly what the engine's interpreter renders. The rail tool picks up to three points in order and selects hints by their marks; the marks are pooled SVG in the overlay layer, y hints in the accent colour and x hints in `--ok`. The zones dialog fills its rows before it opens to avoid a shift. The inspector's click handler matched `[data-mode]` on `main[data-mode="edit"]` above the inspector, so a click on any button in another inspector section set the view mode to edit and hid the glyph fill; it now ignores matches outside the inspector. The build dialog's hinting is one select: none, ttfautohint, or FormMark.
+
 ## Quick Measurements on the glyph canvas · 0.18.0 (index.html, src/ui/canvas/measure.ts, src/ui/canvas/measure-hud.ts, src/ui/canvas/index.ts, src/styles/measure.css)
 
 Issue #19, the measuring half. The HUD (`.ui-mhud`) and its canvas group (`[data-layer="measure"]`) are made once when the shell mounts, inside the stage and before the editor is first shown. They are filled in place: sixteen rows exist from the start, used from the top so a visible row never moves, and the HUD itself moves only by `transform`, with its size from a ResizeObserver. Nothing is created per pointer move and nothing in the layout shifts (checked with a layout-shift observer at 4x CPU and slow network). The module listens to the canvas, the editor's renders and the snap settings, and reads `ed.draft` and `ed.sel`. It never edits the editor or the tools, so the snap work in editor.ts and tools.ts and the readout stay apart.

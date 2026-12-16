@@ -279,6 +279,11 @@ def instance_project(project: dict, location: dict, names: list | None = None, d
         if round(v):
             kern.setdefault(l, {})[r] = outline._num(round(v))
     master = {"name": "Instance", "location": loc, "info": copy.deepcopy(first["info"]), "glyphs": glyphs, "kerning": kern}
+    from app.doc.tthints import blend
+
+    hinting = blend(project, sc)
+    if hinting is not None:
+        master["ttHinting"] = hinting
     out["masters"] = [master]
     out["axes"] = []
     out["sparse"] = []

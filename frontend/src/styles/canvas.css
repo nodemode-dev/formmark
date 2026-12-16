@@ -123,3 +123,35 @@
 .ui-keys-table th { padding: var(--space-2) 0 var(--space-1); color: var(--text-secondary); font-weight: var(--fw-bold); text-align: left; }
 .ui-keys-table td { padding: var(--space-hair) 0; color: var(--text-primary); }
 .ui-keys-table td + td { color: var(--text-muted); font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+
+.ui-tth-size { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; gap: var(--space-2); align-items: end; }
+.ui-tth-ppem { color: var(--text-primary); font-size: var(--fs-12); font-variant-numeric: tabular-nums; text-align: right; }
+.ui-tth-previews { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.ui-tth-fig { display: grid; gap: var(--space-hair); margin: 0; justify-items: center; color: var(--text-muted); font-size: var(--fs-11); }
+.ui-tth-canvas { width: 128px; height: 150px; max-width: 100%; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-xs); }
+.ui-tth-state, .ui-tth-picks { min-height: 2.8em; }
+.ui-tth-cmds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); }
+.ui-tth-cmds > .ui-btn { min-width: 0; padding: 0 var(--space-1); font-size: var(--fs-11); }
+.ui-tth-list { height: 168px; overflow-y: auto; display: grid; align-content: start; gap: var(--space-hair); padding: var(--space-1); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-xs); background: var(--bg-input); }
+.ui-tth-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); align-items: center; min-height: var(--ctl-sm); padding: 0 var(--space-1); border-radius: var(--radius-xs); color: var(--text-secondary); font-size: var(--fs-11); cursor: pointer; }
+.ui-tth-row:hover { background: var(--bg-hover); }
+.ui-tth-row.is-selected { background: var(--accent-soft); color: var(--text-primary); }
+.ui-tth-row.is-missing .ui-tth-text { color: var(--warn); }
+.ui-tth-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-tth-row .ui-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
+.ui-tth-mark { fill: none; stroke-width: 1.4; pointer-events: none; }
+.ui-tth-mark.is-y { stroke: var(--accent-color); }
+.ui-tth-mark.is-x { stroke: var(--ok); }
+.ui-tth-mark.is-ip, .ui-tth-mark.is-shift { stroke-dasharray: 4 3; }
+.ui-tth-mark.is-final { stroke-dasharray: 2 2; }
+.ui-tth-mark.is-selected { stroke: var(--text-primary); stroke-width: 2.2; }
+.ui-tth-pick { fill: none; stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 3 2; pointer-events: none; }
+.ui-tth-label { font-size: var(--fs-11); font-family: var(--font-mono); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.ui-tth-label.is-y { fill: var(--accent-ink); }
+.ui-tth-label.is-x { fill: var(--ok); }
+.ui-tth-label.is-selected, .ui-tth-label.is-pick { fill: var(--text-primary); }
+.ui-tth-zlist { display: grid; gap: var(--space-1); }
+.ui-tth-zrow { display: grid; grid-template-columns: minmax(0, 1.4fr) 4.5em minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-1); align-items: center; }
+.ui-tth-zrow.is-head { color: var(--text-muted); font-size: var(--fs-11); }
+.ui-tth-zrow[hidden] { display: none; }
+.ui-tth-zrow .ui-input { height: var(--ctl-sm); min-width: 0; }
