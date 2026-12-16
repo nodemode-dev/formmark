@@ -14,6 +14,10 @@ HELP = """usage: formmark-engine <command> [options]
   batch FILE|-                       run a JSON list of {command, params} steps as one undo step
   prompt [NAME] [PARAMS]             list the agent prompts, or print one filled in
   resource list|URI                  list the formmark:// resources, or read one (PNG as base64)
+  script FILE.py [ARGS] [--project PATH] [--output PATH] [--dry-run] [--json]
+                                     run a Python script with no window: open the project, run
+                                     the script, save the project (in place, or to --output);
+                                     ARGS are key=value words or a JSON object for formmark.args
   mcp [--connect HOST:PORT|auto] [--headless]
                                      MCP server on standard input and output: a bridge to the
                                      running engine when one answers, else headless
@@ -286,8 +290,111 @@ def cmd_resource(pos: list, opts: dict) -> dict:
     return found
 
 
+AGENT_SHELL = ("FORMMARK_TAB_TOKEN", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE")
+
+
+def _confirm_from_agent_shell(source, lines: int) -> None:
+    found = [v for v in AGENT_SHELL if os.environ.get(v)]
+    if not found:
+        return
+    if not sys.stdin.isatty():
+        raise Failed("This command line runs inside an agent program (%s), and a script runs with the person's rights, so it was not run. "
+                     "An agent runs scripts with script.run through FormMark's MCP server, which asks the person in the window; "
+                     "or the person runs this command in their own terminal." % ", ".join(found))
+    err("%s (%d lines) was started from inside an agent program. Read it first; run it? Type yes to run." % (source, lines))
+    if sys.stdin.readline().strip().lower() != "yes":
+        raise Failed("Not run: the person did not type yes.")
+
+
+def cmd_script(pos: list, opts: dict) -> dict | None:
+    from pathlib import Path
+
+    if not pos:
+        raise Usage("script needs a .py file.")
+    source = _here(pos[0])
+    if source.suffix.lower() != ".py" or not source.is_file():
+        raise Usage("%s is not a .py file." % source)
+    try:
+        code = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Usage("%s could not be read: %s." % (source, exc))
+    words = pos[1:]
+    args_text = words[0] if len(words) == 1 and words[0].lstrip().startswith("{") else " ".join(_quote(w) for w in words)
+    _confirm_from_agent_shell(source, code.count("\n") + 1)
+    if opts.get("--settings-dir") is None:
+        os.environ["FORMMARK_DATA_DIR"] = tempfile.mkdtemp(prefix="formmark-script-")
+    from app.cmd import registry, runner
+    from app.doc import events
+    from app.scripting import engine as scripts
+
+    project, output, dry, as_json = opts.get("--project"), opts.get("--output"), bool(opts.get("--dry-run")), bool(opts.get("--json"))
+    try:
+        if project:
+            runner.run("project.open", {"path": str(_here(project))})
+        found, rest = scripts.parse_args(args_text)
+        out, mistakes = sys.__stdout__, sys.__stderr__
+
+        def show(m: dict) -> None:
+            if m.get("type") != "script" or as_json:
+                return
+            if m.get("out"):
+                out.write(m["out"])
+                out.flush()
+            p = m.get("progress")
+            if p and p.get("text") and mistakes.isatty():
+                mistakes.write("\r%3d%% %s\033[K" % (round(p["fraction"] * 100), p["text"][:60]))
+                mistakes.flush()
+
+        events.subscribe(show)
+        item = scripts.start(code, source.name, found, rest, "command line", not dry)
+        try:
+            while not item.done.wait(0.2):
+                pass
+        except KeyboardInterrupt:
+            item.stop()
+            item.done.wait(10)
+        events.unsubscribe(show)
+        summary = item.view(0 if not as_json else scripts.OUTPUT_MAX)
+        if item.state == "done" and item.paths and not dry:
+            if output:
+                r = runner.run("project.save_as", {"path": str(_here(output))})
+            elif project:
+                r = runner.run("project.save", {})
+            else:
+                r = None
+            if r is not None:
+                summary["saved"] = r["result"].get("path") if isinstance(r.get("result"), dict) else None
+    except (LookupError, registry.CommandError) as exc:
+        raise Failed(str(exc))
+    if as_json:
+        return summary
+    if summary["traceback"]:
+        err(summary["traceback"].rstrip())
+    changed = len(summary["changedGlyphs"])
+    tail = "" if not summary.get("saved") else ", saved %s" % summary["saved"]
+    err("%s: %s in %.2f s, %d glyph%s changed%s%s" % (source.name, summary["state"], summary["seconds"], changed, "" if changed == 1 else "s",
+                                                   " (dry run, nothing kept)" if dry and summary["state"] != "error" else "", tail))
+    if summary["state"] != "done" and not (dry and summary["state"] == "checked"):
+        raise Failed(summary["error"] or "The script did not finish.")
+    return None
+
+
+def _here(text: str):
+    from pathlib import Path
+
+    p = Path(text).expanduser()
+    return (p if p.is_absolute() else Path(os.environ.get("FORMMARK_CALLER_DIR") or os.getcwd()) / p).resolve()
+
+
+def _quote(word: str) -> str:
+    import shlex
+
+    return shlex.quote(word)
+
+
 COMMANDS = {"commands": cmd_commands, "run": cmd_run, "doc": cmd_doc, "undo": history("undo"), "redo": history("redo"),
-            "batch": cmd_batch, "prompt": cmd_prompt, "resource": cmd_resource}
+            "batch": cmd_batch, "prompt": cmd_prompt, "resource": cmd_resource, "script": cmd_script}
+SPLITS = {"script": (("--settings-dir", "--project", "--output"), ("--compact", "--dry-run", "--json"))}
 
 
 def main(argv: list) -> int:
@@ -306,11 +413,13 @@ def main(argv: list) -> int:
         err("Unknown command %s. Run formmark-engine --help." % name)
         return EXIT_USAGE
     try:
-        pos, opts = split(argv[1:])
+        pos, opts = split(argv[1:], *SPLITS.get(name, ()))
         settings_dir(opts)
         if name == "mcp":
             return cmd_mcp(pos, opts)
-        out(COMMANDS[name](pos, opts), bool(opts.get("--compact")))
+        answer = COMMANDS[name](pos, opts)
+        if answer is not None:
+            out(answer, bool(opts.get("--compact")))
         return EXIT_OK
     except Usage as exc:
         err("formmark-engine %s: %s" % (name, exc))

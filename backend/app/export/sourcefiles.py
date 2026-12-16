@@ -155,6 +155,7 @@ def to_gsfont(project: dict, version: int = 3):
         if cls.name in seen:
             gs.classes.remove(cls)
         seen.add(cls.name)
+    metrics_keys(gs, project)
     gs.format_version = 2 if version == 2 else 3
     add_smart_components(gs, project)
     return gs
@@ -264,6 +265,39 @@ def restore_smart(gs, sources: list) -> None:
                 ufo.lib[fmark.LOCAL_LIB] = local
 
 
+KEY_ATTRS = (("left", "leftMetricsKey"), ("right", "rightMetricsKey"), ("width", "widthMetricsKey"))
+
+
+def metrics_keys(gs, project: dict) -> None:
+    ids = [m.id for m in gs.masters]
+    for glyph in gs.glyphs:
+        per = [(m["glyphs"].get(glyph.name) or {}).get("metricsKeys") or {} for m in project["masters"]]
+        if not any(per):
+            continue
+        first = per[0]
+        for side, attr in KEY_ATTRS:
+            setattr(glyph, attr, first.get(side) or None)
+        for mid, keys in zip(ids, per):
+            layer = glyph.layers[mid]
+            if layer is None:
+                continue
+            if fmark.KEYS_LIB in layer.userData:
+                del layer.userData[fmark.KEYS_LIB]
+            if keys != first:
+                for side, attr in KEY_ATTRS:
+                    setattr(layer, attr, keys.get(side) or None)
+
+
+def read_metrics_keys(glyph, layer) -> dict:
+    out = {}
+    for side, attr in KEY_ATTRS:
+        value = getattr(layer, attr, None) or getattr(glyph, attr, None)
+        if isinstance(value, str) and value.strip():
+            text = value.strip()
+            out[side] = text if text.startswith("=") else "=" + text
+    return out
+
+
 def write_glyphs(project: dict, folder: Path, version: int = 3) -> list[Path]:
     gs = to_gsfont(project, version)
     path = Path(folder) / (stem(project) + ".glyphs")
@@ -293,6 +327,9 @@ def glyphs_extras(gs, ds) -> None:
             layer = glyph.layers[master.id]
             if layer is None:
                 continue
+            keys = read_metrics_keys(glyph, layer)
+            if keys and fmark.KEYS_LIB not in ufo.lib:
+                ufo.lib[fmark.KEYS_LIB] = keys
             if not ufo.guidelines:
                 for guide in layer.guides or []:
                     pos = guide.position

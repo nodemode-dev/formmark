@@ -19,6 +19,8 @@ Every command in the catalogue is also a tool named `cmd_` and the command with 
 
 Reads that suit agents: `cmd_agent_glyphs` (one line per glyph), `cmd_agent_kerning`, `cmd_agent_metrics`, and `cmd_agent_window` for what you have open.
 
+`cmd_script_run` runs a Python script on the project (see [[Scripting]]). It runs with your rights, so you are asked every time, with the script open in the Scripting page to read first.
+
 ## Prompts
 
 `make_icon_set`, `space_font` and `build_release` give an agent a plan for each job, written against the real commands.

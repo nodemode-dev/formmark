@@ -20,7 +20,9 @@ def run(name: str, params=None) -> dict:
 def _run(entry, clean: dict, doc) -> dict:
     token = outline.FONT.set(doc.data)
     try:
-        if entry.read_only or entry.session:
+        if entry.unlocked:
+            result = entry.run(doc, **clean)
+        elif entry.read_only or entry.session:
             with doc.lock:
                 result = entry.run(doc, **clean)
         else:
@@ -36,7 +38,7 @@ def run_batch(steps: list, label: str = "") -> dict:
         entry = registry.resolve(step.get("command", ""))
         if entry is None:
             raise LookupError("Step %d: there is no command %s." % (i + 1, step.get("command")))
-        if entry.session or entry.window_only:
+        if entry.session or entry.window_only or entry.unlocked:
             raise CommandError("Step %d: %s cannot run in a batch; run it on its own." % (i + 1, entry.name))
         entries.append((entry, entry.clean(step.get("params") or {})))
     doc = document()

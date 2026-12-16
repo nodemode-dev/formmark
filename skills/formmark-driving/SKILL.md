@@ -29,6 +29,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | Glyph axes and glyph layers, variable components, skins on skeleton paths, VARC builds and what source exports carry of them | `sub-skills/variable-components-and-skins/SUB-SKILL.md` |
 | Building OTF, TTF, variable and web fonts, hinting, colour tables, icon fonts with CSS and cheatsheets, exporting icon files, app icons and code, presets, the export basket, installing test fonts | `sub-skills/build-and-export/SUB-SKILL.md` |
 | Working from a tab of the agent dock, beside a person in the open window | `sub-skills/agent-dock/SUB-SKILL.md` |
+| Python scripts on the project with `script.run` and the formmark API: loops over many glyphs, sidebearings, anchors, renames, batch kerning, builds | `sub-skills/scripting/SUB-SKILL.md` |
 
 ## Core loop
 

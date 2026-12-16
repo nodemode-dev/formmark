@@ -10,6 +10,7 @@ if /i "%CMD%"=="antigravity" goto :arm
 if /i "%CMD%"=="grok" goto :arm
 if /i "%CMD%"=="cli" goto :to_engine
 if /i "%CMD%"=="mcp" goto :to_engine
+if /i "%CMD%"=="script" goto :to_engine
 if /i "%CMD%"=="agents" goto :to_agents
 set "ARG=%~2"
 if "%CMD%"=="" set "CMD=boot"
@@ -54,5 +55,5 @@ exit /b 0
 :usage
 echo formmark.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build [--config file] ^| doctor ^| mcp ^| cli [command] ^| agents sync^|check^|status^|install [--dry-run] ^| claude^|codex^|cursor^|antigravity^|grok [--print-config] ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config file] ^| doctor ^| mcp ^| cli [command] ^| script file.py --project path ^| agents sync^|check^|status^|install [--dry-run] ^| claude^|codex^|cursor^|antigravity^|grok [--print-config] ^| clean [--all] ^| version ^| help
 exit /b 0

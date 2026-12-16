@@ -404,7 +404,7 @@ export class MenuBar {
 const ENGINE_MENU: Record<string, string> = {
   file: 'File', doc: 'File', project: 'File', export: 'File', edit: 'Edit', view: 'View', glyph: 'Glyph', layer: 'Glyph', colour: 'Glyph', path: 'Path',
   font: 'Font', axis: 'Font', master: 'Font', instance: 'Font', interp: 'Font', build: 'Font', kern: 'Kerning', assist: 'Kerning',
-  features: 'Features', icon: 'Icon', library: 'Icon', agent: 'Help', help: 'Help',
+  features: 'Features', icon: 'Icon', library: 'Icon', agent: 'Help', help: 'Help', script: 'File',
 };
 const engineMenu = (c: CatalogueCommand): string => ENGINE_MENU[c.name.split('.')[0]] ?? 'Edit';
 

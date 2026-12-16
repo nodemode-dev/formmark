@@ -11,6 +11,7 @@ const NAV: Record<NavGroup, NavItem[]> = {
     { cmd: 'view.home', label: 'Home', art: 'home', page: 'home' },
     { cmd: 'library.open_view', label: 'Icon Library', art: 'library', page: 'library' },
     { cmd: 'view.commands', label: 'Commands', art: 'command', page: 'commands' },
+    { cmd: 'scripting.view', label: 'Scripting', art: 'script', page: 'scripting' },
   ],
   project: [
     { cmd: 'font.info_dialog', label: 'Font Info', art: 'info', kind: 'font' },
@@ -33,8 +34,8 @@ const NAV: Record<NavGroup, NavItem[]> = {
   ],
 };
 
-const PAGES = ['library', 'kerning', 'features', 'commands'] as const;
-const TITLES: Record<string, string> = { library: 'Icon Library', kerning: 'Kerning', features: 'Feature Code', commands: 'Commands' };
+const PAGES = ['library', 'kerning', 'features', 'commands', 'scripting'] as const;
+const TITLES: Record<string, string> = { library: 'Icon Library', kerning: 'Kerning', features: 'Feature Code', commands: 'Commands', scripting: 'Scripting' };
 
 const SIDE_KEY = 'formmark.side';
 

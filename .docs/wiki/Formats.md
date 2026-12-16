@@ -34,7 +34,7 @@ Anything imported opens as a new unsaved project.
 | Format | Notes |
 | --- | --- |
 | UFO 3 | One `.ufo` per master, and a `.designspace` 5 file with axes, masters, instances, sparse layers and rules when the font has axes. |
-| `.glyphs` file | One file in format version 3, or 2 on request, through glyphsLib. |
+| `.glyphs` file | One file in format version 3, or 2 on request, through glyphsLib. Metrics expressions are written as the format's own left, right and width metrics keys (per layer where a master's keys differ) and read back from them. |
 | VFJ | One JSON font source with every master as a layer of each glyph. |
 
 Every export is read back with FormMark's own importer and compared with the project; whatever the format could not keep (icon set settings, substitution rules in a `.glyphs` or VFJ file, FormMark's feature settings) is listed in the result instead of being dropped silently.

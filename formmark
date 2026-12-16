@@ -21,6 +21,8 @@ usage: ./formmark [command] [options]
   doctor                check the toolchain, installs and ports
   mcp                   the engine's MCP server over stdio
   cli [command] [args]  run a catalogue command from the command line
+  script FILE.py [args] --project PATH.fmark [--output PATH] [--dry-run] [--json]
+                        run a Python script on a project with no window, then save it
   agents sync|check|status|install [--dry-run]
                         mirror skills into .claude/skills and .agents/skills and write agents/manifest.json;
                         check the kit; say per program what FormMark has given it (status [--json]);
@@ -54,6 +56,7 @@ case "$cmd" in
   doctor) exec setup/doctor "$@" ;;
   mcp) exec setup/mcp "$@" ;;
   cli) exec setup/cli "$@" ;;
+  script) exec setup/cli script "$@" ;;
   agents) exec setup/agents "$@" ;;
   claude|codex|cursor|antigravity|grok) exec "setup/$cmd" "$@" ;;
   clean) exec setup/clean "$@" ;;

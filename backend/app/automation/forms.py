@@ -38,7 +38,8 @@ def command_hints(entry) -> dict:
     return hints(title=entry.title, read_only=entry.read_only, destructive=destructive, idempotent=idempotent, open_world=False)
 
 
-DISK = ("build.", "export.icons", "export.sfd", "export.bdf", "export.eot", "export.ufo", "export.glyphs", "export.vfj", "project.save", "project.save_as", "library.export", "library.backup", "library.restore")
+DISK = ("build.", "export.icons", "export.sfd", "export.bdf", "export.eot", "export.ufo", "export.glyphs", "export.vfj", "project.save", "project.save_as", "library.export", "library.backup", "library.restore",
+        "script.run", "script.save", "script.delete")
 READS_ONLY = ("build.validate", "build.hinters", "build.verify")
 SAMPLES = {
     "name": "A", "names": "A B C", "glyph": "A", "left": "T", "right": "o", "pairs": "T o, A V", "kind": "font",
@@ -85,7 +86,9 @@ def example(entry) -> dict:
 def command_tools() -> list[dict]:
     out = []
     for entry in registry.commands():
-        if writes_disk(entry.name):
+        if entry.name == "script.run":
+            note = " Runs Python code with the person's rights, so the person is asked every time, even from a FormMark tab, with the script open in the window's Scripting panel; one undo step."
+        elif writes_disk(entry.name):
             note = " Writes files on disk, so the person is asked first with every argument shown, even from a FormMark tab."
         elif entry.read_only:
             note = " Only reads."

@@ -23,4 +23,5 @@ export const host = {
   pickProject: () => invoke<string | null>('plugin:dialog|open', { options: { title: 'Open a FormMark project (.fmark)', directory: true, multiple: false } }),
   pickFont: () => invoke<string | null>('plugin:dialog|open', { options: { title: 'Import a font or font source', directory: false, multiple: false, filters: [FONT_FILES] } }),
   pickSave: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save the project as', defaultPath: `${name}.fmark` } }),
+  pickScriptSave: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save the script as', defaultPath: name, filters: [{ name: 'Python script', extensions: ['py'] }] } }),
 };

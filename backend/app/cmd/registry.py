@@ -47,6 +47,7 @@ class Command:
     destructive: bool | None = None
     idempotent: bool | None = None
     session: bool = False
+    unlocked: bool = False
 
     def entry(self) -> dict:
         out = {"name": self.name, "title": self.title, "summary": self.summary, "params": [p.entry() for p in self.params], "readOnly": self.read_only}
@@ -93,10 +94,10 @@ COMMANDS: dict[str, Command] = {}
 
 
 def command(name: str, title: str, summary: str, params=(), read_only: bool = False, window_only: bool = False,
-            destructive: bool | None = None, idempotent: bool | None = None, session: bool = False):
+            destructive: bool | None = None, idempotent: bool | None = None, session: bool = False, unlocked: bool = False):
     def wrap(fn):
         COMMANDS[name] = Command(name, title, summary, fn, tuple(params), read_only, window_only=window_only,
-                                 destructive=destructive, idempotent=idempotent, session=session)
+                                 destructive=destructive, idempotent=idempotent, session=session, unlocked=unlocked)
         return fn
 
     return wrap

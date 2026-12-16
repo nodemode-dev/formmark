@@ -27,6 +27,7 @@ import './ui/font/icon-axes';
 import './ui/font/build-dialog';
 import './ui/font/kerning';
 import './ui/font/features-view';
+import './ui/scripting';
 import './ui/canvas/index';
 import './ui/canvas/match-moves';
 import './ui/canvas/stem-overlay';

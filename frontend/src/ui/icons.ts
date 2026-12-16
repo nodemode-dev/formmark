@@ -80,6 +80,7 @@ export const ICONS: Record<string, string> = {
   paintSweep: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M12 12V7M12 12l4.3 2.5M12 12l-4.3 2.5"/><path d="M12 7a5 5 0 0 1 4.3 7.5" opacity="0.5"/>'),
   bitmap: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 12h15M12 4.5v15M8.25 4.5v15M15.75 4.5v15M4.5 8.25h15M4.5 15.75h15" opacity="0.45"/>'),
   svgSource: s('<path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 5l-3 14"/>'),
+  script: s('<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M10 11l-2 2 2 2M14 11l2 2-2 2"/>'),
 };
 
 export function icon(name: string): string {
