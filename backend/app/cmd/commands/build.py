@@ -52,9 +52,10 @@ def build_hinters(doc) -> dict:
                  Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, and ttfautohint for TTF unless hinter says otherwise.", False),
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
                  Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False),
-                 Param("hinter", "string", "How static TTFs are hinted: none, ttfautohint, or formmark (each glyph's own TrueType hints, FormMark's autohinter for glyphs without them); ttfautohint when hint is true, none otherwise, when left out.", False, 12)),
+                 Param("hinter", "string", "How static TTFs are hinted: none, ttfautohint, or formmark (each glyph's own TrueType hints, FormMark's autohinter for glyphs without them); ttfautohint when hint is true, none otherwise, when left out.", False, 12),
+                 Param("varc", "boolean", "true keeps variable components in the variable TTF as a VARC table, with glyph axes as hidden axes and decomposed outlines beside them; static fonts always have them decomposed.", False)),
          read_only=False, destructive=False, idempotent=False)
-def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "") -> dict:
+def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "", varc: bool = False) -> dict:
     data = doc.need()
     want = {f.strip().lower() for f in formats.split(",") if f.strip()}
     bad = want - {"otf", "ttf", "variable", "cff2", "woff", "woff2"}
@@ -81,7 +82,7 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
                 notes += r["notes"]
         for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):
             if fmt in want:
-                r = fonts.build_variable(data, out, kind, woff, woff2, progress, cv, svg)
+                r = fonts.build_variable(data, out, kind, woff, woff2, progress, cv, svg, varc)
                 files += r["files"]
                 notes += r["notes"]
                 if hinter == "formmark" and fmt == "variable":

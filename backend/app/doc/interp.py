@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from fontTools.varLib.models import VariationModel, normalizeLocation, piecewiseLinearMap
 
-from app.doc import outline
+from app.doc import outline, varc
 from app.doc.model import ModelError
 
 
@@ -150,10 +150,13 @@ def check(project: dict, names: list | None = None) -> dict:
     targets = names or project["glyphOrder"]
     for name in targets:
         srcs = sources(project, name)
+        local = varc.check_glyph(name, srcs, None) if srcs else []
         if len(srcs) < 2:
+            if local:
+                report.append({"glyph": name, "compatible": False, "issues": local, "kinks": []})
             continue
         ref = srcs[0][1]
-        issues = []
+        issues = local
         for loc, g, where in srcs[1:]:
             rc, gc = ref.get("contours", []), g.get("contours", [])
             if len(rc) != len(gc):
@@ -182,7 +185,7 @@ def check(project: dict, names: list | None = None) -> dict:
             names_b = {a.get("name") for a in g.get("anchors", [])}
             if names_a != names_b:
                 issues.append({"kind": "anchors", "master": where, "text": "anchors differ: %s" % ", ".join(sorted((names_a ^ names_b) - {None})), "fix": False})
-        hard = [i for i in issues if i["kind"] in ("contours", "points", "types", "components")]
+        hard = [i for i in issues if i["kind"] in ("contours", "points", "types", "components", "local", "skins")]
         kinks = [] if hard or issues else _kinks(project, name, srcs)
         if issues or kinks:
             report.append({"glyph": name, "compatible": not hard and not issues, "issues": issues, "kinks": kinks})
@@ -228,11 +231,20 @@ def instance_glyph(project: dict, name: str, location: dict, design_coords: bool
             p["x"] = outline._num(round(sum(s * g["contours"][ci][pi]["x"] for s, (_, g, _) in zip(sc, srcs)), 2))
             p["y"] = outline._num(round(sum(s * g["contours"][ci][pi]["y"] for s, (_, g, _) in zip(sc, srcs)), 2))
     out["width"] = outline._num(round(sum(s * g.get("width", 0) for s, (_, g, _) in zip(sc, srcs)), 2))
-    for ki, comp in enumerate(out.get("components", [])):
-        tr = []
-        for t in range(6):
-            tr.append(outline._num(round(sum(s * (g["components"][ki].get("transform") or outline.IDENTITY)[t] for s, (_, g, _) in zip(sc, srcs)), 4)))
-        comp["transform"] = tr
+    out["components"] = varc.blend_components([g for _, g, _ in srcs], sc)
+    if ref.get("localMasters"):
+        local = []
+        for li, lm in enumerate(ref["localMasters"]):
+            many = [next((x for x in g.get("localMasters") or [] if x.get("name") == lm.get("name")), lm) for _, g, _ in srcs]
+            try:
+                local.append(dict(varc.blend_glyph(many, sc), name=lm.get("name"), location=copy.deepcopy(lm.get("location") or {})))
+            except ModelError:
+                local.append(copy.deepcopy(lm))
+        out["localMasters"] = local
+    if "skinOutline" in ref:
+        many = [g.get("skinOutline") or [] for _, g, _ in srcs]
+        if all(varc.shape(m) == varc.shape(many[0]) for m in many[1:]):
+            out["skinOutline"] = varc._blend_points(many[0], many, sc)
     common = set.intersection(*[{a.get("name") for a in g.get("anchors", [])} for _, g, _ in srcs])
     anchors = []
     for a in ref.get("anchors", []):

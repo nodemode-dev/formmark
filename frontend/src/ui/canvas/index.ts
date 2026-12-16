@@ -8,6 +8,8 @@ import { projectStore } from '../project-store';
 import { mountAnchorsPanel } from './anchors-panel';
 import { mountAxesPanel } from './axes-panel';
 import { mountColourPanel } from './colour-panel';
+import { mountSkinsPanel } from './skins-panel';
+import { mountVarcPanel } from './varc-panel';
 import { mountContext } from './context';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
@@ -74,6 +76,8 @@ function mount(main: HTMLElement): Editor {
   mountIconPanel(ed);
   mountMeasureHud(ed);
   mountColourPanel(ed);
+  mountVarcPanel(ed);
+  mountSkinsPanel(ed);
   const name = q(bar, '.ui-editor-name');
   const zoom = q(bar, '.ui-editor-zoom');
   const contextInput = q<HTMLInputElement>(bar, '[name="context"]');

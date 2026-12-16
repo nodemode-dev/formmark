@@ -10,7 +10,8 @@ from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
 from app.build import colour, hinting, tthint
 from app.core import config
-from app.doc import features, fmark, interp, model, paths
+from app.build import varc as varc_table
+from app.doc import features, fmark, interp, model, paths, varc
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -138,9 +139,10 @@ def static_sources(project: dict) -> list:
             if not inst.get("static", True):
                 continue
             single = interp.instance_project(project, inst["location"], design_coords=True)
-            out.append((inst["name"], single, 0))
+            out.append((inst["name"], varc.flatten_instance(project, single, dict(inst["location"])), 0))
         return out
-    return [(m["info"].get("styleName") or m["name"], project, i) for i, m in enumerate(project["masters"])]
+    flat = varc.flatten_project(project)
+    return [(m["info"].get("styleName") or m["name"], flat, i) for i, m in enumerate(project["masters"])]
 
 
 def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
@@ -188,7 +190,8 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
     return {"files": [str(f) for f in files], "notes": notes}
 
 
-def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
+def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False,
+                   keep_varc: bool = False) -> dict:
     if not project["axes"] or len(project["masters"]) < 2:
         raise model.ModelError("A variable font needs at least one axis and two masters.")
     report = interp.check(project)
@@ -196,8 +199,13 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
         raise model.ModelError("%d glyphs are not compatible between masters; run interp.check." % report["incompatible"])
     if progress:
         progress("Building the variable %s" % ("TTF" if fmt == "ttf" else "CFF2 OTF"))
+    notes = []
+    keys, kept = {}, []
+    with_varc = keep_varc and fmt == "ttf" and varc.has_variation(project)
+    if keep_varc and fmt != "ttf":
+        notes.append("Variable components are kept as a VARC table only in the variable TTF; the CFF2 font has them decomposed.")
     with tempfile.TemporaryDirectory() as tmp:
-        staged = copy.deepcopy(project)
+        staged = copy.deepcopy(varc.flatten_project(project))
         for m in staged["masters"]:
             m["info"]["familyName"] = family(project)
         where = fmark.save(staged, Path(tmp) / "build.fmark")
@@ -210,12 +218,21 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
             if colour_version is not None and not source.layerName and source.name in names:
                 source.font.lib.update(colour.lib_keys(project, names.index(source.name), colour_version, set(source.font.keys())))
         ds.instances = [i for i in ds.instances if (i.lib or {}).get("ai.formmark.export", {}).get("variable", True)]
+        if with_varc:
+            keys = varc_table.hidden_axes(project)
+            varc_table.add_sources(ds, project, keys)
         if fmt == "ttf":
             font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
         else:
             font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
+    if with_varc:
+        kept = varc_table.add_table(font, project, keys, varc_table.candidates(project))
     path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))
-    notes = []
+    if with_varc:
+        notes.append("%s keeps %d glyphs as variable components in a VARC table%s, with decomposed outlines for programs that do not read it." %
+                     (path.name, len(kept), " and %d glyph axes as hidden axes" % len(keys) if keys else ""))
+    elif varc.has_variation(project):
+        notes.append("%s has variable components and skins decomposed into outlines at each master." % path.name)
     if colour_version is not None:
         tables = (["COLR v%d" % font["COLR"].version, "CPAL"] if "COLR" in font else []) + colour.add_colour(font, project, colour_version, svg, 0, colr=False)
         if tables:

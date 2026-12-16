@@ -1,5 +1,6 @@
 from app.cmd import registry
 from app.cmd.registry import CommandError
+from app.doc import outline
 from app.doc.model import ModelError
 from app.doc.project import project as document
 
@@ -17,11 +18,15 @@ def run(name: str, params=None) -> dict:
 
 
 def _run(entry, clean: dict, doc) -> dict:
-    if entry.read_only or entry.session:
-        with doc.lock:
-            result = entry.run(doc, **clean)
-    else:
-        result = doc.change(entry.title, lambda d: entry.run(d, **clean))
+    token = outline.FONT.set(doc.data)
+    try:
+        if entry.read_only or entry.session:
+            with doc.lock:
+                result = entry.run(doc, **clean)
+        else:
+            result = doc.change(entry.title, lambda d: entry.run(d, **clean))
+    finally:
+        outline.FONT.reset(token)
     return {"ok": True, "command": entry.name, "result": result, "revision": doc.revision}
 
 
@@ -36,6 +41,7 @@ def run_batch(steps: list, label: str = "") -> dict:
         entries.append((entry, entry.clean(step.get("params") or {})))
     doc = document()
     results = []
+    token = outline.FONT.set(doc.data)
 
     def work(d):
         for i, (entry, clean) in enumerate(entries):
@@ -53,6 +59,8 @@ def run_batch(steps: list, label: str = "") -> dict:
             doc.change(label or "Batch of %d commands" % len(entries), work)
     except ModelError as exc:
         raise CommandError(str(exc)) from None
+    finally:
+        outline.FONT.reset(token)
     return {"ok": True, "steps": len(results), "results": results, "revision": doc.revision}
 
 

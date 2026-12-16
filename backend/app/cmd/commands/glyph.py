@@ -244,6 +244,10 @@ def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bo
             raise CommandError("points is not valid JSON.") from None
         contours = model.clean_contours(given)
     g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    if g.get("skins"):
+        from app.doc import skins
+
+        g["skins"] = skins.remap(g["contours"], contours, g["skins"])
     g["contours"] = contours
     if not keep_components:
         g["components"] = []
@@ -267,6 +271,14 @@ def get(doc, name: str, master: str = "") -> dict:
     out.update(name=name, master=data["masters"][i]["name"], unicodes=["%04X" % u for u in g.get("unicodes", [])],
                svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs),
                componentsPath=outline.svg_path({"contours": [], "components": g.get("components", [])}, glyphs))
+    out.pop("skinOutline", None)
+    if g.get("skins"):
+        out["skinPath"] = outline.svg_path({"contours": g.get("skinOutline") or []}, glyphs)
+    for lm in out.get("localMasters") or []:
+        lm["componentsPath"] = outline.svg_path({"contours": [], "components": lm.get("components", [])}, glyphs)
+        if g.get("skins"):
+            lm["skinPath"] = outline.svg_path({"contours": lm.get("skinOutline") or []}, glyphs)
+        lm.pop("skinOutline", None)
     return out
 
 

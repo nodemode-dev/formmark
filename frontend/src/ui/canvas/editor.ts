@@ -11,10 +11,13 @@ export type NodeSize = 'small' | 'medium' | 'large';
 export type Layer = 'grid' | 'metrics' | 'context' | 'glyph' | 'overlay' | 'guides' | 'bg' | 'rulers' | 'view';
 export interface Guide { x: number; y: number; angle: number; name: string }
 export interface Anchor { name: string; x: number; y: number }
-export interface Component { base: string; transform: number[] }
+export interface Component { base: string; transform: number[]; location?: Record<string, number>; parts?: Record<string, number> }
 export interface LiveStroke { width?: number; cap?: string; join?: string }
 export interface ColourLayer { glyph: string; palette: number; colour: string; svgPath: string; paint?: unknown }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string> }
+export interface GlyphAxis { name: string; minimum: number; default: number; maximum: number }
+export interface LocalMaster { name: string; location: Record<string, number>; width: number; contours: Contour[]; componentsPath?: string; skinPath?: string }
+export interface SkinRef { contour: number; skin: string }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string>; skins: SkinRef[]; skinPath: string; axes: GlyphAxis[]; localMasters: LocalMaster[]; layer: string }
 export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number }
 export interface Tool {
   id: string;
@@ -32,7 +35,7 @@ const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
-<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g><g data-layer="snap" class="ui-snap" visibility="hidden" aria-hidden="true"><path class="ui-snap-hints" d="M0 0"></path><path class="ui-snap-guide" d="M0 0"></path><path class="ui-snap-ring" d="M0 0"></path><text class="ui-snap-label" x="0" y="0"> </text></g></svg></div>`;
+<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="skin" class="ui-skin-path" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="skeleton" class="ui-skeleton-path" d="M0 0" visibility="hidden"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g><g data-layer="snap" class="ui-snap" visibility="hidden" aria-hidden="true"><path class="ui-snap-hints" d="M0 0"></path><path class="ui-snap-guide" d="M0 0"></path><path class="ui-snap-ring" d="M0 0"></path><text class="ui-snap-label" x="0" y="0"> </text></g></svg></div>`;
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
@@ -70,6 +73,8 @@ export class Editor {
   readonly componentsPath: SVGPathElement;
   readonly previewPath: SVGPathElement;
   readonly livePath: SVGPathElement;
+  readonly skinPath: SVGPathElement;
+  readonly skeletonPath: SVGPathElement;
   readonly rulerTop: SVGSVGElement;
   readonly rulerLeft: SVGSVGElement;
   private readonly handlePool: Pool<'line'>;
@@ -96,6 +101,11 @@ export class Editor {
   hover = '';
   colourFill: (l: ColourLayer, i: number) => string = (l) => l.colour;
   matchCommit: ((g: GlyphState, before: Contour[], after: Contour[], points: string) => Promise<boolean>) | null = null;
+  layerName = '';
+  componentsOverride: string | null = null;
+  private skinDraft: string | null = null;
+  private skinAsking = false;
+  private skinAgain = false;
   private readonly listeners = new Set<(what: Set<Layer>) => void>();
   private loadToken = 0;
   private frame = 0;
@@ -114,6 +124,8 @@ export class Editor {
     this.componentsPath = q<SVGPathElement>(this.canvas, '[data-layer="components"]');
     this.previewPath = q<SVGPathElement>(this.canvas, '[data-layer="preview"]');
     this.livePath = q<SVGPathElement>(this.canvas, '[data-layer="live-stroke"]');
+    this.skinPath = q<SVGPathElement>(this.canvas, '[data-layer="skin"]');
+    this.skeletonPath = q<SVGPathElement>(this.canvas, '[data-layer="skeleton"]');
     this.colourPool = new Pool(q<SVGGElement>(this.canvas, '[data-layer="colour"]'), 'path', 'ui-colour-layer');
     this.rulerTop = q<SVGSVGElement>(this.section, '.ui-ruler-top');
     this.rulerLeft = q<SVGSVGElement>(this.section, '.ui-ruler-left');
@@ -173,7 +185,7 @@ export class Editor {
     const main = this.section.parentElement;
     if (main && main.dataset.mode !== 'edit') main.dataset.mode = 'edit';
     if (this.section.hidden) this.section.hidden = false;
-    if (this.glyph?.name !== name) { this.sel.clear(); this.draft = null; }
+    if (this.glyph?.name !== name) { this.sel.clear(); this.draft = null; this.layerName = ''; this.componentsOverride = null; }
     const started = performance.now();
     await this.load(name);
     performance.measure('formmark:glyph-open', { start: started, detail: name });
@@ -212,23 +224,33 @@ export class Editor {
       } catch { layers = []; }
       if (token !== this.loadToken) return;
     }
+    const localMasters = ((g.localMasters as LocalMaster[] | undefined) ?? []).map((lm) => ({ name: String(lm.name), location: { ...(lm.location ?? {}) }, width: Number(lm.width ?? 0), contours: lm.contours ?? [], componentsPath: String(lm.componentsPath ?? ''), skinPath: String(lm.skinPath ?? '') }));
+    if (this.layerName && !localMasters.some((lm) => lm.name === this.layerName)) this.layerName = '';
+    const lm = localMasters.find((x) => x.name === this.layerName) ?? null;
     const fresh: GlyphState = {
-      name, master: String(g.master ?? ''), width: Number(g.width ?? 0), contours: live ? live.source ?? [] : (g.contours as Contour[]) ?? [],
+      name, master: String(g.master ?? ''), width: lm ? lm.width : Number(g.width ?? 0), contours: lm ? lm.contours : live ? live.source ?? [] : (g.contours as Contour[]) ?? [],
+      skins: ((g.skins as SkinRef[] | undefined) ?? []).map((s) => ({ contour: Number(s.contour), skin: String(s.skin) })),
+      skinPath: lm ? lm.skinPath ?? '' : String(g.skinPath ?? ''), axes: ((g.axes as GlyphAxis[] | undefined) ?? []).map((a) => ({ name: String(a.name), minimum: Number(a.minimum), default: Number(a.default), maximum: Number(a.maximum) })),
+      localMasters, layer: lm ? lm.name : '',
       stroke: live ? { width: live.width, cap: live.cap, join: live.join } : null,
       layers,
       ligature: String((g.icon as { ligature?: string } | undefined)?.ligature ?? ''),
       guidelines: ((g.guidelines as Guide[]) ?? []).map((x) => ({ x: x.x ?? 0, y: x.y ?? 0, angle: x.angle ?? 0, name: x.name ?? '' })),
-      componentsPath: String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
+      componentsPath: lm ? lm.componentsPath ?? '' : String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
       anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),
-      components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number) })),
+      components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number), ...(c.location ? { location: { ...c.location } } : {}), ...(c.parts ? { parts: { ...c.parts } } : {}) })),
       metricsKeys: { ...((g.metricsKeys as Record<string, string> | undefined) ?? {}) },
     };
     const same = this.glyph && this.glyph.name === name && this.glyph.width === fresh.width && JSON.stringify(this.glyph.contours) === JSON.stringify(fresh.contours)
       && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath
       && JSON.stringify(this.glyph.anchors) === JSON.stringify(fresh.anchors) && JSON.stringify(this.glyph.components) === JSON.stringify(fresh.components)
       && JSON.stringify(this.glyph.stroke) === JSON.stringify(fresh.stroke) && JSON.stringify(this.glyph.layers) === JSON.stringify(fresh.layers)
-      && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys);
+      && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys)
+      && this.glyph.skinPath === fresh.skinPath && JSON.stringify(this.glyph.skins) === JSON.stringify(fresh.skins) && this.glyph.layer === fresh.layer
+      && JSON.stringify(this.glyph.axes) === JSON.stringify(fresh.axes) && JSON.stringify(this.glyph.localMasters) === JSON.stringify(fresh.localMasters);
     if (same) return;
+    this.componentsOverride = null;
+    this.skinDraft = null;
     const structure = (cs: Contour[]): string => cs.map((c) => c.length).join(',');
     if (this.glyph?.name !== name || structure(this.glyph.contours) !== structure(fresh.contours)) {
       for (const k of [...this.sel]) { const { c, i } = unkey(k); if (!fresh.contours[c]?.[i]) this.sel.delete(k); }
@@ -287,11 +309,21 @@ export class Editor {
     if (what.has('view')) { ['grid', 'metrics', 'overlay', 'rulers', 'guides', 'context', 'bg'].forEach((l) => what.add(l as Layer)); attrs(this.fontLayer, { transform: this.camera.matrix() }); }
     if (what.has('glyph')) {
       const live = this.liveStroke();
-      attrs(this.glyphPath, { d: pathD(this.contours) || 'M0 0', class: `ui-glyph-path is-${this.mode}${live ? ' is-centerline' : ''}` });
+      const skinned = new Set(this.glyph.skins.map((s) => s.contour));
+      const own = skinned.size ? this.contours.filter((_, i) => !skinned.has(i)) : this.contours;
+      attrs(this.glyphPath, { d: pathD(own) || 'M0 0', class: `ui-glyph-path is-${this.mode}${live ? ' is-centerline' : ''}` });
+      if (skinned.size) {
+        attrs(this.skeletonPath, { d: pathD(this.contours.filter((_, i) => skinned.has(i))) || 'M0 0', visibility: this.mode === 'preview' ? 'hidden' : 'visible' });
+        attrs(this.skinPath, { d: (this.skinDraft ?? this.glyph.skinPath) || 'M0 0', visibility: 'visible', class: `ui-skin-path is-${this.mode}` });
+        if (this.draft) this.askSkin();
+      } else {
+        attrs(this.skeletonPath, { visibility: 'hidden' });
+        attrs(this.skinPath, { visibility: 'hidden' });
+      }
       if (live) attrs(this.livePath, { d: pathD(this.contours) || 'M0 0', 'stroke-width': live.width, 'stroke-linecap': live.cap, 'stroke-linejoin': live.join, visibility: 'visible', class: `ui-live-stroke is-${this.mode}` });
       else attrs(this.livePath, { visibility: 'hidden' });
       const coloured = this.glyph.layers.length > 0 && this.mode !== 'outline';
-      attrs(this.componentsPath, { d: coloured ? 'M0 0' : this.glyph.componentsPath || 'M0 0', class: `ui-components-path is-${this.mode}` });
+      attrs(this.componentsPath, { d: coloured ? 'M0 0' : (this.componentsOverride ?? this.glyph.componentsPath) || 'M0 0', class: `ui-components-path is-${this.mode}` });
       this.colourPool.begin();
       if (coloured) this.glyph.layers.forEach((l, i) => attrs(this.colourPool.take(), { d: l.svgPath || 'M0 0', fill: this.colourFill(l, i), 'data-glyph': l.glyph, class: `ui-colour-layer is-${this.mode}` }));
       this.colourPool.end();
@@ -428,10 +460,12 @@ export class Editor {
     this.invalidate('glyph', 'overlay');
     const points = JSON.stringify(contours.map((c) => c.map((p) => [p.x, p.y, p.type ?? null, !!p.smooth])));
     try {
-      if (g.stroke) await api.run('icon.set_source', { name: g.name, points, master: g.master });
+      if (g.layer) await api.run('glyph.set_local_master', { name: g.name, layer: g.layer, points, master: g.master });
+      else if (g.stroke) await api.run('icon.set_source', { name: g.name, points, master: g.master });
       else if (!(await this.matchCommit?.(g, before, contours, points))) await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master });
     } catch (err) {
       g.contours = before;
+      this.skinDraft = null;
       this.invalidate('glyph', 'overlay');
       noticeError(err);
     }
@@ -443,7 +477,36 @@ export class Editor {
     const was = g.width;
     g.width = Math.max(0, Math.round(width));
     this.invalidate('metrics', 'glyph');
-    try { await api.run('glyph.set_width', { name: g.name, width: g.width, master: g.master }); } catch (err) { g.width = was; this.invalidate('metrics'); noticeError(err); }
+    try {
+      if (g.layer) await api.run('glyph.set_local_master', { name: g.name, layer: g.layer, width: g.width, master: g.master });
+      else await api.run('glyph.set_width', { name: g.name, width: g.width, master: g.master });
+    } catch (err) { g.width = was; this.invalidate('metrics'); noticeError(err); }
+  }
+
+  async editLayer(layer: string): Promise<void> {
+    const g = this.glyph;
+    if (!g || g.layer === layer) return;
+    this.tool.cancel?.();
+    this.draft = null;
+    this.sel.clear();
+    this.layerName = layer;
+    await this.load(g.name);
+  }
+
+  private askSkin(): void {
+    const g = this.glyph;
+    const draft = this.draft;
+    if (!g || !draft) return;
+    if (this.skinAsking) { this.skinAgain = true; return; }
+    this.skinAsking = true;
+    const points = JSON.stringify(draft.map((c) => c.map((p) => [p.x, p.y, p.type ?? null, !!p.smooth])));
+    void api.run('skin.preview', { name: g.name, points, master: g.master }).then((r) => {
+      const path = (r as { result?: { path?: string } }).result?.path ?? '';
+      if (this.glyph === g) { this.skinDraft = path; attrs(this.skinPath, { d: path || 'M0 0' }); }
+    }, () => undefined).finally(() => {
+      this.skinAsking = false;
+      if (this.skinAgain) { this.skinAgain = false; if (this.draft) this.askSkin(); }
+    });
   }
 
   async commitComponents(list: Component[]): Promise<void> {

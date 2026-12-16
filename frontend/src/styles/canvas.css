@@ -75,7 +75,19 @@
 .ui-live-stroke.is-preview { stroke-opacity: 1; }
 .ui-components-path { fill: var(--text-muted); fill-opacity: 0.35; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ui-components-path.is-preview { fill-opacity: 1; stroke: none; fill: var(--text-primary); }
-.ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-skin-path { fill-rule: nonzero; fill: var(--text-primary); fill-opacity: 0.18; stroke: none; pointer-events: none; }
+.ui-skin-path.is-outline { fill: none; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ui-skin-path.is-preview { fill-opacity: 1; }
+.ui-skeleton-path { fill: none; stroke: var(--accent-color); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ui-varc-layers { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.ui-varc-layer { display: inline-flex; align-items: center; gap: var(--space-hair); }
+.ui-varc-layer .ui-btn { font-size: var(--fs-11); }
+.ui-varc-layer .ui-btn[aria-pressed="true"] { border-color: var(--accent-color); color: var(--text-primary); }
+.ui-parts-row.ui-varc-add { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.ui-parts-row.ui-varc-add .ui-varc-wide { grid-column: span 2; }
+.ui-varc-inline { display: flex; gap: var(--space-1); }
+.ui-varc-inline .ui-input { flex: 1; min-width: 0; height: var(--ctl-sm); }
+.ui-axis-row.is-unset output { opacity: 0.5; }.ui-preview-path { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 .ui-handle { stroke: var(--text-muted); stroke-width: 1; }
 .ui-node { fill: var(--bg-primary); stroke: var(--text-primary); stroke-width: 1.2; }

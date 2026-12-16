@@ -19,16 +19,63 @@ FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
 IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "vfj", "binary")
 ICON_LIB = "ai.formmark.icon"
 KEYS_LIB = "ai.formmark.metricsKeys"
+COMPONENTS_LIB = "ai.formmark.components"
+AXES_LIB = "ai.formmark.axes"
+LOCAL_LIB = "ai.formmark.localMasters"
+SKINS_LIB = "ai.formmark.skins"
 
 
 def safe_name(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_") or "Master"
 
 
+def _varc_from_lib(lib, components: list) -> dict:
+    out = {}
+    extra = lib.get(COMPONENTS_LIB)
+    if isinstance(extra, list):
+        for c, more in zip(components, extra):
+            if isinstance(more, dict):
+                if isinstance(more.get("location"), dict) and more["location"]:
+                    c["location"] = {str(k): outline._num(v) for k, v in more["location"].items() if isinstance(v, (int, float))}
+                if isinstance(more.get("parts"), dict):
+                    c["parts"] = {k: outline._num(v) for k, v in more["parts"].items() if isinstance(v, (int, float))}
+    if isinstance(lib.get(AXES_LIB), list) and lib[AXES_LIB]:
+        out["axes"] = [dict(a) for a in lib[AXES_LIB] if isinstance(a, dict)]
+    if isinstance(lib.get(LOCAL_LIB), list) and lib[LOCAL_LIB]:
+        out["localMasters"] = [_plain(x) for x in lib[LOCAL_LIB] if isinstance(x, dict)]
+    if isinstance(lib.get(SKINS_LIB), list) and lib[SKINS_LIB]:
+        out["skins"] = [{"contour": int(s["contour"]), "skin": str(s["skin"])} for s in lib[SKINS_LIB] if isinstance(s, dict) and "contour" in s and "skin" in s]
+    return out
+
+
+def _plain(v):
+    if isinstance(v, dict):
+        return {str(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, float):
+        return outline._num(v)
+    return v
+
+
+def _varc_to_lib(data: dict, lib) -> None:
+    comps = data.get("components", [])
+    if any(c.get("location") or c.get("parts") for c in comps):
+        lib[COMPONENTS_LIB] = [{k: copy.deepcopy(c[k]) for k in ("location", "parts") if c.get(k)} for c in comps]
+    if data.get("axes"):
+        lib[AXES_LIB] = copy.deepcopy(data["axes"])
+    if data.get("localMasters"):
+        lib[LOCAL_LIB] = [{k: copy.deepcopy(v) for k, v in lm.items() if k != "skinOutline"} for lm in data["localMasters"]]
+    if data.get("skins"):
+        lib[SKINS_LIB] = copy.deepcopy(data["skins"])
+
+
 def glyph_from_ufo(g) -> dict:
     collect = outline.Collect()
     g.drawPoints(collect)
+    more = _varc_from_lib(g.lib, collect.components)
     return {
+        **more,
         "unicodes": list(g.unicodes), "width": outline._num(g.width or 0), "contours": collect.contours, "components": collect.components,
         "anchors": [{"name": a.name or "", "x": outline._num(a.x), "y": outline._num(a.y)} for a in g.anchors],
         "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
@@ -98,11 +145,14 @@ def ufo_from_master(master: dict, project: dict):
             g.lib[KEYS_LIB] = dict(data["metricsKeys"])
         if data.get("ttHints"):
             g.lib[tthints.GLYPH_LIB] = copy.deepcopy(data["ttHints"])
+        _varc_to_lib(data, g.lib)
     if isinstance(master.get("ttHinting"), dict):
         font.lib[tthints.FONT_LIB] = copy.deepcopy(master["ttHinting"])
-    skip =[n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
+    skip = [n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
     if skip:
         font.lib["public.skipExportGlyphs"] = skip
+    if project.get("skins"):
+        font.lib[SKINS_LIB] = copy.deepcopy(project["skins"])
     for left, rights in master.get("kerning", {}).items():
         for right, value in rights.items():
             font.kerning[(left, right)] = value
@@ -148,7 +198,13 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
         "fea": model.clean_fea(first.lib.get(model.FEA_LIB)),
         "icons": icons if icons is not None else (model.default_icons(24) if kind == "icons" else {}),
     }
-    return model.check_project(project)
+    if isinstance(first.lib.get(SKINS_LIB), list) and first.lib[SKINS_LIB]:
+        project["skins"] = _plain(first.lib[SKINS_LIB])
+    project = model.check_project(project)
+    from app.doc import skins
+
+    skins.refresh_all(project)
+    return project
 
 
 def save(project: dict, folder: Path) -> Path:

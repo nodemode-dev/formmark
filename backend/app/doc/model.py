@@ -234,6 +234,12 @@ def check_project(project) -> dict:
     project["instances"] = [i for i in (clean_instance(x, axis_names) for x in project.get("instances") or []) if i]
     project["rules"] = [r for r in (clean_rule(x, axis_names, names) for x in project.get("rules") or []) if r]
     project["sparse"] = [s for s in (project.get("sparse") or []) if isinstance(s, dict) and isinstance(s.get("glyphs"), dict) and set(s["glyphs"]) <= names]
+    if project.get("skins"):
+        from app.doc.skins import clean_skin
+
+        project["skins"] = [s for s in (clean_skin(x) for x in project["skins"]) if s]
+    else:
+        project.pop("skins", None)
     return project
 
 

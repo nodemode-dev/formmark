@@ -230,7 +230,9 @@ export function selectTool(ed: Editor): Tool {
       if ((was === 'points' || was === 'handle' || was === 'scale') && ed.draft) void ed.commit(ed.draft);
       else if (was === 'component' && moving && ed.glyph && (moving.dx || moving.dy)) {
         const m = moving.m;
-        void ed.commitComponents(ed.glyph.components.map((c, i) => (i === moving.index ? { base: c.base, transform: [m[0], m[1], m[2], m[3], round(m[4] + moving.dx), round(m[5] + moving.dy)] } : c)));
+        void ed.commitComponents(ed.glyph.components.map((c, i) => (i === moving.index
+          ? { ...c, transform: [m[0], m[1], m[2], m[3], round(m[4] + moving.dx), round(m[5] + moving.dy)], ...(c.parts ? { parts: { ...c.parts, x: round((c.parts.x ?? 0) + moving.dx), y: round((c.parts.y ?? 0) + moving.dy) } } : {}) }
+          : c)));
       }
       else if (was === 'width' && ed.glyph) void ed.commitWidth(ed.glyph.width);
       else if (was === 'guide' && ed.glyph) {

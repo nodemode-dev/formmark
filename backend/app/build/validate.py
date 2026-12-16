@@ -25,8 +25,9 @@ def check(project: dict, master_index: int = 0) -> dict:
             if u in seen:
                 errors.append({"kind": "duplicates", "glyph": name, "text": "U+%04X is on both %s and %s." % (u, seen[u], name)})
             seen.setdefault(u, name)
+        skinned = {s.get("contour") for s in g.get("skins") or []}
         for i, c in enumerate(g.get("contours", [])):
-            if c and c[0].get("type") == "move":
+            if c and c[0].get("type") == "move" and i not in skinned:
                 warnings.append({"kind": "open", "glyph": name, "text": "Contour %d of %s is open; it is closed in the build." % (i + 1, name)})
         for comp in g.get("components", []):
             if comp["base"] not in glyphs:
