@@ -9,6 +9,7 @@
 - [[Kerning-and-Features]]
 - [[Variable-Fonts]]
 - [[Build-and-Export]]
+- [[Scripting]]
 - [[Agents]]
 - [[MCP-Tools]]
 - [[Formats]]

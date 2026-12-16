@@ -249,6 +249,17 @@ class Server:
         if entry.window_only:
             return _result({"ok": False, "error": entry.window_only_refusal(), "refused": True, "window_only": True}, True)
         disk = writes_disk(entry.name)
+        if entry.name == "script.run":
+            from app.scripting import engine as scripts
+
+            asked, what, lines = scripts.review(entry.clean(params), self.client or "an agent tab")
+            self.gate(tool, what, lines, True)
+            scripts.set_client(self.client or "an agent tab")
+            try:
+                r = runner.run(name, asked)
+            finally:
+                scripts.set_client("")
+            return _result(r, not r["ok"] or r["result"].get("state") == "error")
         if not entry.read_only or disk:
             clean = entry.clean(params)
             self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE or disk else (), disk)

@@ -16,6 +16,7 @@ These pages are a way in. They grow as each version lands; today FormMark makes,
 - [[Kerning-and-Features]] · kerning groups and pairs, proposals by rule, and OpenType features
 - [[Variable-Fonts]] · axes, masters, instances, compatibility and interpolation
 - [[Build-and-Export]] · fonts, icon fonts, icon files, app icons and code
+- [[Scripting]] · Python scripts on the open project: the Scripting page, script.run, ./formmark script and the API reference
 - [[Agents]] · the dock, the five agent programs, MCP and the command line
 
 For how the branches and releases of this repository work, read `.docs/BRANCHING.md`.

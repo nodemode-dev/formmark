@@ -1,5 +1,6 @@
 from app.cmd import registry
 from app.cmd.registry import CommandError
+from app.doc import outline
 from app.doc.model import ModelError
 from app.doc.project import project as document
 
@@ -17,11 +18,17 @@ def run(name: str, params=None) -> dict:
 
 
 def _run(entry, clean: dict, doc) -> dict:
-    if entry.read_only or entry.session:
-        with doc.lock:
+    token = outline.FONT.set(doc.data)
+    try:
+        if entry.unlocked:
             result = entry.run(doc, **clean)
-    else:
-        result = doc.change(entry.title, lambda d: entry.run(d, **clean))
+        elif entry.read_only or entry.session:
+            with doc.lock:
+                result = entry.run(doc, **clean)
+        else:
+            result = doc.change(entry.title, lambda d: entry.run(d, **clean))
+    finally:
+        outline.FONT.reset(token)
     return {"ok": True, "command": entry.name, "result": result, "revision": doc.revision}
 
 
@@ -31,11 +38,12 @@ def run_batch(steps: list, label: str = "") -> dict:
         entry = registry.resolve(step.get("command", ""))
         if entry is None:
             raise LookupError("Step %d: there is no command %s." % (i + 1, step.get("command")))
-        if entry.session or entry.window_only:
+        if entry.session or entry.window_only or entry.unlocked:
             raise CommandError("Step %d: %s cannot run in a batch; run it on its own." % (i + 1, entry.name))
         entries.append((entry, entry.clean(step.get("params") or {})))
     doc = document()
     results = []
+    token = outline.FONT.set(doc.data)
 
     def work(d):
         for i, (entry, clean) in enumerate(entries):
@@ -53,6 +61,8 @@ def run_batch(steps: list, label: str = "") -> dict:
             doc.change(label or "Batch of %d commands" % len(entries), work)
     except ModelError as exc:
         raise CommandError(str(exc)) from None
+    finally:
+        outline.FONT.reset(token)
     return {"ok": True, "steps": len(results), "results": results, "revision": doc.revision}
 
 

@@ -11,6 +11,9 @@ export const ICONS: Record<string, string> = {
   toolRect: s('<rect x="4.5" y="6" width="15" height="12" rx="1"/>'),
   toolEllipse: s('<ellipse cx="12" cy="12" rx="8" ry="6.5"/>'),
   toolPolygon: s('<path d="M12 4l7.6 5.5-2.9 9H7.3l-2.9-9z"/>'),
+  toolPencil: s('<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/>'),
+  toolBrush: s('<path d="M20 4c-4 2-8 6-10 9l1.8 1.8C14.8 12.8 18 8 20 4z"/><path d="M9.2 14.2c-2.2 0-3.7 1.5-3.7 3.4 0 .9-.6 1.6-1.5 1.9 3.5 1 7.4.2 7.3-3.2z"/>'),
+  toolRapid: s('<path d="M4 18l4-11 6 3c2 1 4 0 6-4"/><rect x="2.5" y="16.5" width="3" height="3"/><rect x="6.5" y="5.5" width="3" height="3"/><circle cx="14" cy="10" r="1.6"/>'),
   toolMeasure: s('<path d="M3.5 15.5l12-12 5 5-12 12z"/><path d="M7.5 11.5l2 2M10.5 8.5l2 2M13.5 5.5l2 2"/>'),
   toolKnife: s('<path d="M4 20L18.5 5.5a2.1 2.1 0 013 3L9 21z"/><path d="M4 20l5 1"/>'),
   pathUnion: s('<path d="M4 4h10v6h6v10H10v-6H4z"/>'),
@@ -77,6 +80,13 @@ export const ICONS: Record<string, string> = {
   paintSweep: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M12 12V7M12 12l4.3 2.5M12 12l-4.3 2.5"/><path d="M12 7a5 5 0 0 1 4.3 7.5" opacity="0.5"/>'),
   bitmap: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 12h15M12 4.5v15M8.25 4.5v15M15.75 4.5v15M4.5 8.25h15M4.5 15.75h15" opacity="0.45"/>'),
   svgSource: s('<path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 5l-3 14"/>'),
+  script: s('<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M10 11l-2 2 2 2M14 11l2 2-2 2"/>'),
+  play: s('<path d="M8 5.5v13l10-6.5z"/>'),
+  record: s('<circle cx="12" cy="12" r="5.5"/>'),
+  stop: s('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
+  arrowUp: s('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  arrowDown: s('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  actions: s('<path d="M5 6h9M5 12h9M5 18h6"/><path d="M16.5 14.5v6l4.5-3z"/>'),
 };
 
 export function icon(name: string): string {

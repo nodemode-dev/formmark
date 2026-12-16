@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from app.core import config
-from app.doc import events, metrickeys, model
+from app.doc import booleans, events, metrickeys, model, skins
 from app.doc.model import ModelError
 
 HISTORY = 200
@@ -126,6 +126,8 @@ class Project:
             try:
                 result = work(self)
                 metrickeys.follow(self, list(self._touched))
+                booleans.follow(self, dict(self._touched))
+                skins.follow(self, list(self._touched))
             except BaseException:
                 for path, before in reversed(list(self._touched.items())):
                     self._place(path, before)
@@ -143,6 +145,24 @@ class Project:
                 self.redo_stack.clear()
                 self._changed([_key(s[0]) for s in steps])
             return result
+
+    def pending(self) -> list[tuple]:
+        if self._touched is None:
+            return []
+        return [path for path, before in self._touched.items() if self.get(path) != before]
+
+    def trial(self, work):
+        with self.lock:
+            self.need()
+            self._touched = {}
+            try:
+                result = work(self)
+                metrickeys.follow(self, list(self._touched))
+                return result, self.pending()
+            finally:
+                for path, before in reversed(list(self._touched.items())):
+                    self._place(path, before)
+                self._touched = None
 
     def _changed(self, paths: list[str]) -> None:
         self.revision += 1

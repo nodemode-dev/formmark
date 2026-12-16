@@ -1,6 +1,6 @@
 ---
 name: paths-and-composites
-description: Remove overlap, booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
+description: Remove overlap, booleans and live (non-destructive) booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
 ---
 
 # Paths and composites
@@ -26,6 +26,17 @@ Path operations, components and anchors in a running FormMark. Every operation b
 - `path.offset` with a positive `distance` grows and a negative one shrinks; `path.stroke` turns open or closed contours into a stroke outline with `width`, `cap`, `join`, `miter` and `dash` like `40 20`.
 - `path.round_corners` with `radius` (and `smooth` for a softer fillet), `path.ink_trap` with `depth` and `width`, `path.slant` with `angle` (and `correct` to keep stems and horizontals).
 - `path.knife` with `x1, y1, x2, y2` cuts along a line whose two ends lie outside the fill. It is refused when an end is inside, or when the line misses the outline.
+
+## Live booleans
+
+`path.boolean` changes the outline for good. A live boolean keeps its operands as ordinary, editable contours and components and computes the result whenever the glyph is drawn: the canvas fills the result and dashes the operands, and builds, previews, stems and exports (`.glyphs`, VFJ, SFD, icons) use the result. `.fmark` and UFO keep the operands with the stack in each glyph's lib (`ai.formmark.booleans`).
+
+- `boolean.add` with `{name, op, operands}`: `op` is union, subtract, intersect or exclude, and `operands` is an ordered list, the first being what the others act on: `c0` a contour, `k0` a component, `r0` the result of an earlier operation. `{name: "O", op: "subtract", operands: "c0 c1"}` then `{name: "O", op: "union", operands: "r0 k0"}` builds a stack. It goes to every master unless `all_masters` is false.
+- `boolean.get` reads the stack, the result (`resultPath`, counts) and notes; `glyph.get` lists the stack in `booleans` and its `svgPath` is the result.
+- `boolean.set` replaces the stack as JSON (to change an operation or reorder), `boolean.remove` drops one operation by number.
+- `boolean.apply` makes the result the outline (aligned across masters) and drops the stack; `boolean.release` drops the stack and keeps the operands as drawn. Both take `names`, all glyphs with live booleans when left out, in one undo step.
+- `boolean.check`, and `interp.check`, report a result that is not point-compatible across masters even though its operands are; variable builds refuse it. Move the operands so they overlap the same way in every master, or apply and fix by hand.
+- When a contour is deleted or contours are reordered, the stack follows the contours it can still find; operands that are gone drop out.
 
 ## Components and anchors
 

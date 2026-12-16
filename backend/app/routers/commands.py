@@ -3,6 +3,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.cmd import registry, runner
+from app.doc import actions
 
 router = APIRouter(tags=["commands"])
 
@@ -20,7 +21,9 @@ def catalogue() -> dict:
 @router.post("/run")
 async def run(body: RunBody) -> dict:
     try:
-        return await run_in_threadpool(runner.run, body.name, body.params)
+        answer = await run_in_threadpool(runner.run, body.name, body.params)
+        actions.note(body.name, body.params)
+        return answer
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except registry.CommandError as exc:

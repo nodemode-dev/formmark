@@ -19,6 +19,7 @@ Building fonts and icon fonts, exporting icon files and code, presets, the expor
 - variable and cff2 need an axis, two masters and a clean `interp.check`.
 - woff and woff2 are made beside the TTF builds (or beside OTF when no TTF is built).
 - `hint: true` hints with otfautohint (CFF) and ttfautohint (TrueType). ttfautohint is not shipped; `download: true` fetches FormMark's checked copy from formai-binaries. Ask the person before downloading. A font that could not be hinted is still built; the note says why.
+- `hinter` chooses the TrueType hinting: `none`, `ttfautohint`, or `formmark` for FormMark's own hints and autohinter (see `sub-skills/truetype-hinting/SUB-SKILL.md`).
 - `colour` colr0 or colr1 adds COLR and CPAL tables from colour layers; `svg: true` adds an SVG table.
 
 The answer has the folder, the files, notes and warnings. Report the folder and file names, not file contents.

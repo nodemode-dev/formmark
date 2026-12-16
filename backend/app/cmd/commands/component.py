@@ -4,7 +4,7 @@ import unicodedata
 
 from app.cmd.commands.glyph import MASTER, NAME, _have, _owner_of, name_for
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, outline
+from app.doc import model, outline, varc
 
 ALL = Param("all_masters", "boolean", "false changes only the given or first master; every master when left out.", False)
 MARK_ANCHOR = {230: "top", 232: "top", 234: "top", 220: "bottom", 202: "bottom", 218: "bottom", 233: "bottom"}
@@ -25,7 +25,7 @@ def _anchor(g: dict, name: str):
     return None
 
 
-def _clean_components(given, glyphs: dict, owner: str) -> list:
+def _clean_components(given, glyphs: dict, owner: str, font_axes=None) -> list:
     if not isinstance(given, list) or len(given) > 100:
         raise CommandError("components is a list of at most 100.")
     out = []
@@ -43,7 +43,36 @@ def _clean_components(given, glyphs: dict, owner: str) -> list:
             raise CommandError("A component's transform is six numbers, and x and y are numbers.") from None
         if len(t) != 6:
             raise CommandError("A component's transform is six numbers: xx xy yx yy dx dy.")
-        out.append({"base": c["base"], "transform": t})
+        item = {"base": c["base"], "transform": t}
+        if isinstance(c.get("parts"), dict):
+            try:
+                item["parts"] = varc.clean_parts(c["parts"])
+            except (TypeError, ValueError) as exc:
+                raise CommandError("A component's parts are numbers: %s" % exc) from None
+            item["transform"] = varc.matrix(item["parts"])
+        if c.get("location"):
+            item["location"] = clean_location(c["location"], glyphs[c["base"]], font_axes)
+        out.append(item)
+    return out
+
+
+def clean_location(given, base: dict, font_axes) -> dict:
+    if not isinstance(given, dict):
+        raise CommandError("A component's location is an object of axis names and values, like {\"length\": 80}.")
+    own = varc.triples(base)
+    known = {a["name"]: a for a in font_axes or []}
+    out = {}
+    for k, v in given.items():
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise CommandError("The location value for %s is a number." % k)
+        if k in own:
+            lo, _, hi = own[k]
+            out[k] = outline._num(round(min(max(float(v), lo), hi), 4))
+        elif k in known:
+            a = known[k]
+            out[k] = outline._num(round(min(max(float(v), a["minimum"]), a["maximum"]), 4))
+        else:
+            raise CommandError("%s is neither an axis of the glyph it uses nor a font axis." % k)
     return out
 
 
@@ -98,6 +127,8 @@ def _align(glyphs: dict, info: dict, g: dict) -> int:
         x, y = _place(glyphs, info, base, base_t, c["base"], kind)
         t = _transform(c)
         if (round(t[4], 2), round(t[5], 2)) != (round(x, 2), round(y, 2)):
+            if c.get("parts"):
+                c["parts"] = dict(c["parts"], x=outline._num(round(c["parts"]["x"] + round(x, 2) - t[4], 4)), y=outline._num(round(c["parts"]["y"] + round(y, 2) - t[5], 4)))
             t[4], t[5] = round(x, 2), round(y, 2)
             c["transform"] = t
             moved += 1
@@ -122,7 +153,7 @@ def add_component(doc, name: str, base: str, x: float = 0, y: float = 0, all_mas
 
 
 @command("glyph.set_components", "Set Components",
-         "Replace a glyph's components in one master from a JSON list of {base, transform} (six numbers) or {base, x, y}; [] removes them.",
+         "Replace a glyph's components in one master from a JSON list of {base, transform} (six numbers) or {base, x, y}; [] removes them. A component may also carry parts ({x, y, scaleX, scaleY, rotation, skewX, skewY, centerX, centerY}, which then set its transform) and a location ({axis: value} for the base glyph's own axes or the font's axes), which makes it a variable component.",
          params=(NAME, Param("components", "string", "The components as JSON.", True, 20000), MASTER), destructive=False, idempotent=True)
 def set_components(doc, name: str, components: str, master: str = "") -> dict:
     data = doc.need()
@@ -134,7 +165,7 @@ def set_components(doc, name: str, components: str, master: str = "") -> dict:
     i = model.master_index(data, master or None)
     glyphs = data["masters"][i]["glyphs"]
     g = copy.deepcopy(glyphs[name])
-    g["components"] = _clean_components(given, glyphs, name)
+    g["components"] = _clean_components(given, glyphs, name, data["axes"])
     doc.set(("masters", i, "glyphs", name), g)
     return {"name": name, "components": len(g["components"])}
 

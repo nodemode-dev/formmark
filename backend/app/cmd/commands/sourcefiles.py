@@ -27,7 +27,7 @@ def export_ufo(doc, folder: str = "") -> dict:
 
 
 @command("export.glyphs", "Export .glyphs File",
-         "Export the project as one .glyphs file (format version 3, or 2): masters, axes, instances, glyphs, outlines, components, anchors, guides, mark colours, notes, kerning with kerning groups, classes and feature code." + REPORT,
+         "Export the project as one .glyphs file (format version 3, or 2): masters, axes, instances, glyphs, outlines, components, anchors, guides, mark colours, notes, metrics keys, kerning with kerning groups, classes and feature code." + REPORT,
          params=(FOLDER, Param("version", "integer", "3 or 2; 3 when left out.", False)), read_only=True, destructive=False, idempotent=False)
 def export_glyphs(doc, folder: str = "", version: int = 3) -> dict:
     if version not in (2, 3):

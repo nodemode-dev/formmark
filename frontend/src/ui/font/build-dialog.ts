@@ -20,7 +20,7 @@ class BuildDialog extends Dialog {
     super(mode === 'font' ? 'Build Font' : mode === 'icons' ? 'Build Icon Font' : 'Export Icons', mode === 'export' ? 'export' : 'build');
     const checks = (list: Array<[string, string]>, on: string[]): string => `<div class="ui-build-formats">${list.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-fmt="${v}"${on.includes(v) ? ' checked' : ''}>${t}</label>`).join('')}</div>`;
     const body = mode === 'font'
-      ? `${checks(FONT_FORMATS, ['otf', 'ttf', 'woff2'])}<label class="ui-check"><input type="checkbox" name="bhint">Hint automatically</label><label class="ui-check"><input type="checkbox" name="bdownload">Download FormMark's checked ttfautohint if TrueType hinting needs it</label>
+      ? `${checks(FONT_FORMATS, ['otf', 'ttf', 'woff2'])}<label class="ui-check"><input type="checkbox" name="bvarc">Keep variable components in the variable TTF (VARC table)</label><label class="ui-field">Hinting<select class="ui-input" name="bhinter"><option value="none">None</option><option value="ttfautohint">ttfautohint for TTF (otfautohint for OTF)</option><option value="formmark">FormMark TrueType hints for TTF (otfautohint for OTF)</option></select></label><label class="ui-check"><input type="checkbox" name="bdownload">Download FormMark's checked ttfautohint if TrueType hinting needs it</label>
 <label class="ui-field">Colour layers<select class="ui-input" name="bcolour"><option value="none">None</option><option value="colr0">COLR v0</option><option value="colr1">COLR v1</option></select></label>
 <div class="ui-build-formats">${SFD_BDF_EOT.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-xfmt="${v}">${t}</label>`).join('')}</div>
 <div class="ui-build-formats">${SOURCE_FORMATS.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-xfmt="${v}">${t}</label>`).join('')}</div><label class="ui-field">BDF sizes (px)<input class="ui-input" name="bsizes" value="12, 16, 24" spellcheck="false"></label>`
@@ -52,12 +52,17 @@ class BuildDialog extends Dialog {
 
   show(): void {
     this.open();
+    if (this.mode === 'font') void api.run('font.hinting', {}).then((r) => {
+      const h = (r as { result: { otf: boolean; ttf: boolean } }).result;
+      const pick = q<HTMLSelectElement>(this.body, '[name="bhinter"]');
+      if (pick.value === 'none' && (h.otf || h.ttf)) pick.value = 'ttfautohint';
+    }, () => undefined);
     if (this.mode === 'font') void Promise.all([api.run('build.validate', {}), api.run('build.hinters', {})]).then(([v, h]) => {
       const val = (v as { result: { errors: Array<{ text: string }>; warnings: Array<{ text: string }> } }).result;
       const hin = (h as { result: { otfautohint: { available: boolean }; ttfautohint: { available: boolean; downloadable: boolean } } }).result;
       const tt = hin.ttfautohint.available ? 'ttfautohint ready' : hin.ttfautohint.downloadable ? 'ttfautohint can be downloaded' : 'ttfautohint not published for this computer yet';
       const head = val.errors.length ? `Fix first: ${val.errors.map((e) => e.text).slice(0, 4).join(' ')}` : val.warnings.length ? `${val.warnings.length} things the build will fix, such as: ${val.warnings[0].text}` : 'The project is ready to build.';
-      setText(q(this.body, '.ui-build-stage'), `${head} Hinting: ${hin.otfautohint.available ? 'otfautohint ready' : 'otfautohint missing'}, ${tt}.`);
+      setText(q(this.body, '.ui-build-stage'), `${head} Hinting: ${hin.otfautohint.available ? 'otfautohint ready' : 'otfautohint missing'}, ${tt}, FormMark TrueType hints ready.`);
     }, () => undefined);
     if (this.mode === 'export') void api.run('export.presets', {}).then((r) => {
       const sel = q<HTMLSelectElement>(this.body, '[name="epreset"]');
@@ -80,9 +85,10 @@ class BuildDialog extends Dialog {
       all.notes!.push(...(got.notes ?? []));
       all.warnings!.push(...(got.warnings ?? []));
     };
-    if (this.formats() || !extra.length) take(await api.run('build.font', { formats: this.formats(), folder: all.folder, hint: this.on('bhint'), download: this.on('bdownload'), colour: this.v('bcolour') }));
+    const hinter = this.v('bhinter');
+    if (this.formats() || !extra.length) take(await api.run('build.font', { formats: this.formats(), folder: all.folder, hint: hinter !== 'none', hinter, download: this.on('bdownload'), colour: this.v('bcolour'), varc: this.on('bvarc') }));
     for (const x of extra) {
-      const more = x === 'bdf' ? { sizes: this.v('bsizes') } : x === 'eot' ? { hint: this.on('bhint'), download: this.on('bdownload') } : {};
+      const more = x === 'bdf' ? { sizes: this.v('bsizes') } : x === 'eot' ? { hint: hinter === 'ttfautohint', download: this.on('bdownload') } : {};
       take(await api.run(`export.${x}`, { folder: all.folder, ...more }));
     }
     return { result: all };

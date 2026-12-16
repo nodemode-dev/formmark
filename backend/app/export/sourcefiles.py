@@ -7,17 +7,19 @@ import ufoLib2
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor
 
-from app.doc import fmark, model, outline
+from app.doc import booleans, fmark, model, outline, varc
 from app.doc.model import ModelError
 
 FORMATS = ("ufo", "glyphs", "vfj")
 PROJECT_KEYS = {"format", "version", "kind", "name", "axes", "masters", "glyphOrder", "groups", "features", "fea", "icons", "instances", "rules", "sparse", "exportPresets"}
 VFJ_VERSION = 8
-GLYPH_FIELDS = ("unicodes", "width", "contours", "components", "anchors", "guidelines", "note", "mark", "export", "icon", "metricsKeys")
+GLYPH_FIELDS = ("unicodes", "width", "contours", "components", "anchors", "guidelines", "note", "mark", "export", "icon", "metricsKeys", "axes", "localMasters", "skins")
+DERIVED = ("skinOutline",)
 FIELD_WORDS = {
     "unicodes": "Unicode values", "width": "advance widths", "contours": "outlines", "components": "components", "anchors": "anchors",
     "guidelines": "glyph guides", "note": "glyph notes", "mark": "glyph mark colours", "export": "export flags",
-    "icon": "icon data (strokes, colour layers, tags)", "metricsKeys": "metrics keys",
+    "icon": "icon data (strokes, colour layers, tags)", "metricsKeys": "metrics keys", "ttHints": "TrueType hints",
+    "axes": "glyph axes", "localMasters": "glyph layers", "skins": "skins on skeleton paths", "image": "background images",
 }
 FONT_INFO = {
     "copyright": "copyright", "trademark": "trademark", "note": "note", "openTypeNameDesigner": "designer",
@@ -153,8 +155,147 @@ def to_gsfont(project: dict, version: int = 3):
         if cls.name in seen:
             gs.classes.remove(cls)
         seen.add(cls.name)
+    metrics_keys(gs, project)
     gs.format_version = 2 if version == 2 else 3
+    add_smart_components(gs, project)
     return gs
+
+
+def smart_axes(g: dict):
+    axes = varc.axes_of(g)
+    if not axes:
+        return None
+    def ends(a, v):
+        return float(v) in (float(a["minimum"]), float(a["maximum"]))
+
+    if not all(ends(a, a["default"]) for a in axes):
+        return None
+    if not all(ends(a, (lm.get("location") or {}).get(a["name"], a["default"])) for lm in g.get("localMasters") or [] for a in axes):
+        return None
+    return axes
+
+
+def _pole(a: dict, v) -> int:
+    return 1 if float(v) == float(a["minimum"]) else 2
+
+
+def add_smart_components(gs, project: dict) -> None:
+    import uuid
+
+    from glyphsLib.classes import GSAnchor, GSLayer, GSSmartComponentAxis
+
+    first = project["masters"][0]["glyphs"]
+    smart = {}
+    for name in project["glyphOrder"]:
+        axes = smart_axes(first[name])
+        gg = gs.glyphs[name]
+        if not axes or gg is None:
+            continue
+        defs = []
+        for a in axes:
+            x = GSSmartComponentAxis()
+            x.name, x.bottomValue, x.topValue = a["name"], a["minimum"], a["maximum"]
+            defs.append(x)
+        gg.smartComponentAxes = defs
+        smart[name] = {a["name"] for a in axes}
+        for m, gm in zip(project["masters"], gs.masters):
+            gg.layers[gm.id].smartComponentPoleMapping = {a["name"]: _pole(a, a["default"]) for a in axes}
+            for lm in m["glyphs"][name].get("localMasters") or []:
+                layer = GSLayer()
+                layer.name = lm.get("name") or "layer"
+                layer.associatedMasterId = gm.id
+                layer.layerId = str(uuid.uuid4()).upper()
+                gg.layers.append(layer)
+                layer.width = lm.get("width", 0)
+                outline.draw_points({"contours": lm.get("contours", []), "components": lm.get("components", [])}, layer.getPointPen())
+                for an in lm.get("anchors", []):
+                    layer.anchors.append(GSAnchor(an.get("name") or "", (an["x"], an["y"])))
+                layer.smartComponentPoleMapping = {a["name"]: _pole(a, (lm.get("location") or {}).get(a["name"], a["default"])) for a in axes}
+    if not smart:
+        return
+    for name in project["glyphOrder"]:
+        gg = gs.glyphs[name]
+        if gg is None:
+            continue
+        for m, gm in zip(project["masters"], gs.masters):
+            layer = gg.layers[gm.id]
+            comps = list(layer.components) if layer is not None else []
+            for c, gc in zip(m["glyphs"][name].get("components", []), comps):
+                values = {k: v for k, v in (c.get("location") or {}).items() if k in smart.get(c["base"], ())}
+                if values and gc.name == c["base"]:
+                    gc.smartComponentValues = values
+
+
+def restore_smart(gs, sources: list) -> None:
+    for master, source in zip(gs.masters, sources):
+        font = source.font
+        for glyph in gs.glyphs:
+            if glyph.name not in font:
+                continue
+            ufo = font[glyph.name]
+            layer = glyph.layers[master.id]
+            if layer is None:
+                continue
+            comps = list(layer.components)
+            if any(c.smartComponentValues for c in comps):
+                ufo.clearContours()
+                ufo.clearComponents()
+                layer.drawPoints(ufo.getPointPen())
+                if fmark.COMPONENTS_LIB not in ufo.lib:
+                    ufo.lib[fmark.COMPONENTS_LIB] = [{"location": {k: outline._num(v) for k, v in c.smartComponentValues.items()}} if c.smartComponentValues else {} for c in comps]
+            if not glyph.smartComponentAxes or fmark.AXES_LIB in ufo.lib:
+                continue
+            poles = layer.smartComponentPoleMapping or {}
+            axes = []
+            for ax in glyph.smartComponentAxes:
+                lo, hi = sorted((float(ax.bottomValue), float(ax.topValue)))
+                axes.append({"name": ax.name, "minimum": outline._num(lo), "default": outline._num(float(ax.bottomValue if poles.get(ax.name, 2) == 1 else ax.topValue)), "maximum": outline._num(hi)})
+            ufo.lib[fmark.AXES_LIB] = axes
+            local = []
+            for other in glyph.layers:
+                if other.associatedMasterId != master.id or other.layerId == master.id or not other.smartComponentPoleMapping:
+                    continue
+                collect = outline.Collect()
+                other.drawPoints(collect)
+                where = {ax.name: outline._num(float(ax.bottomValue if other.smartComponentPoleMapping.get(ax.name, poles.get(ax.name, 2)) == 1 else ax.topValue))
+                         for ax in glyph.smartComponentAxes}
+                local.append({"name": other.name or "layer", "location": where, "width": outline._num(other.width or 0), "contours": collect.contours,
+                              "components": collect.components, "anchors": [{"name": a.name or "", "x": outline._num(a.position.x), "y": outline._num(a.position.y)} for a in other.anchors]})
+            if local:
+                ufo.lib[fmark.LOCAL_LIB] = local
+
+
+KEY_ATTRS = (("left", "leftMetricsKey"), ("right", "rightMetricsKey"), ("width", "widthMetricsKey"))
+
+
+def metrics_keys(gs, project: dict) -> None:
+    ids = [m.id for m in gs.masters]
+    for glyph in gs.glyphs:
+        per = [(m["glyphs"].get(glyph.name) or {}).get("metricsKeys") or {} for m in project["masters"]]
+        if not any(per):
+            continue
+        first = per[0]
+        for side, attr in KEY_ATTRS:
+            setattr(glyph, attr, first.get(side) or None)
+        for mid, keys in zip(ids, per):
+            layer = glyph.layers[mid]
+            if layer is None:
+                continue
+            if fmark.KEYS_LIB in layer.userData:
+                del layer.userData[fmark.KEYS_LIB]
+            if keys != first:
+                for side, attr in KEY_ATTRS:
+                    setattr(layer, attr, keys.get(side) or None)
+
+
+def read_metrics_keys(glyph, layer) -> dict:
+    out = {}
+    for side, attr in KEY_ATTRS:
+        value = getattr(layer, attr, None) or getattr(glyph, attr, None)
+        if isinstance(value, str) and value.strip():
+            text = value.strip()
+            out[side] = text if text.startswith("=") else "=" + text
+    return out
 
 
 def write_glyphs(project: dict, folder: Path, version: int = 3) -> list[Path]:
@@ -186,6 +327,9 @@ def glyphs_extras(gs, ds) -> None:
             layer = glyph.layers[master.id]
             if layer is None:
                 continue
+            keys = read_metrics_keys(glyph, layer)
+            if keys and fmark.KEYS_LIB not in ufo.lib:
+                ufo.lib[fmark.KEYS_LIB] = keys
             if not ufo.guidelines:
                 for guide in layer.guides or []:
                     pos = guide.position
@@ -193,6 +337,7 @@ def glyphs_extras(gs, ds) -> None:
             for key, value in dict(layer.userData).items():
                 if key.startswith("ai.formmark.") and key not in ufo.lib:
                     ufo.lib[key] = copy.deepcopy(value)
+    restore_smart(gs, sources)
     if len(sources) == 1 and ds.axes and all(a.minimum == a.maximum for a in ds.axes):
         ds.axes = []
         for source in ds.sources:
@@ -541,6 +686,11 @@ WHY = {
     ("vfj", "rules"): "the VFJ export has no record for designspace substitution rules",
     ("vfj", "fea"): "they are FormMark's own settings beside the feature code, which is carried",
     ("glyphs", "anchors"): "made of components read back with anchors taken from those components, as the format's programs expect; nothing was dropped",
+    ("vfj", "components"): "a VFJ component has a transform but no place on axes, so variable components read back as plain components drawn at the base glyph's default",
+    ("vfj", "axes"): "the VFJ export has no record for a glyph's own axes",
+    ("vfj", "localMasters"): "the VFJ export has no record for glyph layers on a glyph's own axes",
+    ("vfj", "skins"): "the VFJ export has no record for skins, so the skeleton paths are written as open paths",
+    ("vfj", "skindefs"): "the VFJ export has no record for them",
 }
 
 
@@ -615,7 +765,9 @@ def compare(a: dict, b: dict, kind: str = "") -> list[str]:
         notes.append("The icon set settings (grid, sets, tags, licences, palettes, codepoints) live only in the .fmark project and are not carried.")
     if (a.get("exportPresets") or {}) and not _same(a.get("exportPresets") or {}, b.get("exportPresets") or {}):
         notes.append("Export presets live only in the .fmark project and are not carried.")
-    other = sorted(k for k in a if k not in PROJECT_KEYS and a[k] and not _same(a[k], b.get(k)))
+    if a.get("skins") and not _same(a["skins"], b.get("skins") or []):
+        notes.append("The font's skins (%s) are not carried%s." % (_some([s["name"] for s in a["skins"]]), _why(kind, "skindefs")))
+    other = sorted(k for k in a if k not in PROJECT_KEYS and k != "skins" and a[k] and not _same(a[k], b.get(k)))
     if other:
         notes.append("Project data that lives only in the .fmark project is not carried: %s." % ", ".join(other))
     pairs = {m["name"]: m for m in b["masters"]}
@@ -636,7 +788,7 @@ def compare(a: dict, b: dict, kind: str = "") -> list[str]:
             ga, gb = m["glyphs"].get(name), other["glyphs"].get(name)
             if ga is None or gb is None:
                 continue
-            for field in set(GLYPH_FIELDS) | set(ga) | set(gb):
+            for field in (set(GLYPH_FIELDS) | set(ga) | set(gb)) - set(DERIVED):
                 va, vb = ga.get(field), gb.get(field)
                 if field == "export":
                     va, vb = va is not False, vb is not False
@@ -660,13 +812,42 @@ def compare(a: dict, b: dict, kind: str = "") -> list[str]:
         if field == "propagated":
             notes.append("%s %s: %s." % (_glyphs(len(names)), WHY[("glyphs", "anchors")], _some(names)))
             continue
-        notes.append("%s differ in %s after reading the file back: %s." % (FIELD_WORDS.get(field, field).capitalize(), _glyphs(len(names)), _some(names)))
+        notes.append("%s differ in %s after reading the file back%s: %s." % (FIELD_WORDS.get(field, field).capitalize(), _glyphs(len(names)), _why(kind, field), _some(names)))
+    return notes
+
+
+def carry_notes(project: dict, kind: str) -> list:
+    if kind == "vfj" or not varc.has_variation(project):
+        return []
+    first = project["masters"][0]["glyphs"]
+    order = project["glyphOrder"]
+    with_axes = [n for n in order if first[n].get("axes")]
+    font_axes = {a["name"] for a in project["axes"]}
+    placed_on_font = [n for n in order if any(set(c.get("location") or {}) & font_axes for m in project["masters"] for c in m["glyphs"][n].get("components", []))]
+    skinned = [n for n in order if first[n].get("skins")]
+    if kind == "ufo":
+        return ["Variable components, glyph axes, glyph layers and skins are kept in FormMark's glyph lib keys (%s, %s, %s, %s); other programs draw variable components at the base glyph's default drawing and see skeleton paths as open paths."
+                % (fmark.COMPONENTS_LIB, fmark.AXES_LIB, fmark.LOCAL_LIB, fmark.SKINS_LIB)]
+    notes = []
+    mapped = [n for n in with_axes if smart_axes(first[n])]
+    if mapped:
+        notes.append("The glyph axes and glyph layers of %s are written as smart component axes and layers, and the places of the components that use them as smart component values, which programs that read .glyphs files interpolate." % _some(mapped))
+    odd = [n for n in with_axes if n not in mapped]
+    if odd:
+        notes.append("%s %s a default or glyph layers away from the ends of their axes, which smart components cannot express; FormMark keeps them in the file's user data and other programs see only the glyph's own drawing." % (_some(odd), "has" if len(odd) == 1 else "have"))
+    if placed_on_font:
+        notes.append("Components placed on the font's axes have no smart component record (%s); FormMark keeps those places in user data and other programs draw them at the master's own drawing of the base glyph." % _some(placed_on_font))
+    if skinned:
+        notes.append("Skins have no record in a .glyphs file; FormMark keeps them in user data and other programs see the skeleton paths of %s as open paths." % _some(skinned))
     return notes
 
 
 def export(project: dict, kind: str, folder: Path, version: int = 3) -> dict:
     if kind not in FORMATS:
         raise ModelError("The interchange formats are %s." % ", ".join(FORMATS))
+    live = booleans.has_any(project)
+    if kind != "ufo":
+        project = booleans.flat_project(project)
     project = model.check_project(copy.deepcopy(project))
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -677,8 +858,12 @@ def export(project: dict, kind: str, folder: Path, version: int = 3) -> dict:
     else:
         files = write_vfj(project, folder)
     notes = []
+    if live:
+        notes.append("Live booleans were kept as operands with their stack in each glyph's lib (%s), so FormMark reopens them live." % booleans.LIB if kind == "ufo"
+                     else "Live booleans were written as their results, since the format has no record for them.")
     if kind == "ufo" and len(project["masters"]) > 1 and not project["axes"]:
         notes.append("The project has masters but no axes, so no .designspace was written; each master is its own UFO.")
+    notes += carry_notes(project, kind)
     try:
         back = reread(kind, files)
         carried = compare(project, back, kind)

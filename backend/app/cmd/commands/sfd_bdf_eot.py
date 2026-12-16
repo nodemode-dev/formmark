@@ -4,6 +4,7 @@ from pathlib import Path
 from app.build import fonts, validate
 from app.cmd.commands.build import FOLDER, _folder, _job
 from app.cmd.registry import CommandError, Param, command
+from app.doc import booleans
 from app.export import bdf, eot, sfd
 
 
@@ -25,7 +26,7 @@ def export_sfd(doc, folder: str = "") -> dict:
     if data.get("kind") != "font":
         raise CommandError("This export is for fonts; an icon set is built with build.iconfont.")
     out = _folder(folder, fonts.family(data) + " sfd")
-    result = _job("SFD export", lambda progress: sfd.export(data, out, progress))
+    result = _job("SFD export", lambda progress: sfd.export(booleans.flat_project(data), out, progress))
     result["folder"] = str(out)
     return result
 
@@ -57,11 +58,15 @@ def export_bdf(doc, sizes: str = "16", folder: str = "") -> dict:
 
 @command("export.eot", "Export EOT",
          "Export Embedded OpenType: each static style is built as TTF, optionally hinted, and wrapped uncompressed in an EOT version 2.1 header; the TTF is written beside it.",
-         params=(FOLDER, Param("hint", "boolean", "true hints the TTF with ttfautohint first.", False),
+         params=(FOLDER, Param("hint", "boolean", "true hints the TTF with ttfautohint first; the project's autohint setting when left out.", False),
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when hinting needs it.", False)),
          read_only=True, destructive=False, idempotent=False)
-def export_eot(doc, folder: str = "", hint: bool = False, download: bool = False) -> dict:
+def export_eot(doc, folder: str = "", hint: bool | None = None, download: bool = False) -> dict:
     data = _checked(doc)
+    if hint is None:
+        from app.cmd.commands.autohint import project_hinting
+
+        hint = project_hinting(data)["ttf"]
     out = _folder(folder, fonts.family(data) + " eot")
 
     def work(progress):

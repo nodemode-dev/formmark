@@ -5,7 +5,7 @@ from fontTools import agl
 from fontTools.pens.pointPen import SegmentToPointPen
 
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, outline
+from app.doc import metrickeys, model, outline
 
 NAME = Param("name", "string", "The glyph's name, as project.info lists it.", True, 63)
 MASTER = Param("master", "string", "The master's name; the first master when left out.", False, 63)
@@ -90,37 +90,98 @@ def add(doc, name: str = "", unicodes: str = "", width: int | None = None, after
 
 @command(
     "glyph.rename", "Rename Glyph",
-    "Rename a glyph in every master, and in the glyph order, components, kerning and groups that name it.",
+    "Rename a glyph in every master, and in the glyph order, components, kerning, groups, metrics keys, saved selections, sparse layers, substitution rules and icon code points that name it.",
     params=(NAME, Param("new_name", "string", "The glyph's new name.", True, 63)),
     destructive=False, idempotent=False,
 )
 def rename(doc, name: str, new_name: str) -> dict:
-    data = doc.need()
     _have(doc, name)
     new = model.check_glyph_name(new_name)
     if new == name:
         return {"name": new}
-    if new in data["masters"][0]["glyphs"]:
-        raise CommandError("There is already a glyph %s." % new)
+    rename_many(doc, {name: new})
+    return {"name": new, "renamed": {name: new}}
+
+
+def _key_text(text: str, mapping: dict, names: set) -> str:
+    def swap(m):
+        word = m.group(0)
+        if word in mapping:
+            return mapping[word]
+        if word in names:
+            return word
+        cut = word.rfind("-")
+        while cut > 0:
+            if word[:cut] in mapping:
+                return mapping[word[:cut]] + word[cut:]
+            if word[:cut] in names:
+                return word
+            cut = word.rfind("-", 0, cut)
+        return word
+
+    return metrickeys.NAME.sub(swap, text)
+
+
+def rename_many(doc, mapping: dict) -> dict:
+    data = doc.need()
+    mapping = {old: new for old, new in mapping.items() if old != new}
+    if not mapping:
+        return {}
+    have = set(data["masters"][0]["glyphs"])
+    for old, new in mapping.items():
+        if old not in have:
+            raise CommandError("There is no glyph %s." % old)
+        model.check_glyph_name(new)
+    after = [mapping.get(n, n) for n in have]
+    if len(set(after)) != len(after):
+        clash = sorted({n for n in after if after.count(n) > 1})
+        raise CommandError("Renaming would give two glyphs the name %s; nothing was renamed." % ", ".join(clash[:8]))
+    sub = lambda n: mapping.get(n, n)
     for i in _each_master(doc):
         master = data["masters"][i]
-        doc.set(("masters", i, "glyphs", new), copy.deepcopy(master["glyphs"][name]))
-        doc.delete(("masters", i, "glyphs", name))
-        for gname, g in list(master["glyphs"].items()):
-            if any(c["base"] == name for c in g.get("components", [])):
-                fixed = copy.deepcopy(g)
-                for c in fixed["components"]:
-                    if c["base"] == name:
-                        c["base"] = new
-                doc.set(("masters", i, "glyphs", gname), fixed)
+        fresh = {}
+        for gname, g in master["glyphs"].items():
+            if not (g.get("components") or g.get("metricsKeys") or (g.get("icon") or {}).get("layers")):
+                if gname in mapping:
+                    fresh[sub(gname)] = g
+                continue
+            fixed = copy.deepcopy(g)
+            for c in fixed.get("components", []):
+                c["base"] = sub(c["base"])
+            keys = fixed.get("metricsKeys") or {}
+            if keys:
+                fixed["metricsKeys"] = {s: _key_text(v, mapping, have) if isinstance(v, str) else v for s, v in keys.items()}
+            for l in (fixed.get("icon") or {}).get("layers") or []:
+                if l.get("glyph") in mapping:
+                    l["glyph"] = mapping[l["glyph"]]
+            if gname in mapping or fixed != g:
+                fresh[sub(gname)] = fixed
+        for old in mapping:
+            doc.delete(("masters", i, "glyphs", old))
+        for gname, g in fresh.items():
+            doc.set(("masters", i, "glyphs", gname), g)
         kerning = master.get("kerning", {})
-        if name in kerning or any(name in r for r in kerning.values()):
-            fixed = {(new if l == name else l): {(new if r == name else r): v for r, v in rights.items()} for l, rights in kerning.items()}
-            doc.set(("masters", i, "kerning"), fixed)
-    doc.set(("glyphOrder",), [new if n == name else n for n in data["glyphOrder"]])
-    if any(name in members for members in data.get("groups", {}).values()):
-        doc.set(("groups",), {k: [new if n == name else n for n in v] for k, v in data["groups"].items()})
-    return {"name": new}
+        if any(l in mapping or any(r in mapping for r in rights) for l, rights in kerning.items()):
+            doc.set(("masters", i, "kerning"), {sub(l): {sub(r): v for r, v in rights.items()} for l, rights in kerning.items()})
+    doc.set(("glyphOrder",), [sub(n) for n in data["glyphOrder"]])
+    if any(n in mapping for members in data.get("groups", {}).values() for n in members):
+        doc.set(("groups",), {k: [sub(n) for n in v] for k, v in data["groups"].items()})
+    sparse = data.get("sparse") or []
+    if any(n in mapping for s in sparse for n in s.get("glyphs", {})):
+        doc.set(("sparse",), [{**s, "glyphs": {sub(n): g for n, g in s["glyphs"].items()}} for s in sparse])
+    rules = data.get("rules") or []
+    if any(n in mapping for r in rules for pair in r.get("subs", []) for n in pair):
+        doc.set(("rules",), [{**r, "subs": [[sub(a), sub(b)] for a, b in r["subs"]]} for r in rules])
+    locks = (data.get("fea") or {}).get("kernLocks") or []
+    if any(n in mapping for pair in locks for n in pair.split(" ")):
+        doc.set(("fea",), {**data["fea"], "kernLocks": sorted(" ".join(sub(n) for n in pair.split(" ")) for pair in locks)})
+    points = (data.get("icons") or {}).get("codepoints")
+    if isinstance(points, dict) and any(n in mapping for n in points):
+        doc.set(("icons",), {**data["icons"], "codepoints": {sub(n): v for n, v in points.items()}})
+    from app.cmd.commands import selection
+
+    selection.follow_rename(doc, mapping)
+    return mapping
 
 
 @command(
@@ -244,6 +305,10 @@ def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bo
             raise CommandError("points is not valid JSON.") from None
         contours = model.clean_contours(given)
     g = copy.deepcopy(data["masters"][i]["glyphs"][name])
+    if g.get("skins"):
+        from app.doc import skins
+
+        g["skins"] = skins.remap(g["contours"], contours, g["skins"])
     g["contours"] = contours
     if not keep_components:
         g["components"] = []
@@ -253,7 +318,7 @@ def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bo
 
 @command(
     "glyph.get", "Read Glyph",
-    "Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds.",
+    "Read one glyph in one master: Unicode values, width, contours as points, components, anchors, guidelines, its outline as SVG path data in font units (y up) and its bounds. A glyph with live booleans lists its stack in booleans, and svgPath and bounds are the result.",
     params=(NAME, MASTER),
     read_only=True, destructive=False, idempotent=True,
 )
@@ -267,6 +332,19 @@ def get(doc, name: str, master: str = "") -> dict:
     out.update(name=name, master=data["masters"][i]["name"], unicodes=["%04X" % u for u in g.get("unicodes", [])],
                svgPath=outline.svg_path(g, glyphs), bounds=outline.bounds(g, glyphs),
                componentsPath=outline.svg_path({"contours": [], "components": g.get("components", [])}, glyphs))
+    out.pop("skinOutline", None)
+    if g.get("skins"):
+        out["skinPath"] = outline.svg_path({"contours": g.get("skinOutline") or []}, glyphs)
+    for lm in out.get("localMasters") or []:
+        lm["componentsPath"] = outline.svg_path({"contours": [], "components": lm.get("components", [])}, glyphs)
+        if g.get("skins"):
+            lm["skinPath"] = outline.svg_path({"contours": lm.get("skinOutline") or []}, glyphs)
+        lm.pop("skinOutline", None)
+    if g.get("booleans"):
+        from app.cmd.commands.boolean import describe
+
+        live = describe(data, name, i)
+        out.update(booleanOperands=live["operands"], booleanNotes=live["notes"], booleanCompatible=live["compatible"])
     return out
 
 

@@ -1,4 +1,4 @@
-from app.doc import paths
+from app.doc import booleans, paths
 
 OVERLAP_LIMIT = 3000
 
@@ -25,8 +25,9 @@ def check(project: dict, master_index: int = 0) -> dict:
             if u in seen:
                 errors.append({"kind": "duplicates", "glyph": name, "text": "U+%04X is on both %s and %s." % (u, seen[u], name)})
             seen.setdefault(u, name)
+        skinned = {s.get("contour") for s in g.get("skins") or []}
         for i, c in enumerate(g.get("contours", [])):
-            if c and c[0].get("type") == "move":
+            if c and c[0].get("type") == "move" and i not in skinned:
                 warnings.append({"kind": "open", "glyph": name, "text": "Contour %d of %s is open; it is closed in the build." % (i + 1, name)})
         for comp in g.get("components", []):
             if comp["base"] not in glyphs:
@@ -38,6 +39,12 @@ def check(project: dict, master_index: int = 0) -> dict:
         warnings.append({"kind": "overlap", "text": "Overlaps were not checked: removing overlaps is not available in this build, so the build keeps contours as drawn."})
     for name in project["glyphOrder"] if paths.available() else []:
         g = glyphs.get(name)
+        if g and g.get("booleans"):
+            try:
+                g = booleans.flat(g, glyphs)
+            except Exception:
+                warnings.append({"kind": "boolean", "glyph": name, "text": "The live booleans of %s could not be computed; the build draws its operands as they are." % name})
+                continue
         if not g or len(g.get("contours", [])) < 2:
             continue
         checked += 1

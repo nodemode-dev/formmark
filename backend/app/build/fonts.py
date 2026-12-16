@@ -8,9 +8,10 @@ from fontTools.designspaceLib import DesignSpaceDocument
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
-from app.build import colour, hinting
+from app.build import colour, hinting, tthint
 from app.core import config
-from app.doc import features, fmark, interp, model, paths
+from app.build import varc as varc_table
+from app.doc import booleans, features, fmark, interp, model, paths, varc
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -66,7 +67,7 @@ def safe(text: str) -> str:
 
 
 def ufo_for(project: dict, master_index: int = 0, style: str | None = None):
-    font = fmark.ufo_from_master(project["masters"][master_index], project)
+    font = fmark.ufo_from_master(booleans.flat_master(project, master_index), project)
     font.info.familyName = family(project)
     if style:
         font.info.styleName = style
@@ -132,15 +133,17 @@ def _stems(master: dict) -> tuple:
 
 
 def static_sources(project: dict) -> list:
+    project = booleans.flat_project(project)
     if project.get("instances") and project["axes"]:
         out = []
         for inst in project["instances"]:
             if not inst.get("static", True):
                 continue
             single = interp.instance_project(project, inst["location"], design_coords=True)
-            out.append((inst["name"], single, 0))
+            out.append((inst["name"], varc.flatten_instance(project, single, dict(inst["location"])), 0))
         return out
-    return [(m["info"].get("styleName") or m["name"], project, i) for i, m in enumerate(project["masters"])]
+    flat = varc.flatten_project(project)
+    return [(m["info"].get("styleName") or m["name"], flat, i) for i, m in enumerate(project["masters"])]
 
 
 def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
@@ -156,25 +159,30 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
     return files
 
 
-def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
+def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False, hinter: str = "") -> dict:
     files, notes = [], _limits(fmt)
     overlaps = paths.available()
+    tt = hinter or ("ttfautohint" if hint else "none")
     for style, source, i in static_sources(project):
         if progress:
             progress("Building %s %s" % (style, fmt.upper()))
         ufo = ufo_for(source, i, style)
         writers = _writers(source)
+        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if fmt == "otf":
             font = ufo2ft.compileOTF(ufo, removeOverlaps=overlaps, optimizeCFF=_cff_level(), featureWriters=writers)
+        elif tt == "formmark":
+            report: dict = {}
+            font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers, postProcessorClass=tthint.post_processor(source, i, report))
+            notes.append(tthint.note(path.name, report))
         else:
             font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers)
-        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if colour_version is not None:
             tables = colour.add_colour(font, source, colour_version, svg, i)
             if tables:
                 notes.append("%s has %s" % (path.name, ", ".join(tables)))
         font.save(path)
-        if hint:
+        if hint and fmt == "otf" or fmt == "ttf" and tt == "ttfautohint":
             try:
                 notes.append("%s hinted by %s" % (path.name, hinting.hint_otf(path) if fmt == "otf" else hinting.hint_ttf(path, download, progress)))
             except Exception as exc:
@@ -183,7 +191,8 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
     return {"files": [str(f) for f in files], "notes": notes}
 
 
-def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
+def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False,
+                   keep_varc: bool = False) -> dict:
     if not project["axes"] or len(project["masters"]) < 2:
         raise model.ModelError("A variable font needs at least one axis and two masters.")
     report = interp.check(project)
@@ -191,8 +200,13 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
         raise model.ModelError("%d glyphs are not compatible between masters; run interp.check." % report["incompatible"])
     if progress:
         progress("Building the variable %s" % ("TTF" if fmt == "ttf" else "CFF2 OTF"))
+    notes = []
+    keys, kept = {}, []
+    with_varc = keep_varc and fmt == "ttf" and varc.has_variation(project)
+    if keep_varc and fmt != "ttf":
+        notes.append("Variable components are kept as a VARC table only in the variable TTF; the CFF2 font has them decomposed.")
     with tempfile.TemporaryDirectory() as tmp:
-        staged = copy.deepcopy(project)
+        staged = copy.deepcopy(varc.flatten_project(booleans.flat_project(project)))
         for m in staged["masters"]:
             m["info"]["familyName"] = family(project)
         where = fmark.save(staged, Path(tmp) / "build.fmark")
@@ -205,12 +219,21 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
             if colour_version is not None and not source.layerName and source.name in names:
                 source.font.lib.update(colour.lib_keys(project, names.index(source.name), colour_version, set(source.font.keys())))
         ds.instances = [i for i in ds.instances if (i.lib or {}).get("ai.formmark.export", {}).get("variable", True)]
+        if with_varc:
+            keys = varc_table.hidden_axes(project)
+            varc_table.add_sources(ds, project, keys)
         if fmt == "ttf":
             font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
         else:
             font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
+    if with_varc:
+        kept = varc_table.add_table(font, project, keys, varc_table.candidates(project))
     path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))
-    notes = []
+    if with_varc:
+        notes.append("%s keeps %d glyphs as variable components in a VARC table%s, with decomposed outlines for programs that do not read it." %
+                     (path.name, len(kept), " and %d glyph axes as hidden axes" % len(keys) if keys else ""))
+    elif varc.has_variation(project):
+        notes.append("%s has variable components and skins decomposed into outlines at each master." % path.name)
     if colour_version is not None:
         tables = (["COLR v%d" % font["COLR"].version, "CPAL"] if "COLR" in font else []) + colour.add_colour(font, project, colour_version, svg, 0, colr=False)
         if tables:

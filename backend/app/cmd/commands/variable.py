@@ -63,6 +63,20 @@ def _relocate(doc, old: str, new: str | None) -> None:
     for r in rules:
         r["conditions"] = [dict(c, axis=new) if c["axis"] == old and new else c for c in r["conditions"] if new or c["axis"] != old]
     doc.set(("rules",), [r for r in rules if r["conditions"]])
+    for i, m in enumerate(data["masters"]):
+        for n, g in m["glyphs"].items():
+            if not any(old in (c.get("location") or {}) and old not in {a["name"] for a in (m["glyphs"].get(c["base"]) or {}).get("axes") or []}
+                       for c in g.get("components", [])):
+                continue
+            g = copy.deepcopy(g)
+            for c in g["components"]:
+                if old in (c.get("location") or {}) and old not in {a["name"] for a in (m["glyphs"].get(c["base"]) or {}).get("axes") or []}:
+                    v = c["location"].pop(old)
+                    if new:
+                        c["location"][new] = v
+                    if not c["location"]:
+                        c.pop("location")
+            doc.set(("masters", i, "glyphs", n), g)
 
 
 @command("axis.add", "Add Axis",
@@ -255,6 +269,8 @@ def master_set(doc, name: str, new_name: str = "", location: str = "") -> dict:
             raise CommandError("There is already a master %s." % new_name)
         doc.set(("masters", i, "name"), new_name)
         doc.set(("masters", i, "info"), dict(data["masters"][i]["info"], styleName=new_name))
+        if any(name in (s.get("masters") or {}) for s in data.get("skins") or []):
+            doc.set(("skins",), [dict(s, masters={(new_name if k == name else k): v for k, v in (s.get("masters") or {}).items()}) for s in data["skins"]])
     if location:
         doc.set(("masters", i, "location"), _location(doc, location))
     return {"master": doc.data["masters"][i]["name"], "location": doc.data["masters"][i]["location"]}

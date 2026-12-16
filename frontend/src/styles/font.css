@@ -95,6 +95,19 @@
 .ui-gen-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-gen-row.is-empty .ui-gen-what { color: var(--text-muted); }
 
+.ui-dialog-delta { --dialog-w: 680px; }
+.ui-delta { gap: var(--space-2); }
+.ui-delta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); align-items: end; }
+.ui-delta-grid .ui-input { min-width: 0; }
+.ui-delta-num { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); color: var(--text-muted); font-size: var(--fs-11); }
+.ui-delta-head, .ui-delta-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
+.ui-delta-head { color: var(--text-secondary); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: 0.04em; }
+.ui-delta-list { display: grid; align-content: start; height: 180px; overflow: auto; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ui-delta-row { height: 26px; font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ui-delta-row:nth-child(even) { background: var(--surface-1); }
+.ui-delta-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-delta-row.is-extrapolated [data-c="loc"] { color: var(--warn); }
+.ui-delta [data-dnote] { min-height: 4.2em; margin: 0; }
 .ui-sel { display: grid; gap: var(--space-2); }
 .ui-sel-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 .ui-sel [data-selglyphs][hidden] { display: none; }

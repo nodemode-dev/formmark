@@ -1,0 +1,76 @@
+.ui-dialog-actions { --dialog-w: 900px; }
+.ui-dialog-batch { --dialog-w: 960px; }
+.ui-dialog-actions, .ui-dialog-batch { height: calc(100vh - 20vh); }
+.ui-dialog-actions .ui-dialog-body, .ui-dialog-batch .ui-dialog-body { align-content: stretch; }
+
+.ui-act, .ui-batch { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-4); min-height: 0; }
+.ui-act-side { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: var(--space-2); min-width: 0; min-height: 0; }
+.ui-act-head { color: var(--text-secondary); font-size: var(--fs-11); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; }
+.ui-act-sets, .ui-batch-profiles { display: flex; flex-direction: column; min-height: calc(var(--row-h) * 8); overflow-y: auto; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ui-act-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); height: var(--row-h); padding: 0 var(--space-2); font-size: var(--fs-12); color: var(--text-primary); cursor: pointer; outline: none; }
+.ui-act-set:hover { background: var(--bg-hover); }
+.ui-act-set[aria-selected="true"] { background: var(--accent-soft); }
+.ui-act-set:focus-visible { box-shadow: inset 0 0 0 var(--line-w) var(--accent-color); }
+.ui-act-set-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-act-set-count { color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.ui-act-empty { margin: var(--space-2); }
+.ui-act-empty[hidden] { display: none; }
+.ui-act-tools { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.ui-act-tools[hidden] { display: none; }
+.ui-act-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); }
+.ui-act-file[hidden] { display: grid; visibility: hidden; }
+
+.ui-act-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: var(--space-3); min-width: 0; min-height: 0; }
+.ui-act-namerow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); align-items: center; }
+.ui-act-sets > *, .ui-batch-profiles > *, .ui-act-steps > * { flex: none; }
+.ui-act-steps { display: flex; flex-direction: column; gap: var(--space-1); min-height: calc(var(--row-h) * 6); overflow-y: auto; padding: var(--space-1); border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ui-act-step { display: grid; grid-template-columns: auto 2ch minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius); background: var(--surface-1); }
+.ui-act-step.is-off .ui-act-title, .ui-act-step.is-off .ui-act-params { opacity: 0.5; }
+.ui-act-step > input { accent-color: var(--accent-color); }
+.ui-act-num { color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; text-align: right; }
+.ui-act-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: var(--fs-12); font-weight: var(--fw-medium); }
+.ui-act-slot { color: var(--text-muted); font-size: var(--fs-11); white-space: nowrap; }
+.ui-act-moves { display: inline-flex; gap: var(--space-hair); }
+.ui-act-moves .ui-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
+.ui-act-params { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.ui-act-params:empty { display: none; }
+.ui-act-param { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-secondary); font-size: var(--fs-11); }
+.ui-act-param > .ui-input { width: 12ch; height: var(--ctl-sm); font-size: var(--fs-12); }
+.ui-act-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); }
+.ui-act-add .ui-btn, .ui-act-tools .ui-btn { gap: var(--space-1); }
+.ui-act-scope { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.ui-act-preview { height: calc(var(--fs-12) * var(--lh) * 3); margin: 0; overflow-y: auto; overflow-wrap: anywhere; }
+
+.ui-rec { position: fixed; left: 50%; bottom: calc(var(--status-h) + var(--space-4)); z-index: var(--z-toast); transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-3); max-width: calc(100vw - var(--space-8)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--surface-2); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-pill); box-shadow: var(--shadow-window); color: var(--text-primary); font-size: var(--fs-12); }
+.ui-rec[hidden] { display: none; }
+.ui-rec-dot { flex: none; width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--danger); }
+.ui-rec .ui-btn { gap: var(--space-1); }
+
+.ui-batch-main { display: grid; grid-template-rows: auto auto auto calc(var(--row-h) * 5) calc(var(--row-h) * 5); gap: var(--space-3); min-width: 0; min-height: 0; overflow-y: auto; }
+.ui-batch-profile, .ui-batch-sources { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--line-w) solid var(--line-1); }
+.ui-batch-outputs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ui-batch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
+.ui-batch-checks { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.ui-batch-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); }
+.ui-batch-pick > [hidden] { display: none; }
+.ui-batch-sources textarea { resize: none; height: calc(var(--ctl-md) * 3); font-family: var(--font-mono); font-size: var(--fs-12); }
+.ui-batch-prow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); height: var(--row-h); padding: 0 var(--space-2); }
+.ui-batch-prow > input { accent-color: var(--accent-color); }
+.ui-batch-prow[aria-current="true"] { background: var(--accent-soft); }
+.ui-batch-pname { justify-content: flex-start; min-width: 0; height: calc(var(--row-h) - var(--space-1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; background: transparent; }
+.ui-batch-progress { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: var(--space-3); height: var(--ctl-md); }
+.ui-batch-progress progress { width: 100%; height: var(--space-2); accent-color: var(--accent-color); }
+.ui-batch-stage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+.ui-batch-results, .ui-batch-files { display: block; min-height: 0; overflow-y: auto; border: var(--line-w) solid var(--line-1); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ui-batch-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 11ch minmax(0, 1.6fr); align-items: center; gap: var(--space-2); height: var(--row-h); padding: 0 var(--space-2); font-size: var(--fs-12); color: var(--text-primary); cursor: pointer; outline: none; }
+.ui-batch-row:hover { background: var(--bg-hover); }
+.ui-batch-row[aria-current="true"] { background: var(--accent-soft); }
+.ui-batch-row:focus-visible { box-shadow: inset 0 0 0 var(--line-w) var(--accent-color); }
+.ui-batch-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-batch-status { color: var(--text-secondary); }
+.ui-batch-status[data-status="done"] { color: var(--ok); }
+.ui-batch-status[data-status="failed"], .ui-batch-status[data-status="partial"] { color: var(--danger-text); }
+.ui-batch-status[data-status="running"] { color: var(--accent-ink); }
+.ui-batch-count { color: var(--text-muted); }
+.ui-batch-file { padding: var(--space-hair) var(--space-2); line-height: var(--lh); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-11); }
+.ui-batch-file.is-bad { color: var(--danger-text); }

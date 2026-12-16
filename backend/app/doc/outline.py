@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import ControlBoundsPen
 from fontTools.pens.pointPen import AbstractPointPen, PointToSegmentPen, SegmentToPointPen
@@ -9,6 +11,7 @@ from app.doc.model import ModelError, clean_contours
 
 IDENTITY = [1, 0, 0, 1, 0, 0]
 DEPTH = 32
+FONT: ContextVar = ContextVar("formmark_font", default=None)
 
 
 class Collect(AbstractPointPen):
@@ -85,14 +88,28 @@ def draw_points(glyph: dict, pen) -> None:
 def draw(glyph: dict, glyphs: dict, pen, depth: int = 0) -> None:
     if depth > DEPTH:
         raise ModelError("Components nest too deeply or refer back to themselves.")
+    if glyph.get("booleans"):
+        from app.doc import booleans
+
+        try:
+            glyph = booleans.flat(glyph, glyphs, depth)
+        except ModelError as exc:
+            if "nest too deeply" in str(exc):
+                raise
     point_pen = PointToSegmentPen(pen)
-    for contour in glyph.get("contours", []):
+    skinned = {s.get("contour") for s in glyph.get("skins") or []} if "skinOutline" in glyph else set()
+    contours = [c for i, c in enumerate(glyph.get("contours", [])) if i not in skinned] + (glyph.get("skinOutline") or [] if skinned else [])
+    for contour in contours:
         point_pen.beginPath()
         for p in contour:
             point_pen.addPoint((p["x"], p["y"]), segmentType=p.get("type"), smooth=bool(p.get("smooth")))
         point_pen.endPath()
     for c in glyph.get("components", []):
         base = glyphs.get(c["base"])
+        if base is not None and (c.get("location") or base.get("axes")):
+            from app.doc import varc
+
+            base = varc.component_glyph(c, glyphs)
         if base is not None:
             draw(base, glyphs, TransformPen(pen, tuple(c.get("transform") or IDENTITY)), depth + 1)
 

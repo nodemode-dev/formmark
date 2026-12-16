@@ -2,6 +2,46 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.19.0
+
+TrueType hinting by hand with FormMark's own autohinter and preview, variable components, glyph axes and skins, drawing and tracing tools, Python scripting, action sets and batch export, and live booleans and delta transforms. This finishes issue #19.
+
+For the person using it:
+
+- **TrueType hinting by hand:** hint each glyph per master with align-to-zone, single and double links with stem widths, interpolate, shift, anchor, round and middle or final deltas at a range of sizes, on both axes, with the TrueType hints tool and the TrueType hints section of the inspector; hints are drawn on the outline and kept in .fmark and UFO files. A master's alignment zones and stem widths are measured from the font and can be edited (TrueType Zones and Stems).
+- **FormMark's own TrueType autohinter:** autohint a glyph or the whole font into editable hints; glyphs without hints are autohinted when building. The Build Font dialog chooses no hinting, ttfautohint, or FormMark's TrueType hints.
+- **Hinting preview:** the inspector shows the hinted glyph at any size from 6 to 72 pixels per em beside the unhinted one, rendered by FormMark's own TrueType bytecode interpreter (checked against FreeType: the same hinted points at 9 to 24 ppem).
+- **Variable components:** a component can sit at its own place on its base glyph's axes or on the font's axes, with a full transform (offset, scale, rotation, skew and centre); the canvas draws it live and the inspector edits it with sliders.
+- **Glyph axes and glyph layers:** a glyph can have axes of its own, such as a stroke's length, with its own drawings along them in every master, reused at different settings in each composite.
+- **Skins:** reusable stroke styles (nib width, angle and contrast, caps, joins and a width profile) turn skeleton paths into filled outlines live; widths can differ per master, and Expand Skin turns them into plain outlines.
+- **Variable components in builds:** static and variable fonts get variable components and skins as outlines; the variable TTF can also keep variable components in a VARC table.
+- **Pencil (N), Brush (B) and Polygon (F) tools:** freehand strokes fitted to clean curves with corners and extremes, filled brush strokes with an elliptical nib that follows pen pressure, and clicked or dragged polygons with fitted curves; Draw in every master keeps new contours compatible. Harmonize Smooth Points also lines up nearly straight handles.
+- **Background images and tracing:** place a PNG or JPEG behind a glyph (opacity, size, position, lock), saved with the project; trace it into clean outlines by threshold or colour with a live preview and one undo step, or trace a whole folder of images into the glyphs their file names name.
+- **Python scripting:** a `formmark` scripting API over the open project (font info, masters, axes, instances, glyphs and their layers, contours, points, components, anchors, guides, sidebearings, Unicode values, kerning, groups, features, selection), run from a new Scripting page with Run, Cancel, progress, output and tracebacks, saved scripts and examples; every run is one undo step, and an error or Cancel changes nothing. `./formmark script FILE.py --project PATH.fmark` runs a script without the window.
+- **Actions:** build, save, record and run named action sets (remove overlap, direction, extremes, round coordinates, sidebearings, transform, slant, metrics keys, decompose, rename by pattern and any other suitable command) on selected glyphs, the current glyph, all glyphs or a saved selection, in one master or all, with a preview of how many glyphs change; one undo step; import and export as JSON (Edit, Actions).
+- **Batch Export:** saved export profiles (OTF, TTF, WOFF, WOFF2, variable TTF and CFF2, UFO, .glyphs, VFJ, SFD, BDF, EOT, icon font; hinting, colour tables, file naming, destination, instances) run over the open project or project and source files on disk in the background, with progress, a result per file and Cancel (File, Batch Export).
+- **Live booleans:** union, subtract, intersect and exclude between a glyph's contours and components without losing them; the operands stay editable, the canvas shows the result, builds and exports use it, and .fmark and UFO keep it live. Apply makes it permanent and Release drops it; results are checked for compatibility across masters.
+- **Delta Transform:** scale, condense or expand and slant glyphs in every master while keeping their stems, by moving between the masters (small caps, superiors, condensed and slanted variants), with stem targets, a preview of stems before and after, and one undo step.
+- **Exports:** the .glyphs export writes metrics expressions as the format's own metrics keys and glyph axes as smart components; every source export says what its format cannot keep, live booleans included.
+
+### Fixed
+- Opening a glyph no longer shifts the inspector, and opening a font no longer moves the glyph grid when the font bar appears.
+- Clicking a button in the inspector's anchors or paint sections no longer hides the glyph's fill on the canvas.
+- Renaming a glyph updates saved selections, metrics keys (a key naming the glyph no longer makes the rename fail), sparse layers, substitution rules, kerning locks and icon code points, in the same undo step.
+
+### Known issues
+- Variable TTFs are built without TrueType hints; FormMark's hints go into static TTFs.
+- Glyphs that mix their own contours or skins with variable components stay decomposed in the VARC table.
+- Cancel in Batch Export lands between build stages, so one large style finishes compiling first.
+- Pen pressure was tried with simulated pen events, not a real stylus.
+
+For developers:
+
+- New engine commands, each with its MCP tool: `hint.list`, `hint.add`, `hint.remove`, `hint.change`, `hint.zones`, `hint.autohint`, `hint.preview`, `hint.program`; `glyph.add_axis`, `glyph.set_axis`, `glyph.remove_axis`, `glyph.add_local_master`, `glyph.set_local_master`, `glyph.remove_local_master`, `glyph.local_instance`, `glyph.set_component`, `glyph.component_preview`, `glyph.variable_components`, `skin.list`, `skin.add`, `skin.set`, `skin.remove`, `skin.apply`, `skin.clear`, `skin.expand`, `skin.preview`; `glyph.set_image`, `glyph.remove_image`, `glyph.image`, `glyph.trace`, `glyph.trace_preview`, `font.trace_folder`, `path.fit_points`, `path.brush_outline`, `path.draw`, `glyph.add_contours`, `path.harmonize`; `script.run`, `script.status`, `script.cancel`, `script.list`, `script.read`, `script.save`, `script.delete`; `actions.*`, `export.profiles_list`, `export.profiles_save`, `export.profiles_delete`, `export.batch`, `export.batch_status`, `export.batch_cancel`, `glyph.transform`, `path.round`, `glyph.rename_pattern`, `glyph.rename_many`, `font.set_hinting`, `font.hinting`; `boolean.get`, `boolean.add`, `boolean.set`, `boolean.remove`, `boolean.apply`, `boolean.release`, `boolean.check`, `glyph.delta_transform`; `hinter` and `varc` on `build.font`. The engine lists 264 commands.
+- Commands that write files or run code (`script.run`, `script.save`, `script.delete`, `export.batch`, `export.profiles_save`, `export.profiles_delete`, `actions.export`) ask the person every time an agent calls them.
+- New driving sub-skills: `truetype-hinting`, `variable-components-and-skins`, `drawing-and-tracing`, `scripting`, `actions-and-batch`; a Scripting page in the wiki.
+- No new dependencies: the hinter, interpreter, tracer, curve fitter, skin expander and VARC builder are FormMark's own, written from the published specifications.
+
 ## 0.18.0
 
 Snap Suggestions and Quick Measurements on the canvas, colour fonts in depth, new source and bitmap exports, a kerning audit with right-to-left pairs, metrics expressions, saved selections, Generate Glyphs, Compare Fonts, Check Glyph Set, Match Moves and Stem Analytics. Part of issue #19.

@@ -8,7 +8,7 @@ import ufoLib2
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, RuleDescriptor, SourceDescriptor
 from ufoLib2.objects import Anchor, Guideline
 
-from app.doc import model, outline
+from app.doc import booleans, model, outline, tthints
 from app.doc.model import ModelError
 
 SUFFIX = ".fmark"
@@ -19,16 +19,64 @@ FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
 IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "vfj", "binary")
 ICON_LIB = "ai.formmark.icon"
 KEYS_LIB = "ai.formmark.metricsKeys"
+COMPONENTS_LIB = "ai.formmark.components"
+AXES_LIB = "ai.formmark.axes"
+LOCAL_LIB = "ai.formmark.localMasters"
+SKINS_LIB = "ai.formmark.skins"
+IMAGE_LIB = "ai.formmark.image"
 
 
 def safe_name(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_") or "Master"
 
 
+def _varc_from_lib(lib, components: list) -> dict:
+    out = {}
+    extra = lib.get(COMPONENTS_LIB)
+    if isinstance(extra, list):
+        for c, more in zip(components, extra):
+            if isinstance(more, dict):
+                if isinstance(more.get("location"), dict) and more["location"]:
+                    c["location"] = {str(k): outline._num(v) for k, v in more["location"].items() if isinstance(v, (int, float))}
+                if isinstance(more.get("parts"), dict):
+                    c["parts"] = {k: outline._num(v) for k, v in more["parts"].items() if isinstance(v, (int, float))}
+    if isinstance(lib.get(AXES_LIB), list) and lib[AXES_LIB]:
+        out["axes"] = [dict(a) for a in lib[AXES_LIB] if isinstance(a, dict)]
+    if isinstance(lib.get(LOCAL_LIB), list) and lib[LOCAL_LIB]:
+        out["localMasters"] = [_plain(x) for x in lib[LOCAL_LIB] if isinstance(x, dict)]
+    if isinstance(lib.get(SKINS_LIB), list) and lib[SKINS_LIB]:
+        out["skins"] = [{"contour": int(s["contour"]), "skin": str(s["skin"])} for s in lib[SKINS_LIB] if isinstance(s, dict) and "contour" in s and "skin" in s]
+    return out
+
+
+def _plain(v):
+    if isinstance(v, dict):
+        return {str(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, float):
+        return outline._num(v)
+    return v
+
+
+def _varc_to_lib(data: dict, lib) -> None:
+    comps = data.get("components", [])
+    if any(c.get("location") or c.get("parts") for c in comps):
+        lib[COMPONENTS_LIB] = [{k: copy.deepcopy(c[k]) for k in ("location", "parts") if c.get(k)} for c in comps]
+    if data.get("axes"):
+        lib[AXES_LIB] = copy.deepcopy(data["axes"])
+    if data.get("localMasters"):
+        lib[LOCAL_LIB] = [{k: copy.deepcopy(v) for k, v in lm.items() if k != "skinOutline"} for lm in data["localMasters"]]
+    if data.get("skins"):
+        lib[SKINS_LIB] = copy.deepcopy(data["skins"])
+
+
 def glyph_from_ufo(g) -> dict:
     collect = outline.Collect()
     g.drawPoints(collect)
+    more = _varc_from_lib(g.lib, collect.components)
     return {
+        **more,
         "unicodes": list(g.unicodes), "width": outline._num(g.width or 0), "contours": collect.contours, "components": collect.components,
         "anchors": [{"name": a.name or "", "x": outline._num(a.x), "y": outline._num(a.y)} for a in g.anchors],
         "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
@@ -36,7 +84,50 @@ def glyph_from_ufo(g) -> dict:
         **({"icon": copy.deepcopy(g.lib[ICON_LIB])} if isinstance(g.lib.get(ICON_LIB), dict) else {}),
         **({"mark": _mark_hex(g.lib["public.markColor"])} if isinstance(g.lib.get("public.markColor"), str) else {}),
         **({"metricsKeys": dict(g.lib[KEYS_LIB])} if isinstance(g.lib.get(KEYS_LIB), dict) else {}),
+        **({"ttHints": tthints.loose_hints(g.lib[tthints.GLYPH_LIB])} if isinstance(g.lib.get(tthints.GLYPH_LIB), list) and g.lib[tthints.GLYPH_LIB] else {}),
+        **({"image": _image_from_ufo(g)} if g.image is not None and g.image.fileName else {}),
+        **({"booleans": _stack(g.lib[booleans.LIB])} if g.lib.get(booleans.LIB) and _stack(g.lib[booleans.LIB]) else {}),
     }
+
+
+def _stack(value) -> list:
+    try:
+        return booleans.clean_stack(value)
+    except ModelError:
+        return []
+
+
+def _image_from_ufo(g) -> dict:
+    extra = g.lib.get(IMAGE_LIB) if isinstance(g.lib.get(IMAGE_LIB), dict) else {}
+    out = {"fileName": g.image.fileName, "transformation": [outline._num(round(float(v), 6)) for v in tuple(g.image.transformation)],
+           "opacity": float(extra.get("opacity", 0.35)), "locked": bool(extra.get("locked", True))}
+    if isinstance(extra.get("width"), int) and isinstance(extra.get("height"), int):
+        out.update(width=extra["width"], height=extra["height"])
+    return out
+
+
+def _images_of(font, glyphs: dict) -> dict:
+    import base64
+
+    out, raws = {}, {}
+    for g in glyphs.values():
+        name = (g.get("image") or {}).get("fileName")
+        if not name:
+            continue
+        if name not in raws:
+            try:
+                raws[name] = font.images[name]
+            except Exception:
+                raws[name] = None
+        raw = raws[name]
+        if raw is None:
+            g.pop("image", None)
+            continue
+        if name not in out:
+            out[name] = base64.b64encode(raw).decode("ascii")
+        if "width" not in g["image"] and raw[:8] == b"\x89PNG\r\n\x1a\n" and len(raw) >= 24:
+            g["image"]["width"], g["image"]["height"] = int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+    return out
 
 
 def _mark_hex(text: str) -> str:
@@ -65,7 +156,11 @@ def master_from_ufo(font, name: str, location: dict) -> dict:
     glyphs = {g.name: glyph_from_ufo(g) for g in font}
     for n in skip & set(glyphs):
         glyphs[n]["export"] = False
-    return {"name": name, "location": dict(location), "info": info, "glyphs": glyphs, "kerning": kerning}
+    out = {"name": name, "location": dict(location), "info": info, "glyphs": glyphs, "kerning": kerning}
+    hinting = tthints.loose_settings(font.lib.get(tthints.FONT_LIB))
+    if hinting is not None:
+        out["ttHinting"] = hinting
+    return out
 
 
 def ufo_from_master(master: dict, project: dict):
@@ -91,9 +186,29 @@ def ufo_from_master(master: dict, project: dict):
             g.lib["public.markColor"] = _mark_ufo(data["mark"])
         if data.get("metricsKeys"):
             g.lib[KEYS_LIB] = dict(data["metricsKeys"])
+        if data.get("booleans"):
+            g.lib[booleans.LIB] = copy.deepcopy(data["booleans"])
+        if data.get("ttHints"):
+            g.lib[tthints.GLYPH_LIB] = copy.deepcopy(data["ttHints"])
+        _varc_to_lib(data, g.lib)
+        image = data.get("image")
+        stored = (project.get("images") or {}).get((image or {}).get("fileName"))
+        if image and stored:
+            import base64
+
+            if image["fileName"] not in font.images:
+                font.images[image["fileName"]] = base64.b64decode(stored)
+            g.image.fileName = image["fileName"]
+            g.image.transformation = tuple(image.get("transformation") or (1, 0, 0, 1, 0, 0))
+            g.lib[IMAGE_LIB] = {"opacity": image.get("opacity", 0.35), "locked": bool(image.get("locked", True)),
+                                **({"width": image["width"], "height": image["height"]} if "width" in image else {})}
+    if isinstance(master.get("ttHinting"), dict):
+        font.lib[tthints.FONT_LIB] = copy.deepcopy(master["ttHinting"])
     skip = [n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
     if skip:
         font.lib["public.skipExportGlyphs"] = skip
+    if project.get("skins"):
+        font.lib[SKINS_LIB] = copy.deepcopy(project["skins"])
     for left, rights in master.get("kerning", {}).items():
         for right, value in rights.items():
             font.kerning[(left, right)] = value
@@ -120,6 +235,7 @@ def _fill(masters: list[dict]) -> None:
 
 def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | None = None, order=None, icons=None) -> dict:
     masters = []
+    images: dict = {}
     used: set[str] = set()
     for font, mname, location in fonts:
         mname = mname or "Master"
@@ -127,6 +243,7 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
             mname += " copy"
         used.add(mname)
         masters.append(master_from_ufo(font, mname, location))
+        images.update(_images_of(font, masters[-1]["glyphs"]))
     if not masters:
         raise ModelError("The file holds no font.")
     _fill(masters)
@@ -139,7 +256,15 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
         "fea": model.clean_fea(first.lib.get(model.FEA_LIB)),
         "icons": icons if icons is not None else (model.default_icons(24) if kind == "icons" else {}),
     }
-    return model.check_project(project)
+    if isinstance(first.lib.get(SKINS_LIB), list) and first.lib[SKINS_LIB]:
+        project["skins"] = _plain(first.lib[SKINS_LIB])
+    if images:
+        project["images"] = images
+    project = model.check_project(project)
+    from app.doc import skins
+
+    skins.refresh_all(project)
+    return project
 
 
 def save(project: dict, folder: Path) -> Path:
@@ -198,6 +323,8 @@ def save(project: dict, folder: Path) -> Path:
                 "axes": project["axes"], "masters": entries, "icons": project.get("icons", {}), "exportPresets": project.get("exportPresets") or {}}
     if project.get("selections"):
         manifest["selections"] = project["selections"]
+    if isinstance(project.get("hinting"), dict) and any(project["hinting"].values()):
+        manifest["hinting"] = {k: project["hinting"].get(k) is True for k in ("otf", "ttf")}
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     old = folder.with_name(folder.name + ".old")
     shutil.rmtree(old, ignore_errors=True)
@@ -230,6 +357,8 @@ def open_fmark(folder: Path) -> dict:
         project["exportPresets"] = manifest["exportPresets"]
     if isinstance(manifest.get("selections"), list):
         project["selections"] = manifest["selections"]
+    if isinstance(manifest.get("hinting"), dict):
+        project["hinting"] = {k: manifest["hinting"].get(k) is True for k in ("otf", "ttf")}
     if (folder / DESIGNSPACE).is_file():
         try:
             ds = DesignSpaceDocument.fromfile(str(folder / DESIGNSPACE))
