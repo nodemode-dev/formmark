@@ -2,6 +2,14 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.17.1
+
+A small fix release.
+
+### Fixed
+- TrueType hinting works: FormMark downloads ttfautohint 1.8.4 the first time a TrueType font is built with hinting on macOS (Apple silicon and Intel), Windows and Linux, and checks every file against its record. Before, no ttfautohint build was published, so hinting said it was not available.
+- Android: the app carries ttfautohint, so TrueType hinting works there too.
+
 ## 0.17.0
 
 FormMark for Android, language model providers and the Assistant, OpenCode, Grok Build and Ollama in the agent dock, and FormMark's own titlebar on Linux and Windows.
