@@ -1,0 +1,12 @@
+.ui-mhud { position: absolute; left: var(--ruler-w); top: var(--ruler-w); z-index: var(--z-canvas-hud); box-sizing: border-box; width: 280px; padding: var(--space-1) var(--space-2); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-sm); color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 16px; pointer-events: none; user-select: none; will-change: transform; contain: layout paint style; }
+.ui-mhud[hidden] { display: none; }
+.ui-mhud-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); color: var(--accent-ink); }
+.ui-mhud-head > span + span { color: var(--text-muted); }
+.ui-mhud-row { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: var(--space-2); }
+.ui-mhud-row[hidden] { display: none; }
+.ui-mhud-k { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.ui-mhud-v { overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ui-mlayer { pointer-events: none; }
+.ui-mline { fill: none; stroke: var(--accent-color); stroke-width: 1.5; }
+.ui-mstem { fill: none; stroke: var(--accent-ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ui-mtick { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.5; }

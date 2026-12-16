@@ -14,6 +14,7 @@ import { mountGlyphInfo } from './glyph-info';
 import { mountGuides } from './guides';
 import { mountIconPanel } from './icon-panel';
 import { mountInspector } from './inspector';
+import { mountMeasureHud } from './measure-hud';
 import { knifeTool } from './knife';
 import { mountPathMenu } from './path-menu';
 import { mountRulers } from './rulers';
@@ -70,6 +71,7 @@ function mount(main: HTMLElement): Editor {
   mountAxesPanel(ed);
   mountGuides(ed);
   mountIconPanel(ed);
+  mountMeasureHud(ed);
   const name = q(bar, '.ui-editor-name');
   const zoom = q(bar, '.ui-editor-zoom');
   const contextInput = q<HTMLInputElement>(bar, '[name="context"]');
