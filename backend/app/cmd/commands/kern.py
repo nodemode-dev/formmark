@@ -3,7 +3,7 @@ import re
 
 from app.cmd.commands.glyph import MASTER, _have
 from app.cmd.registry import CommandError, Param, command
-from app.doc import kerning, model, outline, words
+from app.doc import kernaudit, kerning, model, outline, words
 
 SIDE = Param("side", "string", "left for the glyphs' left side (they follow another glyph), right for their right side (another glyph follows them).", True, 5)
 PAIRS = Param("pairs", "string", "Pairs separated by semicolons or new lines, each two names: glyphs, or groups as @NAME.", True, 200000)
@@ -55,9 +55,13 @@ def _locked(doc) -> set:
     return set((doc.data.get("fea") or {}).get("kernLocks", []))
 
 
-def _put(doc, i: int, left: str, right: str, value) -> None:
+def _overrides(doc, i: int, left: str, right: str) -> bool:
+    return bool(kernaudit.fallback(doc.data["masters"][i].get("kerning", {}), kerning.glyph_groups(doc.data.get("groups", {})), left, right)[2])
+
+
+def _put(doc, i: int, left: str, right: str, value, keep_zero: bool = False) -> None:
     row = dict(doc.data["masters"][i].get("kerning", {}).get(left, {}))
-    if value is None or value == 0:
+    if value is None or (value == 0 and not (keep_zero and _overrides(doc, i, left, right))):
         row.pop(right, None)
     else:
         row[right] = outline._num(round(float(value)))
@@ -77,9 +81,9 @@ def _label(name: str) -> str:
 
 
 @command("kern.list", "Kerning Pairs",
-         "List a master's kerning pairs with their value, whether each is a group pair, an exception or a glyph pair, and whether it is locked; filter by a name, kind or value, sort, and page.",
+         "List a master's kerning pairs with their value, whether each is a group pair, an exception or a glyph pair, whether it is locked and whether it is right-to-left (pairs are in logical order); filter by a name, kind or value, sort, and page.",
          params=(MASTER, Param("filter", "string", "Only pairs with this text in either name.", False, 80),
-                 Param("kind", "string", "groups, exception, glyphs or all; all when left out.", False, 10),
+                 Param("kind", "string", "groups, exception, glyphs, rtl (right-to-left pairs only) or all; all when left out.", False, 10),
                  Param("sort", "string", "left, right, value or -value; left when left out.", False, 10),
                  Param("min", "number", "Only values at or above this.", False), Param("max", "number", "Only values at or below this.", False),
                  Param("offset", "integer", "Skip this many pairs.", False), Param("limit", "integer", "At most this many pairs, up to 5,000; 500 when left out.", False)),
@@ -90,16 +94,21 @@ def kern_list(doc, master: str = "", filter: str = "", kind: str = "", sort: str
     locks = _locked(doc)
     rows = []
     low = (filter or "").lower()
+    glyphs, groups = data["masters"][i]["glyphs"], data.get("groups", {})
+    rtl_only = kind == "rtl"
     for left, rights in data["masters"][i].get("kerning", {}).items():
         for right, value in rights.items():
             k = _kind(left, right)
-            if kind and kind != "all" and k != kind:
+            if kind and kind not in ("all", "rtl") and k != kind:
                 continue
             if low and low not in left.lower() and low not in right.lower():
                 continue
             if (min is not None and value < min) or (max is not None and value > max):
                 continue
-            rows.append({"left": _label(left), "right": _label(right), "value": value, "kind": k, "locked": "%s %s" % (left, right) in locks})
+            rtl = kerning.is_rtl(left, right, glyphs, groups)
+            if rtl_only and not rtl:
+                continue
+            rows.append({"left": _label(left), "right": _label(right), "value": value, "kind": k, "locked": "%s %s" % (left, right) in locks, "rtl": rtl})
     keys = {"right": lambda r: (r["right"], r["left"]), "value": lambda r: (r["value"], r["left"]), "-value": lambda r: (-r["value"], r["left"])}
     rows.sort(key=keys.get(sort, lambda r: (r["left"], r["right"])))
     limit = builtins.min(builtins.max(int(limit or 500), 1), SIZE)
@@ -121,7 +130,8 @@ def kern_resolve(doc, names: str, master: str = "") -> dict:
     for a, b in zip(seq, seq[1:]):
         value, source, l, r = kerning.resolve(table, of, a, b)
         out.append({"left": a, "right": b, "value": value, "source": source, "leftGroup": kerning.short(of.get(a, {}).get("right", "")),
-                    "rightGroup": kerning.short(of.get(b, {}).get("left", "")), "locked": "%s %s" % (l, r) in locks, "pair": [_label(l), _label(r)]})
+                    "rightGroup": kerning.short(of.get(b, {}).get("left", "")), "locked": "%s %s" % (l, r) in locks, "pair": [_label(l), _label(r)],
+                    "rtl": kerning.is_rtl(a, b, data["masters"][i]["glyphs"])})
     return {"pairs": out}
 
 
@@ -176,7 +186,7 @@ def kern_adjust(doc, left: str, right: str, delta: float, level: str = "auto", m
     base = table.get(a, {}).get(b)
     if base is None:
         base = value if rank[_kind(a, b)] > rank[source] else 0
-    _put(doc, i, a, b, base + delta)
+    _put(doc, i, a, b, base + delta, keep_zero=True)
     return {"left": _label(a), "right": _label(b), "kind": _kind(a, b), "value": outline._num(round(base + delta))}
 
 

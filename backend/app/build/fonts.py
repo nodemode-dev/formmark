@@ -170,7 +170,7 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
             font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers)
         path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if colour_version is not None:
-            tables = colour.add_colour(font, source, colour_version, svg)
+            tables = colour.add_colour(font, source, colour_version, svg, i)
             if tables:
                 notes.append("%s has %s" % (path.name, ", ".join(tables)))
         font.save(path)
@@ -183,7 +183,7 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
     return {"files": [str(f) for f in files], "notes": notes}
 
 
-def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None) -> dict:
+def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
     if not project["axes"] or len(project["masters"]) < 2:
         raise model.ModelError("A variable font needs at least one axis and two masters.")
     report = interp.check(project)
@@ -198,13 +198,21 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
         where = fmark.save(staged, Path(tmp) / "build.fmark")
         ds = DesignSpaceDocument.fromfile(str(where / fmark.DESIGNSPACE))
         text = feature_text(project, 0)
+        names = [m["name"] for m in project["masters"]]
         for source in ds.sources:
             source.font = fmark._open_ufo(Path(source.path))
             source.font.features.text = text
+            if colour_version is not None and not source.layerName and source.name in names:
+                source.font.lib.update(colour.lib_keys(project, names.index(source.name), colour_version, set(source.font.keys())))
         ds.instances = [i for i in ds.instances if (i.lib or {}).get("ai.formmark.export", {}).get("variable", True)]
         if fmt == "ttf":
             font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
         else:
             font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
     path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))
-    return {"files": [str(f) for f in _finish(font, path, woff, woff2)], "notes": []}
+    notes = []
+    if colour_version is not None:
+        tables = (["COLR v%d" % font["COLR"].version, "CPAL"] if "COLR" in font else []) + colour.add_colour(font, project, colour_version, svg, 0, colr=False)
+        if tables:
+            notes.append("%s has %s" % (path.name, ", ".join(tables)))
+    return {"files": [str(f) for f in _finish(font, path, woff, woff2)], "notes": notes}

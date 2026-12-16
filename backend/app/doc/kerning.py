@@ -52,6 +52,30 @@ def direction(glyph: dict) -> str:
     return ""
 
 
+def direction_of(name: str, glyphs: dict, groups: dict | None = None, depth: int = 0) -> str:
+    if is_group(name):
+        for m in (groups or {}).get(name, []):
+            d = direction_of(m, glyphs, groups, depth + 1)
+            if d:
+                return d
+        return ""
+    g = glyphs.get(name)
+    found = direction(g) if g else ""
+    if found or depth > 4:
+        return found
+    base = name.split(".", 1)[0]
+    for part in ([base] if base != name else []) + [p for p in base.split("_") if p and p != base]:
+        if part in glyphs:
+            found = direction_of(part, glyphs, groups, depth + 1)
+            if found:
+                return found
+    return ""
+
+
+def is_rtl(left: str, right: str, glyphs: dict, groups: dict | None = None) -> bool:
+    return "rtl" in (direction_of(left, glyphs, groups), direction_of(right, glyphs, groups))
+
+
 class _Flat(BasePen):
     def __init__(self, glyphset=None):
         super().__init__(glyphset)
@@ -195,7 +219,7 @@ def kern_proposals(pairs: list, glyphs: dict, info: dict, current: dict, depth_r
         if ref not in have:
             ref = left
         target, _ = gap(ref, ref)
-        got, floor = gap(left, right)
+        got, floor = gap(right, left) if is_rtl(left, right, glyphs) else gap(left, right)
         now = current.get((left, right), 0)
         if target is None or got is None:
             out.append({"left": left, "right": right, "value": now, "proposal": None})

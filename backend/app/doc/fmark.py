@@ -16,7 +16,7 @@ MANIFEST = "formmark.json"
 DESIGNSPACE = "project.designspace"
 MASTERS = "masters"
 FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
-IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "binary")
+IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "vfj", "binary")
 ICON_LIB = "ai.formmark.icon"
 KEYS_LIB = "ai.formmark.metricsKeys"
 
@@ -196,6 +196,8 @@ def save(project: dict, folder: Path) -> Path:
         ds.write(str(work / DESIGNSPACE))
     manifest = {"format": model.FORMAT, "version": model.FORMAT_VERSION, "kind": project["kind"], "name": project["name"],
                 "axes": project["axes"], "masters": entries, "icons": project.get("icons", {}), "exportPresets": project.get("exportPresets") or {}}
+    if project.get("selections"):
+        manifest["selections"] = project["selections"]
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     old = folder.with_name(folder.name + ".old")
     shutil.rmtree(old, ignore_errors=True)
@@ -226,6 +228,8 @@ def open_fmark(folder: Path) -> dict:
                                  icons=manifest.get("icons") if isinstance(manifest.get("icons"), dict) else None)
     if isinstance(manifest.get("exportPresets"), dict):
         project["exportPresets"] = manifest["exportPresets"]
+    if isinstance(manifest.get("selections"), list):
+        project["selections"] = manifest["selections"]
     if (folder / DESIGNSPACE).is_file():
         try:
             ds = DesignSpaceDocument.fromfile(str(folder / DESIGNSPACE))
@@ -339,7 +343,10 @@ def import_glyphs(path: Path) -> dict:
                          if config.on_android() else "Importing .glyphs files needs glyphsLib, which is missing from this install; run ./formmark install.") from None
     try:
         gs = glyphsLib.GSFont(str(path))
-        ds = glyphsLib.to_designspace(gs, ufo_module=ufoLib2, minimal=True)
+        ds = glyphsLib.to_designspace(gs, ufo_module=ufoLib2, minimal=True, write_skipexportglyphs=True)
+        from app.export.sourcefiles import glyphs_extras
+
+        glyphs_extras(gs, ds)
     except Exception as exc:
         raise ModelError("%s could not be read as a Glyphs file: %s" % (Path(path).name, exc)) from None
     return _from_designspace(ds, gs.familyName or Path(path).stem)
@@ -415,7 +422,9 @@ def kind_of(path: Path) -> str:
         return "glyphs"
     if p.suffix.lower() in FONT_SUFFIXES:
         return "binary"
-    raise ModelError("FormMark opens .fmark projects and imports .ufo, .designspace, .glyphs, .glyphspackage, .otf, .ttf, .woff and .woff2; %s is none of them." % p.name)
+    if p.suffix.lower() == ".vfj":
+        return "vfj"
+    raise ModelError("FormMark opens .fmark projects and imports .ufo, .designspace, .glyphs, .glyphspackage, .vfj, .otf, .ttf, .woff and .woff2; %s is none of them." % p.name)
 
 
 def load(path: Path, cubic: bool = False) -> tuple[dict, str]:
@@ -431,4 +440,8 @@ def load(path: Path, cubic: bool = False) -> tuple[dict, str]:
         return import_designspace(p), kind
     if kind == "glyphs":
         return import_glyphs(p), kind
+    if kind == "vfj":
+        from app.export.sourcefiles import import_vfj
+
+        return import_vfj(p), kind
     return import_binary(p, cubic), kind

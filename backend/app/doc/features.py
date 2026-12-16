@@ -162,9 +162,10 @@ def _kern(master: dict, have: set, groups: dict, glyphs: dict) -> dict:
         return {}
     used = {g for g, members in groups.items() if kerning.is_group(g) and any(m in have for m in members)}
 
+    kept = {g: [m for m in ms if m in have] for g, ms in groups.items() if g in used}
+
     def rtl(name):
-        first = name if name in have else next((m for m in groups.get(name, []) if m in have), None)
-        return bool(first) and kerning.direction(glyphs[first]) == "rtl"
+        return kerning.direction_of(name, glyphs, kept) == "rtl"
 
     def ref(name):
         return "@" + cls(name) if name in used else name

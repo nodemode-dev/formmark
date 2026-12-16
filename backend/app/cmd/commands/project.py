@@ -81,7 +81,7 @@ def open_demo(doc, id: str, discard: bool = False) -> dict:
 
 @command(
     "project.open", "Open Project",
-    "Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
+    "Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
     params=(
         Param("path", "string", "The path of the .fmark folder or the file to import.", True, PATH_MAX),
         Param("cubic", "boolean", "For a TrueType font, true turns its quadratic outlines into exact cubic ones; they stay quadratic when left out.", False),

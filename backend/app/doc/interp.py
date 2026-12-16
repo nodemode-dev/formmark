@@ -240,6 +240,10 @@ def instance_glyph(project: dict, name: str, location: dict, design_coords: bool
             vals = [next(b for b in g.get("anchors", []) if b.get("name") == a.get("name")) for _, g, _ in srcs]
             anchors.append({"name": a.get("name"), "x": outline._num(round(sum(s * v["x"] for s, v in zip(sc, vals)), 2)), "y": outline._num(round(sum(s * v["y"] for s, v in zip(sc, vals)), 2))})
     out["anchors"] = anchors
+    if (ref.get("icon") or {}).get("layers"):
+        from app.doc.paint import blend_layers
+
+        out["icon"] = dict(out["icon"], layers=blend_layers(ref["icon"]["layers"], [(g.get("icon") or {}).get("layers") or [] for _, g, _ in srcs], sc))
     if _live(srcs):
         from app.cmd.commands.icon import generate
 

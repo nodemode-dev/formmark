@@ -8,9 +8,8 @@ from functools import lru_cache
 from app.cmd.commands.glyph import MASTER, NAME, _have
 from app.cmd.commands.glyph import add as add_glyph
 from app.cmd.registry import CommandError, Param, command
-from app.doc import charsets, compile, model, outline, textoutline
+from app.doc import charsets, compile, metrickeys, model, outline, textoutline
 
-KEY = re.compile(r"^=\s*(\|?)\s*([A-Za-z0-9_.\-]+?)\s*(?:([+\-*])\s*(\d+(?:\.\d+)?))?$")
 UNICODE_CATEGORY = {"L": "Letter", "N": "Number", "P": "Punctuation", "S": "Symbol", "Z": "Separator", "M": "Mark", "C": "Other"}
 NAMES = Param("names", "string", "Glyph names separated by commas or spaces.", True, 40000)
 
@@ -187,52 +186,28 @@ def set_sides(doc, i: int, name: str, lsb=None, rsb=None, width=None) -> dict:
     return new
 
 
-def _key_value(doc, i: int, key: str, side: str):
-    m = KEY.match(key or "")
-    if not m:
-        raise CommandError("A metrics key looks like =n, =n+10, =o*1.1 or =|o (the other side of o).")
-    flip, base, op, num = m.groups()
-    glyphs = doc.data["masters"][i]["glyphs"]
-    if base not in glyphs:
-        raise CommandError("A metrics key names %s, which the font does not have." % base)
-    if side == "width":
-        value = glyphs[base].get("width", 0)
-    else:
-        lsb, rsb = _side(glyphs[base], glyphs)
-        use = {"left": rsb if flip else lsb, "right": lsb if flip else rsb}[side]
-        if use is None:
-            raise CommandError("%s is empty, so it has no sidebearings to follow." % base)
-        value = use
-    if op:
-        value = value + float(num) if op == "+" else value - float(num) if op == "-" else value * float(num)
-    return value, base
-
-
-def apply_keys(doc, names, depth: int = 0) -> list:
-    changed = []
-    data = doc.data
-    for i in range(len(data["masters"])):
-        glyphs = data["masters"][i]["glyphs"]
-        for name in names:
-            keys = glyphs.get(name, {}).get("metricsKeys") or {}
-            if not keys:
-                continue
-            values = {}
-            for side in ("left", "right", "width"):
-                if keys.get(side):
-                    values[side], _ = _key_value(doc, i, keys[side], side)
-            set_sides(doc, i, name, values.get("left"), values.get("right") if "width" not in values else None, values.get("width"))
-            if i == 0:
-                changed.append(name)
-    if changed and depth < 5:
-        followers = [n for n, g in data["masters"][0]["glyphs"].items() if any(KEY.match(v or "") and KEY.match(v).group(2) in changed for v in (g.get("metricsKeys") or {}).values()) and n not in changed]
-        changed += apply_keys(doc, followers, depth + 1)
+def apply_keys(doc, names=None, own: bool = True) -> list:
+    changed: list = []
+    for i in range(len(doc.data["masters"])):
+        moved, _ = metrickeys.apply(doc, i, names, own)
+        changed += [n for n in moved if n not in changed]
     return changed
 
 
-def _followers(doc, names) -> list:
-    return [n for n, g in doc.data["masters"][0]["glyphs"].items()
-            if n not in names and any(KEY.match(v or "") and KEY.match(v).group(2) in names for v in (g.get("metricsKeys") or {}).values())]
+def _drop_keys(doc, masters, names, sides) -> None:
+    for i in masters:
+        for n in names:
+            g = doc.data["masters"][i]["glyphs"][n]
+            keys = dict(g.get("metricsKeys") or {})
+            if not any(s in keys for s in sides):
+                continue
+            for s in sides:
+                keys.pop(s, None)
+            new = copy.deepcopy(g)
+            new["metricsKeys"] = keys
+            if not keys:
+                new.pop("metricsKeys")
+            doc.set(("masters", i, "glyphs", n), new)
 
 
 @command("glyph.set_metrics", "Set Sidebearings",
@@ -259,19 +234,23 @@ def set_metrics(doc, names: str, left: float | None = None, right: float | None 
                           glyphs[n].get("width", 0) + width if width is not None else None)
             else:
                 set_sides(doc, i, n, left, right, width)
-    followed = apply_keys(doc, _followers(doc, targets))
+    given = [s for s, v in (("left", left), ("right", right), ("width", width)) if v is not None]
+    _drop_keys(doc, masters, targets, given + (["width"] if "right" in given else []))
+    followed = apply_keys(doc, targets, own=False)
     g = doc.data["masters"][masters[0]]["glyphs"][targets[0]]
     lsb, rsb = _side(g, doc.data["masters"][masters[0]]["glyphs"])
     return {"glyphs": len(targets), "first": {"name": targets[0], "left": lsb, "right": rsb, "width": g.get("width", 0)}, "followed": followed}
 
 
 @command("glyph.set_metrics_keys", "Set Metrics Keys",
-         "Link a glyph's spacing to another glyph: =n takes n's left (or right) sidebearing, =n+10 adds, =o*1.1 scales, =|o takes the opposite side of o; width =n takes n's width. Empty clears a key. The glyph is spaced at once.",
-         params=(NAME, Param("left", "string", "Left key, like =n.", False, 40), Param("right", "string", "Right key, like =|n.", False, 40), Param("width", "string", "Width key, like =zero.", False, 40)),
+         "Make a glyph's left or right sidebearing or its width an expression that follows other glyphs: =n takes n's left (or right) sidebearing, =o+10 adds, =n*0.9 scales, =|H takes the opposite side of H (=|o on o's right copies its own left), =(n+o)/2 averages; width =zero takes zero's width. Expressions update whenever a glyph they name changes; one that would loop back to itself is refused. Empty clears a key. The glyph is spaced at once.",
+         params=(NAME, Param("left", "string", "Left key, like =n.", False, metrickeys.MAX_LENGTH + 1), Param("right", "string", "Right key, like =|n.", False, metrickeys.MAX_LENGTH + 1),
+                 Param("width", "string", "Width key, like =zero.", False, metrickeys.MAX_LENGTH + 1)),
          destructive=False, idempotent=True)
 def set_metrics_keys(doc, name: str, left: str | None = None, right: str | None = None, width: str | None = None) -> dict:
     data = doc.need()
     _have(doc, name)
+    names = set(data["masters"][0]["glyphs"])
     for i in range(len(data["masters"])):
         g = copy.deepcopy(data["masters"][i]["glyphs"][name])
         keys = dict(g.get("metricsKeys") or {})
@@ -280,10 +259,7 @@ def set_metrics_keys(doc, name: str, left: str | None = None, right: str | None 
                 continue
             value = value.strip()
             if value:
-                if not KEY.match(value):
-                    raise CommandError("A metrics key looks like =n, =n+10, =o*1.1 or =|o.")
-                if KEY.match(value).group(2) == name:
-                    raise CommandError("A glyph cannot follow itself.")
+                metrickeys.parse(value, names)
                 keys[side] = value
             else:
                 keys.pop(side, None)
@@ -291,6 +267,12 @@ def set_metrics_keys(doc, name: str, left: str | None = None, right: str | None 
         if not keys:
             g.pop("metricsKeys")
         doc.set(("masters", i, "glyphs", name), g)
+    edges = metrickeys.graph(doc.data["masters"][0]["glyphs"])
+    for side in metrickeys.SIDES:
+        loop = metrickeys.cycle_from(edges, (name, side))
+        if loop:
+            raise CommandError("That would make a loop, so nothing changed: %s." % metrickeys.describe(loop))
+    metrickeys.check(doc, 0, name)
     changed = apply_keys(doc, [name])
     return {"name": name, "keys": data["masters"][0]["glyphs"][name].get("metricsKeys", {}), "spaced": changed}
 
@@ -300,7 +282,13 @@ def set_metrics_keys(doc, name: str, left: str | None = None, right: str | None 
 def apply_metrics_keys(doc, names: str = "") -> dict:
     data = doc.need()
     targets = _names(names) or [n for n, g in data["masters"][0]["glyphs"].items() if g.get("metricsKeys")]
-    return {"spaced": apply_keys(doc, targets)}
+    spaced: list = []
+    loops: set = set()
+    for i in range(len(data["masters"])):
+        moved, stuck = metrickeys.apply(doc, i, targets)
+        spaced += [n for n in moved if n not in spaced]
+        loops |= {"%s %s" % node for node in stuck}
+    return {"spaced": spaced, "loops": sorted(loops)}
 
 
 @command("font.set_tabular", "Make Tabular", "Give glyphs one width with their outlines centred, as tabular figures and monospaced fonts need.",
