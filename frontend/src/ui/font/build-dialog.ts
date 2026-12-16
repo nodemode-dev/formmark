@@ -52,6 +52,11 @@ class BuildDialog extends Dialog {
 
   show(): void {
     this.open();
+    if (this.mode === 'font') void api.run('font.hinting', {}).then((r) => {
+      const h = (r as { result: { otf: boolean; ttf: boolean } }).result;
+      const pick = q<HTMLSelectElement>(this.body, '[name="bhinter"]');
+      if (pick.value === 'none' && (h.otf || h.ttf)) pick.value = 'ttfautohint';
+    }, () => undefined);
     if (this.mode === 'font') void Promise.all([api.run('build.validate', {}), api.run('build.hinters', {})]).then(([v, h]) => {
       const val = (v as { result: { errors: Array<{ text: string }>; warnings: Array<{ text: string }> } }).result;
       const hin = (h as { result: { otfautohint: { available: boolean }; ttfautohint: { available: boolean; downloadable: boolean } } }).result;

@@ -22,6 +22,8 @@ import './ui/font/spacing';
 import './ui/font/metrics-dialog';
 import './ui/font/generate-dialog';
 import './ui/selections';
+import './ui/actions';
+import './ui/batch-export';
 import './ui/font/axes-dialog';
 import './ui/font/icon-axes';
 import './ui/font/build-dialog';

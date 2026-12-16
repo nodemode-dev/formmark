@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from app.build import fonts, hinting, iconfont, install, jobs, validate
+from app.cmd.commands.autohint import project_hinting
 from app.cmd.commands.glyph import MASTER
 from app.cmd.registry import CommandError, Param, command
 from app.core import config
@@ -49,13 +50,13 @@ def build_hinters(doc) -> dict:
 @command("build.font", "Build Font",
          "Build the font: static OTF and TTF for each master, or each named instance marked static, a variable TTF or CFF2 OTF from the axes, with WOFF and WOFF2 beside them, optional automatic hinting and colour tables. Answers the files and notes; one build runs at a time.",
          params=(Param("formats", "string", "Any of otf, ttf, variable, cff2, woff, woff2, separated by commas; otf, ttf, woff2 when left out.", False, 200), FOLDER,
-                 Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, and ttfautohint for TTF unless hinter says otherwise.", False),
+                 Param("hint", "boolean", "true hints static fonts: otfautohint for OTF, and ttfautohint for TTF unless hinter says otherwise; the project's autohint setting (font.set_hinting) when left out.", False),
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
                  Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False),
                  Param("hinter", "string", "How static TTFs are hinted: none, ttfautohint, or formmark (each glyph's own TrueType hints, FormMark's autohinter for glyphs without them); ttfautohint when hint is true, none otherwise, when left out.", False, 12),
                  Param("varc", "boolean", "true keeps variable components in the variable TTF as a VARC table, with glyph axes as hidden axes and decomposed outlines beside them; static fonts always have them decomposed.", False)),
          read_only=False, destructive=False, idempotent=False)
-def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool = False, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "", varc: bool = False) -> dict:
+def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool | None = None, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "", varc: bool = False) -> dict:
     data = doc.need()
     want = {f.strip().lower() for f in formats.split(",") if f.strip()}
     bad = want - {"otf", "ttf", "variable", "cff2", "woff", "woff2"}
@@ -77,7 +78,8 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
         for fmt in ("otf", "ttf"):
             if fmt in want:
                 web = fmt == "ttf" or "ttf" not in want
-                r = fonts.build_static(data, out, fmt, hint, woff and web, woff2 and web, download, progress, cv, svg, hinter)
+                hinted = project_hinting(data)[fmt] if hint is None else hint
+                r = fonts.build_static(data, out, fmt, hinted, woff and web, woff2 and web, download, progress, cv, svg, hinter)
                 files += r["files"]
                 notes += r["notes"]
         for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):

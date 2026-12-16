@@ -313,6 +313,8 @@ def save(project: dict, folder: Path) -> Path:
                 "axes": project["axes"], "masters": entries, "icons": project.get("icons", {}), "exportPresets": project.get("exportPresets") or {}}
     if project.get("selections"):
         manifest["selections"] = project["selections"]
+    if isinstance(project.get("hinting"), dict) and any(project["hinting"].values()):
+        manifest["hinting"] = {k: project["hinting"].get(k) is True for k in ("otf", "ttf")}
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     old = folder.with_name(folder.name + ".old")
     shutil.rmtree(old, ignore_errors=True)
@@ -345,6 +347,8 @@ def open_fmark(folder: Path) -> dict:
         project["exportPresets"] = manifest["exportPresets"]
     if isinstance(manifest.get("selections"), list):
         project["selections"] = manifest["selections"]
+    if isinstance(manifest.get("hinting"), dict):
+        project["hinting"] = {k: manifest["hinting"].get(k) is True for k in ("otf", "ttf")}
     if (folder / DESIGNSPACE).is_file():
         try:
             ds = DesignSpaceDocument.fromfile(str(folder / DESIGNSPACE))

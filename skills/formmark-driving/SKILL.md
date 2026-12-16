@@ -28,6 +28,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | FormMark's TrueType hinting: zones and stem widths, manual hints per glyph, the autohinter, the pixel preview, building hinted TTFs | `sub-skills/truetype-hinting/SUB-SKILL.md` |
 | Glyph axes and glyph layers, variable components, skins on skeleton paths, VARC builds and what source exports carry of them | `sub-skills/variable-components-and-skins/SUB-SKILL.md` |
 | Building OTF, TTF, variable and web fonts, hinting, colour tables, icon fonts with CSS and cheatsheets, exporting icon files, app icons and code, presets, the export basket, installing test fonts | `sub-skills/build-and-export/SUB-SKILL.md` |
+| Saved action sets and recording, renaming glyphs by pattern, transform and round, the autohint setting, export profiles and batch export over many files | `sub-skills/actions-and-batch/SUB-SKILL.md` |
 | Working from a tab of the agent dock, beside a person in the open window | `sub-skills/agent-dock/SUB-SKILL.md` |
 | Python scripts on the project with `script.run` and the formmark API: loops over many glyphs, sidebearings, anchors, renames, batch kerning, builds | `sub-skills/scripting/SUB-SKILL.md` |
 

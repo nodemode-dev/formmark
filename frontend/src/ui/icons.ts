@@ -81,6 +81,12 @@ export const ICONS: Record<string, string> = {
   bitmap: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 12h15M12 4.5v15M8.25 4.5v15M15.75 4.5v15M4.5 8.25h15M4.5 15.75h15" opacity="0.45"/>'),
   svgSource: s('<path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 5l-3 14"/>'),
   script: s('<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M10 11l-2 2 2 2M14 11l2 2-2 2"/>'),
+  play: s('<path d="M8 5.5v13l10-6.5z"/>'),
+  record: s('<circle cx="12" cy="12" r="5.5"/>'),
+  stop: s('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
+  arrowUp: s('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  arrowDown: s('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  actions: s('<path d="M5 6h9M5 12h9M5 18h6"/><path d="M16.5 14.5v6l4.5-3z"/>'),
 };
 
 export function icon(name: string): string {

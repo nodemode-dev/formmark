@@ -217,4 +217,5 @@ commands.add(
   { id: 'file.close', title: 'Close Project', summary: 'Close the open project. Unsaved changes keep it open.', icon: 'close', group: 'File', enabled: isOpen, run: () => { void runCommand('project.close'); } },
 );
 
-export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.close', 'project.revert']);
+export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.close', 'project.revert',
+  'actions.save', 'actions.preview', 'actions.record', 'actions.commands', 'export.batch', 'export.batch_status', 'export.batch_cancel', 'export.profiles_save']);

@@ -30,6 +30,21 @@ def _all(doc) -> list:
     return clean(doc.need().get("selections"))
 
 
+def follow_rename(doc, mapping: dict) -> None:
+    raw = doc.need().get("selections")
+    if not raw or not mapping:
+        return
+    items = clean(raw)
+    moved = []
+    for s in items:
+        if s.get("glyph"):
+            moved.append({**s, "glyph": mapping.get(s["glyph"], s["glyph"])})
+        else:
+            moved.append({**s, "glyphs": list(dict.fromkeys(mapping.get(g, g) for g in s["glyphs"]))})
+    if moved != items:
+        doc.set(("selections",), moved)
+
+
 def _find(items: list, name: str, glyph: str) -> int:
     for i, s in enumerate(items):
         if s["name"] == name.strip() and s.get("glyph", "") == glyph:
