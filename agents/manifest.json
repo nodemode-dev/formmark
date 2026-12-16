@@ -372,6 +372,7 @@
         "add-command",
         "add-pane",
         "add-router",
+        "android-providers-menus",
         "install-and-boot",
         "laws-and-logs",
         "verify"
@@ -409,9 +410,12 @@
       "chat",
       "claude-code",
       "codex",
+      "opencode",
+      "grok-build",
       "cursor",
       "antigravity",
-      "grok",
+      "ollama",
+      "assistant",
       "outside-agents"
     ]
   },

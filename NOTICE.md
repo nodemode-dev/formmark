@@ -72,11 +72,27 @@ The full text of each set's licence is at its licence link, which the library sh
 | afdko 5.0.1 for otfautohint, with defcon, fontParts, fontPens, ufonormalizer, lxml and tqdm, used unedited | Apache-2.0 (afdko), MIT (defcon, fontParts), BSD-3-Clause (fontPens, ufonormalizer, lxml), MPL-2.0 and MIT (tqdm) | `backend/requirements.txt` |
 | Pillow 13.0.0 for PNG, WebP, JPEG, ICO and ICNS exports | MIT-CMU | `backend/requirements.txt` |
 | brotli 1.2.1 for WOFF2, through fontTools' woff extra | MIT | `backend/requirements.txt` |
+| cryptography 51.0.1 (48.0.1 on Intel Macs, the last with a wheel there), AES-GCM for the provider keys file when no keychain answers, with cffi and pycparser | Apache-2.0 OR BSD-3-Clause (cryptography), MIT (cffi), BSD-3-Clause (pycparser) | `backend/requirements.txt` |
+| keyring 25.7.0, the provider keys in the system keychain, with jaraco.classes, jaraco.context, jaraco.functools, more-itertools, and SecretStorage and jeepney on Linux | MIT (keyring, jaraco.*, more-itertools, jeepney), BSD-3-Clause (SecretStorage) | `backend/requirements.txt` |
+| The Form family's shared key store, `form_secrets.py`, copied unchanged | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `backend/app/form_secrets.py` |
 
 TrueType hinting uses ttfautohint 1.8.4 (with FreeType and HarfBuzz built in). It is offered under the FreeType License or the GNU GPL version 2; FormMark's builds are distributed under the FreeType License from `nodemode-dev/formai-binaries`, and it links gnulib code under the LGPL 2.1 or later. FormMark does not carry it in this repository or its installer: it downloads it only when a person asks for TrueType hinting, and checks every file against `backend/app/data/ttfautohint-licence.json` before using it. CFF hinting uses otfautohint from afdko, listed above.
 | ptyprocess 0.7.0 | ISC; pure Python, the agent dock's pseudo-terminals on macOS and Linux | `backend/requirements.txt` (macOS and Linux only) |
 | pywinpty 3.0.5 | MIT; the agent dock's pseudo-terminals on Windows | `backend/requirements.txt` (Windows only) |
 | PyInstaller 6.22.3 | GPL-2.0-or-later with the bootloader exception | build tool only; the exception covers the bootloader inside the frozen engine |
+
+### Android app
+
+| Work | Licence | Where |
+| --- | --- | --- |
+| FormPDF's Android shell (nodemode-dev/formPDF): the Gradle layout, the activity, engine and file code, and the build and notice scripts, adapted | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `android/`, `setup/build_android`, `setup/android_wheels.py`, `setup/notices_android.py` |
+| The Form family's shared Android files `SecretKey.kt`, `Termux.kt` and `EngineProvider.kt`, copied unchanged except the package line | Apache-2.0, Copyright 2026 NodeAgentc, Inc. | `android/app/src/main/java/ai/nodemode/formmark/` |
+| Chaquopy 17.2.0 (Gradle plugin and runtime) with CPython 3.13 and the libraries it links (OpenSSL, SQLite, bzip2, xz, libffi) | MIT (Chaquopy), PSF-2.0 (CPython), Apache-2.0 (OpenSSL), public domain (SQLite), bzip2-1.0.6, 0BSD, MIT | `android/build.gradle.kts`, inside the APK |
+| AndroidX AppCompat 1.7.1, Activity 1.10.1, WebKit 1.14.0 and the Kotlin standard library 2.2.21 | Apache-2.0 | `android/app/build.gradle.kts`, inside the APK |
+| Gradle wrapper 8.14.3 | Apache-2.0 | `android/gradlew`, `android/gradle/wrapper/`, build tool only |
+| The Python packages the APK carries, listed with their licence texts in its `THIRD-PARTY-NOTICES.txt` by `setup/notices_android.py` | as listed there; none is GPL or AGPL | `backend/requirements_android.txt` |
+
+The APK carries ttfautohint as its own program (`libttfautohint.so` in its native library folder), built for `aarch64-linux-android` by `nodemode-dev/formai-binaries` and checked against `backend/app/data/ttfautohint-licence.json` when the APK is built, because Android runs no program downloaded after install. It is started as a separate process and never linked into the app; its licences and written offer of source go into the APK's notices. A build made while formai-binaries publishes no Android release carries none.
 
 ### Desktop shell
 

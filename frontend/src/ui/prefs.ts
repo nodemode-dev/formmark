@@ -4,7 +4,10 @@ import { desktopEntry, onDesktopEntry, setDesktopEntry } from './desktop-entry';
 import { Dialog } from './dialogs';
 import { el, q, setAttr, setHidden, setText } from './dom';
 import { icon } from './icons';
+import { noticeError } from './notice';
+import { providersSection } from './providers-prefs';
 import { THEMES } from './theme-list';
+import { linuxSetting, useDesktopTitlebar, watchTitlebar } from './titlebar';
 import { DEFAULT_ACCENT, readLook, setLook, shownAccent } from './themes';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 
@@ -15,6 +18,7 @@ const SECTIONS: Array<{ name: string; art: string }> = [
   { name: 'General', art: 'settings' },
   { name: 'Interface', art: 'palette' },
   { name: 'Agents', art: 'terminal' },
+  { name: 'Providers', art: 'providers' },
   { name: 'Network', art: 'cloudOff' },
 ];
 
@@ -48,6 +52,7 @@ class Preferences {
     this.fillGeneral(this.body('General'));
     this.fillInterface(this.body('Interface'));
     this.fillAgents(this.body('Agents'));
+    this.body('Providers').appendChild(providersSection());
     this.fillNetwork(this.body('Network'));
     const done = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Done</button>');
     done.addEventListener('click', () => this.dialog.close());
@@ -123,6 +128,15 @@ class Preferences {
     };
     onDesktopEntry(paintDesk);
     this.syncs.push(paintDesk);
+    const bar = this.group('Titlebar');
+    const barRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Use the desktop\'s titlebar</span><input type="checkbox"></label>');
+    const barBox = q<HTMLInputElement>(barRow, 'input');
+    barBox.addEventListener('change', () => { useDesktopTitlebar(barBox.checked).catch(noticeError); });
+    bar.rows.append(barRow, el('<p class="ui-prefs-note">Off, FormMark draws its own titlebar with the menus in it, the same on every Linux desktop. On, your desktop draws the titlebar and its buttons, and the menus sit in a row of their own under it. Kept on this computer; the window is built this way at the next start too.</p>'));
+    watchTitlebar((mode) => {
+      setHidden(bar.node, !linuxSetting());
+      if (barBox.checked !== (mode === 'desktop')) barBox.checked = mode === 'desktop';
+    });
     const reset = this.group('Reset');
     const btn = el<HTMLButtonElement>('<button class="ui-btn ui-prefs-danger" type="button">Reset All Preferences...</button>');
     let armed = false;
@@ -135,7 +149,7 @@ class Preferences {
     const row = el('<div class="ui-prefs-field is-run"><span class="ui-prefs-label">The theme, the interface size, the side panel and every other choice kept in this window go back to how FormMark comes. Projects and the icon library are kept.</span></div>');
     row.appendChild(btn);
     reset.rows.appendChild(row);
-    body.append(desk.node, reset.node);
+    body.append(desk.node, bar.node, reset.node);
   }
 
   private fillInterface(body: HTMLElement): void {
@@ -200,7 +214,7 @@ class Preferences {
 
   private fillAgents(body: HTMLElement): void {
     const dock = this.group('Agent Dock');
-    const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
+    const dockRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">A terminal, Chat for Claude Code, the Assistant, and a tab for each of Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, beside your work.</span><button class="ui-btn" type="button">${icon('terminal')}<span>Show or Hide</span></button></div>`);
     q(dockRow, 'button').addEventListener('click', () => { this.dialog.close(); commands.run('dock.toggle'); });
     const followRow = el<HTMLLabelElement>('<label class="ui-prefs-field is-check"><span class="ui-prefs-label">Follow agents to the glyphs they change while you are not working</span><input type="checkbox"></label>');
     const follow = q<HTMLInputElement>(followRow, 'input');
@@ -208,7 +222,7 @@ class Preferences {
     this.syncs.push(() => { follow.checked = read(FOLLOW_KEY) !== 'off'; });
     dock.rows.append(dockRow, followRow);
     const outside = this.group('Outside Agents');
-    const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, Cursor, Antigravity or Grok running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
+    const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, OpenCode, Grok Build, Cursor or Antigravity running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
     q(outRow, 'button').addEventListener('click', () => { this.dialog.close(); openOutsideAgents(); });
     outside.rows.append(outRow, el('<p class="ui-prefs-note">Anything an agent would write to a file asks you first, with every argument shown.</p>'));
     body.append(dock.node, outside.node);
@@ -219,6 +233,7 @@ class Preferences {
     g.rows.append(
       el('<p class="ui-prefs-note">Nothing on its own. FormMark has no account, no telemetry and no update check, and its engine listens on 127.0.0.1 only. Your projects and your icon library stay on this computer.</p>'),
       el('<p class="ui-prefs-note">The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker\'s install line and runs it only when you press Install.</p>'),
+      el('<p class="ui-prefs-note">The Assistant, off until you turn it on in Providers, sends what you ask it, the names of FormMark\'s commands and their results to the language model provider you chose there, and nowhere else. List Models asks that provider for its models.</p>'),
     );
     body.appendChild(g.node);
   }
@@ -315,7 +330,7 @@ export function openPreferences(section = ''): void {
 commands.add({
   id: 'app.settings',
   title: 'Preferences',
-  summary: 'The theme and accent, the interface size, the agent dock and what FormMark sends over the network.',
+  summary: 'The theme and accent, the interface size, the agent dock, language model providers and the Assistant, and what FormMark sends over the network.',
   icon: 'settings',
   group: 'File',
   keys: 'Mod+,',
@@ -327,4 +342,11 @@ commands.add({
   icon: 'cloudOff',
   group: 'File',
   run: () => openPreferences('Network'),
+}, {
+  id: 'app.preferences_providers',
+  title: 'Providers and the Assistant',
+  summary: 'Preferences at Providers: the language model provider, its model and key, and whether the Assistant is on.',
+  icon: 'providers',
+  group: 'File',
+  run: () => openPreferences('Providers'),
 });

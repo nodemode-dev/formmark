@@ -58,6 +58,7 @@ PYTHONPATH="$src/backend${PYTHONPATH:+$sep$PYTHONPATH}" pyinstaller --noconfirm 
   --paths "$src/backend" --collect-submodules app --collect-submodules uvicorn \
   --collect-submodules fontTools --collect-data glyphsLib --collect-submodules glyphsLib --collect-submodules pathops \
   --collect-submodules ufo2ft --collect-all cffsubr --collect-submodules afdko.otfautohint --collect-submodules PIL \
+  --collect-submodules keyring --copy-metadata keyring \
   ${extra[@]+"${extra[@]}"} \
   "$src/backend/formmark_engine.py"
 out="$FORMMARK_ROOT/src-tauri/engine"

@@ -4,7 +4,7 @@ description: "Use when asked to work in FormMark through its MCP server (./formm
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.12.0"
+  pack-version: "0.13.0"
   audience: operating agent
 ---
 
@@ -58,6 +58,8 @@ Resources: `formmark://glyph/NAME.svg`, `formmark://icon/NAME.svg`, `formmark://
 - `discard: true` throws away the person's unsaved work; ask before you send it.
 - Project commands (new, open, save, close, revert) are not undo steps.
 - Undo is shared: it takes back the person's last change as readily as yours.
+- FormMark for Android has the same tools, but remove overlap, the path booleans, offset, stroke expansion, CFF hinting and `.glyphs` import answer that they are not available there; plan around them instead of retrying. Its builds keep overlaps and say so in their notes.
+- OpenCode registers the server with `./formmark agents install opencode`; Grok Build reads the checkout's `.mcp.json` or `~/.grok/config.toml`.
 
 ## Scripts and reference
 

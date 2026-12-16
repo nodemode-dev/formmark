@@ -21,6 +21,12 @@ The agent dock is a panel of the FormMark window with a terminal tab and one tab
 2. One command per step while the person follows along, so each undo step is one of yours. `formmark_undo` takes back theirs and yours alike: undo only what you made.
 3. When the person is editing in the window at the same time, read `formmark_get_doc` again before acting on an id.
 
+## The programs
+
+- Claude Code, Codex, OpenCode, Grok Build, Cursor and Antigravity get the `formmark_tab` server; an OpenCode tab reads it from a private config FormMark writes for that tab. An Ollama tab runs the model chosen in Preferences, Providers and has no MCP server.
+- The Assistant tab is not an agent program: it is FormMark's own panel, off until the person turns it on in Preferences, Providers, and it calls the chosen language model provider with FormMark's commands as its tools. It never writes files, opens or closes projects.
+- On Android there is no terminal and no desktop program: the dock has the Assistant and a Termux tab, which starts Claude Code, Codex, OpenCode or Grok Build inside Termux on the device when Termux has them. An agent there reaches FormMark through its MCP server like any outside agent.
+
 ## When something is missing
 
 - A program that is not installed shows how to install it in its tab. FormMark does not install it; the person does.

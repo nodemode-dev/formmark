@@ -25,6 +25,9 @@ glyphsLib 6.17.2 · Apache-2.0 (openstep-plist MIT)
 ufo2ft 3.11.0 · MIT (cffsubr Apache-2.0, booleanOperations MIT, fontMath MIT, pyclipper MIT)
 afdko 5.0.1 · Apache-2.0 (defcon MIT, fontParts MIT, fontPens BSD-3-Clause, ufonormalizer BSD-3-Clause, lxml BSD-3-Clause, tqdm MPL-2.0 and MIT, used unedited)
 pillow 13.0.0 · MIT-CMU
+cryptography 51.0.1 · Apache-2.0 OR BSD-3-Clause
+cryptography 48.0.1 · Apache-2.0 OR BSD-3-Clause
+keyring 25.7.0 · MIT
 ptyprocess 0.7.0 · ISC, pure Python
 pywinpty 3.0.5 · MIT
 

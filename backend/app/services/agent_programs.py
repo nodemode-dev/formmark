@@ -10,11 +10,14 @@ import time
 from pathlib import Path
 
 from app.core import config, guard
-from app.services import agent_lookup, terminal
+from app.services import agent_extra, agent_lookup, providers, terminal
 
+agent_extra.register(agent_lookup)
 CONTRACT = "2.3.1"
-KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
-OVERRIDES = {"claude": ("FORMMARK_CLAUDE_BIN",), "codex": ("FORMMARK_CODEX_BIN",), "cursor": ("FORMMARK_CURSOR_BIN",), "antigravity": ("FORMMARK_ANTIGRAVITY_BIN",), "grok": ("FORMMARK_GROK_BIN",)}
+KINDS = agent_extra.KINDS
+OVERRIDES = {kind: (f"FORMMARK_{kind.upper()}_BIN",) for kind in KINDS}
+OPENCODE_VAR = "OPENCODE_CONFIG"
+OLLAMA_WAIT = 15.0
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 CACHE_SECONDS = 60.0
@@ -23,11 +26,11 @@ TOKEN_VAR = "FORMMARK_TAB_TOKEN"
 MCP_URL_VAR = "FORMMARK_MCP_URL"
 HEADER = "X-FormMark-Token"
 SCOPE = ("/mcp",)
-OWN_FOLDER = ("cursor", "antigravity", "grok")
+OWN_FOLDER = ("cursor", "antigravity", "grok", "opencode")
 SKILL = "formmark-driving"
 SKIP_FILES = {".DS_Store"}
-TITLES = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
-GROK_PLAN = "Grok needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it."
+TITLES = agent_extra.TITLES
+GROK_PLAN = "Grok Build needs a SuperGrok or X Premium+ plan to sign in; FormMark works the same without it."
 NOTE = ("You are running in a tab of the agent dock inside FormMark, the app open on this computer. "
         "The formmark_tab MCP server is that window's engine: its formmark_* tools act on the project open there, and the person sees every change. "
         "Use the formmark-driving skill when it is available.")
@@ -91,16 +94,47 @@ def report(fresh: bool = False) -> dict:
     if not fresh and _cache["value"] is not None and time.time() - _cache["at"] < CACHE_SECONDS:
         return _cache["value"]
     out = {}
-    for kind in KINDS:
+    for kind in KINDS if not config.on_android() else ():
         found = located(kind, fresh)
         install = agent_lookup.install(kind)
         ask = {"claude": signed_in, "codex": codex_signed_in}.get(kind)
         signed = ask(found.path) if ask and found.state == "runs" and found.path else None
-        out[kind] = agent_lookup.answer(found, install, "") | {"signedIn": signed, "install": install, "title": found.title}
+        out[kind] = agent_lookup.answer(found, install, "") | {"signedIn": signed, "install": install, "title": found.title, "label": TITLES[kind]}
         if found.state != "runs":
             out[kind]["note"] = brief(found) + (" " + GROK_PLAN if kind == "grok" else "")
+    for kind in KINDS if config.on_android() else ():
+        out[kind] = {"installed": False, "version": None, "install": "", "signedIn": None, "title": TITLES[kind], "label": TITLES[kind],
+                     "note": config.not_on_android(f"The {TITLES[kind]} program", "Agents that run in Termux are in the dock's Termux tab.")}
+    address = ollama_entry().get("base_url") or ""
+    if address and providers.answers({"id": "ollama", "name": "Ollama", "kind": "preset", "base_url": address}):
+        out["ollama"]["server"] = address
+        if not out["ollama"]["installed"]:
+            out["ollama"]["note"] = f"An Ollama server answers at {address}. Choose Ollama in Preferences, Providers to use its models in the Assistant tab."
     _cache.update(at=time.time(), value=out)
     return out
+
+
+def ollama_entry() -> dict:
+    return providers.find(providers.normalised(providers.section("providers")), "ollama") or {}
+
+
+def ollama_model(path: str, env: dict) -> str | None:
+    chosen = ollama_entry().get("model")
+    if chosen:
+        return chosen
+    try:
+        out = agent_lookup.run([path, "list"], env, OLLAMA_WAIT)
+    except (OSError, subprocess.SubprocessError, agent_lookup.CommandLineRefused):
+        return None
+    rows = [line.split()[0] for line in (out.stdout or "").splitlines()[1:] if line.strip()]
+    return rows[0] if rows else None
+
+
+def opencode_file(folder: Path) -> Path:
+    entry = {"type": "remote", "url": "{env:" + MCP_URL_VAR + "}", "headers": {HEADER: "{env:" + TOKEN_VAR + "}"}, "enabled": True}
+    path = folder / "opencode.json"
+    _write_private(path, {"$schema": "https://opencode.ai/config.json", "mcp": {SERVER: entry}})
+    return path
 
 
 def tab_folder(kind: str) -> Path:
@@ -270,7 +304,11 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
         files = claude_files(port) if kind == "claude" else None
         typed = None if kind == "claude" else prompt
         try:
-            extra = claude_args(files, prompt, resume) if files else codex_args(port) if kind == "codex" else []
+            if kind == "ollama":
+                model = ollama_model(found.path, child_env(found.path))
+                extra = ["run", model] if model else ["list"]
+            else:
+                extra = claude_args(files, prompt, resume) if files else codex_args(port) if kind == "codex" else []
             argv = start_words([found.path, *extra])
         except LookupError:
             if kind == "codex":
@@ -294,6 +332,8 @@ def open_terminal(kind: str, port: int, cols: int, rows: int, prompt: str | None
         try:
             if own:
                 write_guide(kind, own)
+            if kind == "opencode":
+                env[OPENCODE_VAR] = str(opencode_file(own))
             if kind == "cursor":
                 write_cursor(own)
             if filed:

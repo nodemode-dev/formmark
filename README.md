@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-eef0f4?style=flat-square">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
-  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
+  <img alt="macOS, Windows, Linux, Android" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Android-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.16.1" src="https://img.shields.io/badge/status-Live%20--%20v0.16.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.17.0" src="https://img.shields.io/badge/status-Live%20--%20v0.17.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@
     <td width="25%" valign="top"><h3>One grid</h3>An icon is a glyph and a glyph is an icon: icons on their keyline grids and glyphs on their metrics lines, drawn with one set of tools.</td>
     <td width="25%" valign="top"><h3>One library</h3>Every icon you own, searchable by name, tag and set, with its licence beside it: 38,971 open icons built in, and your own folders, fonts and sprites.</td>
     <td width="25%" valign="top"><h3>Real fonts</h3>OTF, TTF, variable fonts, WOFF2 and icon fonts, built from UFO 3 masters and a designspace that other font tools read too.</td>
-    <td width="25%" valign="top"><h3>Agents drive it</h3>The window, the command line and Claude Code, Codex, Cursor, Antigravity or Grok in the agent dock use the same commands, so an agent's work is yours to see and undo.</td>
+    <td width="25%" valign="top"><h3>Agents drive it</h3>The window, the command line, the Assistant and Claude Code, Codex, OpenCode, Grok Build, Cursor or Antigravity in the agent dock use the same commands, so an agent's work is yours to see and undo.</td>
   </tr>
 </table>
 
@@ -138,15 +138,31 @@ The window, the command line and the MCP server call the same command catalogue,
 ./formmark mcp                       # the MCP server on stdio
 ./formmark cli help                  # the command line over the same catalogue
 ./formmark cli batch steps.json      # many commands as one undo step
-./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity and Grok
+./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode
 ./formmark agents remove [--dry-run]    # take it back out, keeping a .bak of every file changed
 ./formmark claude | codex | cursor | antigravity | grok   # start that program here with FormMark attached
 ./formmark agents sync | check       # write or check agents/manifest.json, the command reference and the mirrors
 ```
 
-A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)), Codex ([`.codex/config.toml`](.codex/config.toml)) and Antigravity ([`.agents/mcp_config.json`](.agents/mcp_config.json)); Grok reads the same `.mcp.json` as Claude Code. Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets.
+A checkout already names the server for Claude Code ([`.mcp.json`](.mcp.json)), Cursor ([`.cursor/mcp.json`](.cursor/mcp.json)), Codex ([`.codex/config.toml`](.codex/config.toml)) and Antigravity ([`.agents/mcp_config.json`](.agents/mcp_config.json)); Grok Build reads the same `.mcp.json` as Claude Code, and `agents install opencode` adds it to OpenCode's own config. Four skill packs live in [`skills/`](skills): `formmark-harness`, for changing this code; `formmark-driving`, for using the running app, whose `references/command-catalogue.md` lists every tool and command and is written by `agents sync`; and `formmark-type-design` and `formmark-icon-design`, the design judgement for fonts and icon sets.
 
-Agents batch up to 500 commands into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock runs a terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok beside your work, each tab connected to this engine with a token of its own; a missing program gets an Install button. See [`AGENTS.md`](AGENTS.md) and [MCP tools](.docs/wiki/MCP-Tools.md).
+Agents batch up to 500 commands into one undo step, read the project compactly, look at glyphs as SVG, PNG or a proof page, and start from three prompts (make an icon set, space a font, build a release). Anything that writes files asks you every time with every argument shown, and the window follows an agent to the glyph it changes while you are not working in it. The agent dock runs a terminal, Chat for Claude Code and a tab for each of Claude Code, Codex, OpenCode, Grok Build, Cursor and Antigravity beside your work, each tab connected to this engine with a token of its own, an Ollama tab for a local model, and the Assistant; a missing program gets an Install button. See [`AGENTS.md`](AGENTS.md) and [MCP tools](.docs/wiki/MCP-Tools.md).
+
+## Providers and the Assistant
+
+Preferences, Providers holds a language model provider: OpenCode (at `https://opencode.ai/inference/openai/v1`, the endpoint chosen per model), OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio are ready, and your own is any OpenAI-compatible address with a key and a model typed or picked from its list. Keys go to the system keychain; where there is none, to a file encrypted with AES-GCM and readable only by you, its key kept apart from it (on Android, held by the Android Keystore). A key is sent only to its own provider's address.
+
+The Assistant is a tab of the agent dock, off until you turn it on there. You ask it in words and it runs FormMark's own commands on the open project with the provider you chose, where you see each change and can undo it; saving, building, exporting and opening or closing a project stay yours.
+
+## Menus and the titlebar
+
+One command list feeds the menus, the shortcuts, Search Commands and the Assistant. On Linux and Windows FormMark draws its own titlebar with the menus in it, minimise, maximise and close at the right, and resize edges on every side; on Linux, Preferences, General can use the desktop's titlebar instead, with the menus in a row of their own under it. On macOS the menus are only in the menu bar at the top of the screen.
+
+## Android
+
+FormMark for Android (Android 14 and newer, arm64) is the same window and engine in an Android app: the engine runs inside the app on 127.0.0.1 and a WebView shows the window, with the desktop layout on a wide window with a mouse and a touch-sized one on tablets and phones, the whole menu row scrolling sideways when it does not fit. Fonts and SVG icons open from other apps (Share or Open with), and builds are saved or shared to the device. The dock has the Assistant, Claude Code, Codex, OpenCode and Grok Build started in Termux when Termux has them, and Ollama by its address.
+
+Some of FormMark's engine is compiled code that is not built for Android yet: removing overlaps, path booleans, offset and turning strokes into outlines (so stroked SVGs and stroked library icons stay out), PostScript hinting and `.glyphs` import say so in the app, and font builds keep overlaps. TrueType hinting works when the APK carries ttfautohint from formai-binaries. Build it with `setup/build_android`; [`android/README.md`](android/README.md) has the details.
 
 ## Under the hood
 
@@ -157,7 +173,7 @@ Agents batch up to 500 commands into one undo step, read the project compactly, 
 
 ## What FormMark sends over the network
 
-Nothing on its own. It has no account, no telemetry and no update check, and the engine listens on 127.0.0.1 only. The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker's install line and runs it in a visible tab only when you press Install.
+Nothing on its own. It has no account, no telemetry and no update check, and the engine listens on 127.0.0.1 only. The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker's install line and runs it in a visible tab only when you press Install. The Assistant, off until you turn it on, sends what you ask it, the names of FormMark's commands and their results to the provider you chose, and nowhere else.
 
 ## Download
 
@@ -203,7 +219,7 @@ Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/P
 The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
 > [!IMPORTANT]
-> **Status:** Live, 0.16.1. Built and released for macOS, Windows and Linux, and it runs from source on all three. See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** Live, 0.17.0. Built and released for macOS, Windows and Linux, and it runs from source on all three; the Android app is built by `setup/build_android`. See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and agents alike. [CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs, [docs/](docs) how a new app is made from this one and how it is released.
 
@@ -214,6 +230,7 @@ The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to 
 | `backend/` | FastAPI engine: `app/main.py`, the command registry in `app/cmd/`, the project, drawing, library, font, kerning, build and export services, tests |
 | `frontend/` | Vanilla TypeScript and Vite window: the shell, the canvas, the library, the font views, the agent dock in `src/dock/` |
 | `src-tauri/` | Tauri 2 desktop shell |
+| `android/` | the Android app: FormPDF's Kotlin and Chaquopy shell around the same window and engine, built by `setup/build_android` |
 | `setup/` | the launcher's install, boot, build, freeze, notice and agent scripts |
 | `skills/` | the four skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `assets/` | the app icon, the demo projects and their browser page |

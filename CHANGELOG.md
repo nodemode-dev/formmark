@@ -2,6 +2,30 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.17.0
+
+FormMark for Android, language model providers and the Assistant, OpenCode, Grok Build and Ollama in the agent dock, and FormMark's own titlebar on Linux and Windows.
+
+For the person using it:
+
+- **Android:** FormMark runs on Android 14 and newer (arm64): the same window and engine, with the desktop layout on a wide window with a mouse and touch-sized controls on tablets and phones. Every menu stays in the menu row, which scrolls sideways when it does not fit. Fonts (OTF, TTF, WOFF, WOFF2) and SVG icons open from other apps through Share or Open with, and a build's files can be saved or shared to the device one by one or all at once. Removing overlaps, path booleans, offset, turning strokes into outlines, PostScript hinting and `.glyphs` import are not available on Android yet, and say so; font builds there keep overlaps and say that too.
+- **Providers:** Preferences has a new Providers section: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio are ready, and you can add your own OpenAI-compatible provider with its address, key and model, picked from its list. Keys are kept in your system's keychain, or where there is none in a file encrypted for you alone, and are sent only to their own provider.
+- **The Assistant:** a new tab in the agent dock (Window, Assistant), off until you turn it on in Preferences, Providers. Ask it in words and it runs FormMark's own commands on the open project, where you see each change and can undo it. It never saves, builds, exports or opens and closes projects; those stay yours.
+- **Agent dock:** OpenCode and Ollama join Claude Code, Codex, Cursor and Antigravity, and Grok is called Grok Build. OpenCode tabs are connected to FormMark like the others; an Ollama tab runs the model you chose for Ollama. On Android the dock offers the Assistant and the agents Termux has on the device (Claude Code, Codex, OpenCode, Grok Build), or the two steps that set Termux up, and says whether Ollama answers at its address.
+- **Titlebar:** on Linux and Windows the top bar is the window's titlebar, with the menus in it and minimise, maximise or restore and close at the right; drag it to move the window, double-click it to maximise, and resize from any edge. On Linux, Preferences, General has Use the desktop's titlebar, which puts your desktop's titlebar back with the menus in a row under it. On macOS the menus stay in the menu bar at the top of the screen, and are never drawn in the window.
+- **Command line:** `./formmark agents install opencode` registers FormMark with OpenCode, and `agents status` lists OpenCode and Ollama.
+
+For developers:
+
+- Android: `android/` is FormPDF's Kotlin and Chaquopy shell (AGP 8.13.2, Kotlin 2.2.21, Chaquopy 17.2.0, minSdk 34, arm64-v8a), `backend/formmark_android.py` its engine entry and `backend/requirements_android.txt` the complete list Chaquopy installs with `--no-deps`. `setup/build_android` builds `release-dist/formmark-0.17.0-android-arm64.apk`: the window, pydantic-core for Android, ttfautohint from formai-binaries as `jniLibs/arm64-v8a/libttfautohint.so` (the build stops while no Android release exists, unless `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1`), the staged engine, window and demos, and the notices. Signed with `FORMAI_ANDROID_*` (or `FORMPDF_ANDROID_*`), else the debug key.
+- The family's shared files are copied unchanged except the Kotlin package line: `SecretKey.kt`, `Termux.kt`, `EngineProvider.kt` (no custom permission; `clear()` on stop, failed start and exit) and `backend/app/form_secrets.py`, which keeps provider keys by CONTRACTS.md C5's rule. `cryptography` and `keyring` are required dependencies now, with NOTICE rows, and the freeze collects keyring's backends.
+- The engine guards what is not built for Android (skia-pathops, cffsubr, afdko, openstep-plist): `paths.available()`, `config.on_android()` and `config.not_on_android()`; font builds keep overlaps and use CFF specialisation without them. The desktop builds the same fonts as before.
+- `backend/app/services/providers.py` and `backend/app/routers/assistant.py`: the provider setting in `settings.json`, keys, model lists, the endpoint chosen per OpenCode model, and the Assistant's turn with three tools (`list_commands`, `run_command`, `run_window_command`); commands that write files or open, close or replace the project are not offered.
+- `backend/app/services/agent_extra.py` registers OpenCode and Ollama with the hash-locked finder at run time and names Grok Build; the dock module stays 2.3.1 and unchanged.
+- `src-tauri/src/titlebar.rs` builds the main window undecorated on Linux and Windows (decorated on macOS, and on Linux when `titlebar.json` asks for the desktop's titlebar), tells the page through `window.__FORMMARK_TITLEBAR`, and adds `titlebar_get` and `titlebar_set`; the page's boot script sets the titlebar class before the first paint. A macOS menu bar that cannot be built no longer brings the in-window menus back.
+- The harness pack gains `android-providers-menus`; the driving pack covers the dock's new programs, the Assistant and what Android cannot do.
+- Checked: `npm ci`, `tsc --noEmit` and `npm run build`; `cargo check --locked` on Linux; the engine's selfcheck, a start on a free port, the providers routes, keys sealed without a keychain, and an Assistant turn against a stand-in provider; the MCP server's `initialize` and `tools/list` from source; the engine started as Android starts it with only `requirements_android.txt`, building a font and an icon font; `./gradlew help` and `:app:compileReleaseKotlin`, which installs every Android requirement through Chaquopy. Not run: the APK, the frozen engine, a Mac, Windows, a real keychain and live providers.
+
 ## 0.16.1
 
 On macOS the menus are in the system menu bar, and the window buttons hold still.

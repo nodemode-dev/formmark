@@ -2,6 +2,14 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## agents install sets up OpenCode, and Grok is Grok Build · 0.17.0 (agents.py, agent_launch.py, ../formmark)
+
+`agents install opencode` (and the default list) writes FormMark's server under `mcp.formmark` in `~/.config/opencode/opencode.json` (`$XDG_CONFIG_HOME` when set) as a local server, `{"type": "local", "command": [launcher, "mcp"]}`, backed up first and left alone when another program wrote that name, and copies the skills to `~/.agents/skills`; `remove` takes it out the same way. `ours` reads OpenCode's one-list command form too. `status` lists OpenCode and Ollama (Ollama has no MCP setup of its own: its line says what its dock tab runs) and offers `./formmark <program>` only for the five arms that exist. The finder used here and by the arms loads `backend/app/services/agent_extra.py`, so Grok reads Grok Build everywhere. The manifest's dock tabs follow the dock.
+
+## The frozen engine carries the keychain backends · 0.17.0 (freeze_backend, freeze_backend.bat, ../THIRD-PARTY-NOTICES.txt)
+
+`keyring` finds its backends through entry points, so the freeze collects its submodules and copies its metadata; without them the frozen engine would see no keychain and fall back to the sealed file on every system. `cryptography` is followed by PyInstaller's own hook. `notices.py` was run again for the two new pins.
+
 ## Grok has its own arm · 0.14.0 (grok, grok.bat, ../formmark, ../formmark.bat, agents.py)
 
 The dock had Grok since 0.2.0 and `agents install` wrote its `~/.grok/config.toml`, but the launcher had no `./formmark grok`, and the manifest's dock tabs and two help lines named four programs. `setup/grok` and `setup/grok.bat` are the Antigravity arm's twins with `grok`, the launcher's case and the batch file's own test gain it, `grok.bat` joins the batch files `agents check` reads for delayed expansion, and the manifest's dock tabs list `grok` after `antigravity`. A first message is not passed to Grok, which takes none on its command line; the arm says to type it.

@@ -1,5 +1,6 @@
 import { onShellMounted } from '../app';
 import { catalogue, type CatalogueCommand } from '../io/catalogue';
+import { onAndroid } from './android';
 import { commands, keyLabel } from './commands';
 import { anyDialogOpen } from './dialogs';
 import { el, isMac, q, setClass, setText, setTitle } from './dom';
@@ -242,11 +243,12 @@ export class MenuBar {
     }, true);
     window.addEventListener('blur', () => { this.close(); this.altLone = false; setClass(document.documentElement, 'is-menu-mnemonics', false); });
     window.addEventListener('resize', () => this.close());
+    host.addEventListener('scroll', () => this.close(), { passive: true });
     document.addEventListener('keydown', (e) => this.key(e), true);
     document.addEventListener('keyup', (e) => this.altUp(e), true);
     document.addEventListener('pointerdown', () => { this.altLone = false; }, true);
     const bar = host.closest<HTMLElement>('.ui-topbar'), tools = bar?.querySelector<HTMLElement>('.ui-topbar-tools');
-    if (bar && tools) {
+    if (bar && tools && !onAndroid()) {
       const watch = new ResizeObserver(() => this.fit(bar, tools));
       watch.observe(bar);
       watch.observe(tools);

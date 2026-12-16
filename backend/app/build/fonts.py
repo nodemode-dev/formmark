@@ -9,9 +9,32 @@ from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
 from app.build import colour, hinting
-from app.doc import features, fmark, interp, model
+from app.core import config
+from app.doc import features, fmark, interp, model, paths
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
+
+
+def _can(module: str) -> bool:
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _cff_level():
+    return ufo2ft.CFFOptimization.SUBROUTINIZE if _can("cffsubr") else ufo2ft.CFFOptimization.SPECIALIZE
+
+
+def _limits(fmt: str) -> list:
+    notes = []
+    if not paths.available():
+        notes.append(config.not_on_android("Removing overlaps while building", "Overlapping contours are kept as drawn; most systems render them correctly.") if config.on_android() else "Overlaps were kept: skia-pathops is missing.")
+    if fmt == "otf" and not _can("cffsubr"):
+        notes.append(config.not_on_android("CFF subroutinisation", "The font is correct, only larger.") if config.on_android() else "The CFF was not subroutinised: cffsubr is missing.")
+    return notes
 
 
 def _writers(project: dict) -> list:
@@ -134,16 +157,17 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
 
 
 def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False) -> dict:
-    files, notes = [], []
+    files, notes = [], _limits(fmt)
+    overlaps = paths.available()
     for style, source, i in static_sources(project):
         if progress:
             progress("Building %s %s" % (style, fmt.upper()))
         ufo = ufo_for(source, i, style)
         writers = _writers(source)
         if fmt == "otf":
-            font = ufo2ft.compileOTF(ufo, removeOverlaps=True, optimizeCFF=ufo2ft.CFFOptimization.SUBROUTINIZE, featureWriters=writers)
+            font = ufo2ft.compileOTF(ufo, removeOverlaps=overlaps, optimizeCFF=_cff_level(), featureWriters=writers)
         else:
-            font = ufo2ft.compileTTF(ufo, removeOverlaps=True, featureWriters=writers)
+            font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers)
         path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
         if colour_version is not None:
             tables = colour.add_colour(font, source, colour_version, svg)

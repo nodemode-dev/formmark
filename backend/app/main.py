@@ -2,6 +2,7 @@ import asyncio
 import base64
 import hashlib
 import importlib
+import logging
 import re
 import mimetypes
 import os
@@ -15,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core import config, guard, runtime
 from app.routers.live import hub
-from app.services import consent, terminal
+from app.services import consent, providers, terminal
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -29,6 +30,7 @@ ROUTERS = [
     ("app.routers.terminal", "/api"),
     ("app.routers.agents", "/api"),
     ("app.routers.chat", "/api/agent/claude"),
+    ("app.routers.assistant", "/api"),
     ("app.routers.mcp", ""),
 ]
 
@@ -38,6 +40,10 @@ async def lifespan(_: FastAPI):
     data = config.data_dir()
     runtime.start_logging(data)
     guard.write_token(data)
+    try:
+        providers.start_keys()
+    except providers.ProviderError as exc:
+        logging.getLogger("formmark").warning("saved provider keys cannot be used: %s", exc)
     loop = asyncio.get_running_loop()
     hub.bind(loop)
     terminal.bind(loop)

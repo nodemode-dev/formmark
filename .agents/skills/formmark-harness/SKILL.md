@@ -1,10 +1,10 @@
 ---
 name: formmark-harness
-description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the project engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5440, 5441 and 8440, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane. Not for drawing glyphs or editing projects in a running FormMark through MCP; that is the formmark-driving skill."
+description: "Use when asked to install, boot, verify, debug or extend the FormMark repository (the formmark launcher, formmark_engine.py, the project engine). Works on the checkout itself as a developer agent: the ./formmark dispatcher and setup scripts, ports 5440, 5441 and 8440, the engine selfcheck, the health probe and MCP smoke scripts, the CLAUDE.md laws (hand-made single-region edits, zero DOM flash, tokens only, no emoji, HASHOUT logs, one commit identity), and the three places a feature is added: a command, a router and a pane; also the Android build, the language model providers and their keys, the Assistant, the agent dock's programs and the titlebar and menus. Not for drawing glyphs or editing projects in a running FormMark through MCP; that is the formmark-driving skill."
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.1.0"
+  pack-version: "0.2.0"
   audience: developer agent
 ---
 
@@ -24,6 +24,7 @@ The pack never repeats what the code can tell you. Command names come from the c
 | Adding or changing a command of the catalogue, and the MCP tool and references made from it | `sub-skills/add-command/SUB-SKILL.md` |
 | Adding an engine route under `/api`, its guard and where it is mounted | `sub-skills/add-router/SUB-SKILL.md` |
 | Adding a pane or another part of the window without a flash | `sub-skills/add-pane/SUB-SKILL.md` |
+| FormMark for Android, the language model providers and their keys, the Assistant, the agent dock's programs, the titlebar and menus | `sub-skills/android-providers-menus/SUB-SKILL.md` |
 
 For any task that edits files, load `laws-and-logs` as well as the specialist. It is short and its rules are not negotiable.
 
