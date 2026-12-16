@@ -87,6 +87,11 @@
 .ui-selbox-grip { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.2; cursor: nwse-resize; }
 .ui-marquee { fill: var(--accent-color-dim); stroke: var(--accent-color); stroke-width: 1; }
 .ui-snap-line { stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.ui-snap { pointer-events: none; }
+.ui-snap-hints { stroke: var(--accent-color); stroke-opacity: 0.35; stroke-width: 1; fill: none; }
+.ui-snap-guide { stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.ui-snap-ring { stroke: var(--accent-color); stroke-width: 2; fill: var(--accent-color-dim); }
+.ui-snap-label { fill: var(--accent-color); font-size: 11px; font-family: var(--font-mono); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 3px; }
 .ui-pen-rubber { stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
 .ui-measure { stroke: var(--accent-color); stroke-width: 1.5; fill: none; }
 .ui-anchor { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.5; pointer-events: none; }

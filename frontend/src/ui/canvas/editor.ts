@@ -32,7 +32,7 @@ const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
-<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g></svg></div>`;
+<svg class="ui-canvas" role="img" aria-label="Glyph canvas" tabindex="0"><g class="ui-layer-font"><g data-layer="bg"></g><g data-layer="grid"></g><g data-layer="metrics"></g><g data-layer="context"></g><path data-layer="components"></path><g data-layer="colour"></g><path data-layer="live-stroke" class="ui-live-stroke" d="M0 0" visibility="hidden"></path><path data-layer="glyph"></path><path data-layer="preview" class="ui-preview-path" d="M0 0" visibility="hidden"></path><g data-layer="guides"></g></g><g data-layer="overlay"><g data-part="anchors"></g><g data-part="anchor-labels"></g><g data-part="handles"></g><g data-part="points"></g><g data-part="labels"></g></g><g data-layer="tool"></g><g data-layer="snap" class="ui-snap" visibility="hidden" aria-hidden="true"><path class="ui-snap-hints" d="M0 0"></path><path class="ui-snap-guide" d="M0 0"></path><path class="ui-snap-ring" d="M0 0"></path><text class="ui-snap-label" x="0" y="0"> </text></g></svg></div>`;
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
@@ -440,6 +440,17 @@ export class Editor {
     g.width = Math.max(0, Math.round(width));
     this.invalidate('metrics', 'glyph');
     try { await api.run('glyph.set_width', { name: g.name, width: g.width, master: g.master }); } catch (err) { g.width = was; this.invalidate('metrics'); noticeError(err); }
+  }
+
+  async commitComponents(list: Component[]): Promise<void> {
+    const g = this.glyph;
+    if (!g) return;
+    const was = g.components;
+    g.components = list;
+    try {
+      await api.run('glyph.set_components', { name: g.name, components: JSON.stringify(list), master: g.master });
+      await this.load(g.name);
+    } catch (err) { g.components = was; noticeError(err); }
   }
 
   async commitGuides(list: Guide[]): Promise<void> {
