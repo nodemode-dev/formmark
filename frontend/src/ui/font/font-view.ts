@@ -164,6 +164,6 @@ onShellMounted(({ hosts }) => {
     if (tr?.dataset.key) void glyphEditor()?.open(tr.dataset.key);
   });
 
-  projectStore.onChange(({ kind }) => { if (kind === 'all' || kind === 'glyphs') later(); });
+  projectStore.onChange(({ kind, doc }) => { setHidden(bar, !(doc.open && doc.kind === 'font')); if (kind === 'all' || kind === 'glyphs') later(); });
   commands.add({ id: 'font.charset_dialog', title: 'Character Sets...', summary: 'See which characters of Latin, Greek, Cyrillic, Arabic and other sets the font lacks, and add them, building accented letters from components.', icon: 'glyph', group: 'Font', enabled: () => projectStore.doc.open && projectStore.doc.kind === 'font', run: () => void charsetDialog.show() });
 });

@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The font bar appears with the project, not after its first list · 0.19.0 (src/ui/font/font-view.ts)
+
+Opening a font showed the grid one frame without the font view's bar and then moved it down 71 px when the debounced `font.glyphs` load showed the bar (CLS 0.033 under 4x throttling, already in 0.18.0). The bar's visibility is now set in the same change event that shows the project; the list itself still loads after the debounce, in place. The sidebar's project group still appears when a project opens and moves the nav items below it (CLS 0.0006): that is the navigation the person asked for, kept as it was.
+
 ## TrueType hints panel, tool and canvas marks · 0.19.0 (src/ui/canvas/hint-panel.ts, src/ui/canvas/inspector.ts, src/ui/font/build-dialog.ts, src/main.ts, src/styles/canvas.css)
 
 Issue #19. The TrueType hints section is built once at the end of the inspector with every part at its final size (two fixed 128x150 canvases, reserved note lines, a fixed-height pooled hint list), so fetching the list and the preview never moves anything; the pixel grids are drawn on canvas from the engine's `hint.preview`, with the outline over them, so the window shows exactly what the engine's interpreter renders. The rail tool picks up to three points in order and selects hints by their marks; the marks are pooled SVG in the overlay layer, y hints in the accent colour and x hints in `--ok`. The zones dialog fills its rows before it opens to avoid a shift. The inspector's click handler matched `[data-mode]` on `main[data-mode="edit"]` above the inspector, so a click on any button in another inspector section set the view mode to edit and hid the glyph fill; it now ignores matches outside the inspector. The build dialog's hinting is one select: none, ttfautohint, or FormMark.

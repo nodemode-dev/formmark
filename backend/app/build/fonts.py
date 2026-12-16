@@ -133,6 +133,7 @@ def _stems(master: dict) -> tuple:
 
 
 def static_sources(project: dict) -> list:
+    project = booleans.flat_project(project)
     if project.get("instances") and project["axes"]:
         out = []
         for inst in project["instances"]:
