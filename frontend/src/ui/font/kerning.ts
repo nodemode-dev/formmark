@@ -3,8 +3,9 @@ import { api } from '../../io/api';
 import { commands } from '../commands';
 import { el, q, setAttr, setClass, setText } from '../dom';
 import { icon } from '../icons';
-import { noticeError } from '../notice';
+import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
+import { KernAudit } from './kern-audit';
 import { KernGroups } from './kern-groups';
 import { KernTable } from './kern-table';
 import { openOverlay } from './overlay';
@@ -15,7 +16,7 @@ const START = 'AVATAR Toyota WAVE LYNX Type To Ta Te Yo';
 
 const VIEW = `<section class="ui-kerning" aria-label="Kerning" hidden>
 <div class="ui-preview-bar"><div class="ui-tabs" role="tablist" aria-label="Kerning views">
-<button class="ui-tab is-active" type="button" role="tab" aria-selected="true" data-ktab="words">Words</button><button class="ui-tab" type="button" role="tab" aria-selected="false" data-ktab="pairs">Pairs</button><button class="ui-tab" type="button" role="tab" aria-selected="false" data-ktab="groups">Groups</button></div>
+<button class="ui-tab is-active" type="button" role="tab" aria-selected="true" data-ktab="words">Words</button><button class="ui-tab" type="button" role="tab" aria-selected="false" data-ktab="pairs">Pairs</button><button class="ui-tab" type="button" role="tab" aria-selected="false" data-ktab="groups">Groups</button><button class="ui-tab" type="button" role="tab" aria-selected="false" data-ktab="audit">Audit</button></div>
 <span class="ui-kern-spacer"></span><button class="ui-icon-btn" type="button" data-kn="close" title="Close kerning" aria-label="Close kerning">${icon('close')}</button></div>
 <div class="ui-kern-pane" data-kpane="words">
 <div class="ui-preview-bar"><input class="ui-input ui-kern-text" name="ktext" dir="auto" autocomplete="off" spellcheck="false" aria-label="Kerning text" value="${START}">
@@ -30,9 +31,10 @@ const VIEW = `<section class="ui-kerning" aria-label="Kerning" hidden>
 <span class="ui-insp-note ui-kern-hint">Alt and the arrows kern by 5, with Shift by 1; drag the second glyph.</span></div>
 <div class="ui-preview-scroll ui-kern-scroll" tabindex="0"><svg class="ui-kern-svg" aria-label="Kerning line"><defs></defs><rect class="ui-kern-gap" height="0" width="0"></rect><g data-kn="glyphs"></g></svg></div></div>
 <div class="ui-kern-pane" data-kpane="pairs" hidden></div>
-<div class="ui-kern-pane" data-kpane="groups" hidden></div></section>`;
+<div class="ui-kern-pane" data-kpane="groups" hidden></div>
+<div class="ui-kern-pane" data-kpane="audit" hidden></div></section>`;
 
-interface Pair { left: string; right: string; value: number; source: string; leftGroup: string; rightGroup: string; locked: boolean; pair: [string, string] }
+interface Pair { left: string; right: string; value: number; source: string; leftGroup: string; rightGroup: string; locked: boolean; pair: [string, string]; rtl?: boolean }
 interface Slot { name: string; x: number; rtl: boolean }
 
 class Kerning {
@@ -57,6 +59,7 @@ class Kerning {
   private auto = START;
   private readonly table: KernTable;
   private readonly groups: KernGroups;
+  private readonly audit: KernAudit;
   private readonly menu = el(`<div class="ui-pop ui-kern-menu" role="menu" aria-label="Pair" hidden><div class="ui-pop-list" role="none">
 <button class="ui-pop-item" type="button" role="menuitem" data-km="exception"><span>Make exception</span></button>
 <button class="ui-pop-item" type="button" role="menuitem" data-km="lock"><span>Lock pair</span></button>
@@ -74,6 +77,7 @@ class Kerning {
     this.gap = q<SVGRectElement>(this.svg, '.ui-kern-gap');
     this.table = new KernTable(q(this.root, '[data-kpane="pairs"]'));
     this.groups = new KernGroups(q(this.root, '[data-kpane="groups"]'));
+    this.audit = new KernAudit(q(this.root, '[data-kpane="audit"]'), (left, right) => this.showPair(left, right));
     this.root.addEventListener('click', (e) => this.click(e));
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
@@ -112,8 +116,8 @@ class Kerning {
       if (!this.isOpen) return;
       if (kind === 'previews') { for (const n of names) this.define(n); this.layout(); }
       if (kind === 'glyphs') { for (const n of names) this.define(n, true); this.later(300, true); }
-      if (kind === 'type') { this.later(60, [...names].some((p) => p === 'features')); this.table.later(); this.groups.later(); }
-      if (kind === 'all') { this.later(200, true); this.table.later(); this.groups.later(); }
+      if (kind === 'type') { this.later(60, [...names].some((p) => p === 'features')); this.table.later(); this.groups.later(); this.audit.later(); }
+      if (kind === 'all') { this.later(200, true); this.table.later(); this.groups.later(); this.audit.later(); }
     });
     this.root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   }
@@ -145,6 +149,7 @@ class Kerning {
     for (const p of this.root.querySelectorAll<HTMLElement>('[data-kpane]')) { const on = p.dataset.kpane === name; if (p.hidden === on) p.hidden = !on; }
     if (name === 'pairs') this.table.show();
     if (name === 'groups') this.groups.show();
+    if (name === 'audit') this.audit.showPane();
     if (name === 'words') q(this.root, '.ui-kern-scroll').focus({ preventScroll: true });
   }
 
@@ -166,6 +171,16 @@ class Kerning {
       const r = await api.run('kern.words', {}) as { result: { languages: Record<string, string> } };
       sel.append(...Object.entries(r.result.languages).map(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; return o; }));
     } catch { return; }
+  }
+
+  async showPair(left: string, right: string): Promise<void> {
+    const a = this.charOf(left), b = this.charOf(right);
+    if (!a || !b) { notice(`${a ? right : left} has no Unicode value, so it cannot be typed in the line.`); return; }
+    q<HTMLInputElement>(this.root, '[name="ktext"]').value = `${a}${b}`;
+    this.sel = -1;
+    this.tab('words');
+    await this.refresh(false);
+    this.select(1);
   }
 
   private charOf(name: string): string {
@@ -297,7 +312,7 @@ class Kerning {
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-kn="exception"], [data-kn="lock"], [data-kn="words"]')) b.disabled = !p;
     value.disabled = !p;
     if (!p) { setText(q(this.root, '[data-kn="names"]'), 'Click between two glyphs'); setText(q(this.root, '[data-kn="source"]'), ''); if (document.activeElement !== value) value.value = ''; return; }
-    setText(q(this.root, '[data-kn="names"]'), `${p.left}  ${p.right}`);
+    setText(q(this.root, '[data-kn="names"]'), p.rtl ? `${p.right}  ${p.left}  · RTL` : `${p.left}  ${p.right}`);
     if (document.activeElement !== value) value.value = String(p.value);
     const groups = [p.leftGroup && `@${p.leftGroup}`, p.rightGroup && `@${p.rightGroup}`].filter(Boolean).join(' and ');
     const from = p.source === 'groups' ? `from the groups ${groups}` : p.source === 'exception' ? 'an exception' : p.source === 'glyphs' ? 'a glyph pair' : groups ? `none yet; would use ${groups}` : 'none yet';
@@ -412,4 +427,5 @@ onShellMounted(({ hosts }) => {
   commands.add({ id: 'kern.view', title: 'Kerning', summary: 'Kern in real words: click between two glyphs, then type a value, use Alt and the arrows, or drag the second glyph. Group pairs, exceptions and locks show for each pair.', icon: 'kern', group: 'Kerning', keys: 'Mod+Alt+J', enabled: font, run: () => { if (view?.isOpen) view.close(); else view?.open('words'); } });
   commands.add({ id: 'kern.pairs_view', title: 'Kerning Pairs', summary: 'Every kerning pair in a table to sort, filter and change in bulk, with proposals by rule, scaling and copying between masters.', icon: 'kern', group: 'Kerning', enabled: font, run: () => view?.open('pairs') });
   commands.add({ id: 'kern.groups_view', title: 'Kerning Groups', summary: 'Drag glyphs onto the left and right side groups that share kerning.', icon: 'kern', group: 'Kerning', enabled: font, run: () => view?.open('groups') });
+  commands.add({ id: 'kern.audit_view', title: 'Audit Kerning', summary: 'List exceptions and the redundant ones, pairs whose outlines collide or nearly collide, and common pairs with no kerning; remove, convert or add each with one click.', icon: 'kern', group: 'Kerning', enabled: font, run: () => view?.open('audit') });
 });

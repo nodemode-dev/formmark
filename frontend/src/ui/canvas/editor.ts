@@ -13,8 +13,8 @@ export interface Guide { x: number; y: number; angle: number; name: string }
 export interface Anchor { name: string; x: number; y: number }
 export interface Component { base: string; transform: number[] }
 export interface LiveStroke { width?: number; cap?: string; join?: string }
-export interface ColourLayer { glyph: string; palette: number; colour: string; svgPath: string }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string }
+export interface ColourLayer { glyph: string; palette: number; colour: string; svgPath: string; paint?: unknown }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string> }
 export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number }
 export interface Tool {
   id: string;
@@ -94,6 +94,8 @@ export class Editor {
   cornerRadius = 0;
   hoverLine: { lineX: number | null; lineY: number | null } = { lineX: null, lineY: null };
   hover = '';
+  colourFill: (l: ColourLayer, i: number) => string = (l) => l.colour;
+  matchCommit: ((g: GlyphState, before: Contour[], after: Contour[], points: string) => Promise<boolean>) | null = null;
   private readonly listeners = new Set<(what: Set<Layer>) => void>();
   private loadToken = 0;
   private frame = 0;
@@ -219,11 +221,13 @@ export class Editor {
       componentsPath: String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
       anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),
       components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number) })),
+      metricsKeys: { ...((g.metricsKeys as Record<string, string> | undefined) ?? {}) },
     };
     const same = this.glyph && this.glyph.name === name && this.glyph.width === fresh.width && JSON.stringify(this.glyph.contours) === JSON.stringify(fresh.contours)
       && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath
       && JSON.stringify(this.glyph.anchors) === JSON.stringify(fresh.anchors) && JSON.stringify(this.glyph.components) === JSON.stringify(fresh.components)
-      && JSON.stringify(this.glyph.stroke) === JSON.stringify(fresh.stroke) && JSON.stringify(this.glyph.layers) === JSON.stringify(fresh.layers);
+      && JSON.stringify(this.glyph.stroke) === JSON.stringify(fresh.stroke) && JSON.stringify(this.glyph.layers) === JSON.stringify(fresh.layers)
+      && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys);
     if (same) return;
     const structure = (cs: Contour[]): string => cs.map((c) => c.length).join(',');
     if (this.glyph?.name !== name || structure(this.glyph.contours) !== structure(fresh.contours)) {
@@ -289,7 +293,7 @@ export class Editor {
       const coloured = this.glyph.layers.length > 0 && this.mode !== 'outline';
       attrs(this.componentsPath, { d: coloured ? 'M0 0' : this.glyph.componentsPath || 'M0 0', class: `ui-components-path is-${this.mode}` });
       this.colourPool.begin();
-      if (coloured) for (const l of this.glyph.layers) attrs(this.colourPool.take(), { d: l.svgPath || 'M0 0', fill: l.colour, 'data-glyph': l.glyph, class: `ui-colour-layer is-${this.mode}` });
+      if (coloured) this.glyph.layers.forEach((l, i) => attrs(this.colourPool.take(), { d: l.svgPath || 'M0 0', fill: this.colourFill(l, i), 'data-glyph': l.glyph, class: `ui-colour-layer is-${this.mode}` }));
       this.colourPool.end();
     }
     if (what.has('grid')) this.paintGrid();
@@ -425,7 +429,7 @@ export class Editor {
     const points = JSON.stringify(contours.map((c) => c.map((p) => [p.x, p.y, p.type ?? null, !!p.smooth])));
     try {
       if (g.stroke) await api.run('icon.set_source', { name: g.name, points, master: g.master });
-      else await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master });
+      else if (!(await this.matchCommit?.(g, before, contours, points))) await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master });
     } catch (err) {
       g.contours = before;
       this.invalidate('glyph', 'overlay');

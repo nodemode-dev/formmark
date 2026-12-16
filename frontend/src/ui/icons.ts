@@ -70,6 +70,13 @@ export const ICONS: Record<string, string> = {
   assistant: s('<path d="M12 3.5l1.7 4.3 4.3 1.7-4.3 1.7L12 15.5l-1.7-4.3L6 9.5l4.3-1.7z"/><path d="M18 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),
   send: s('<path d="M4 12l16-7-6 15-2.5-6.5z"/><path d="M11.5 13.5L20 5"/>'),
   providers: s('<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01M11 7h5M11 17h5"/>'),
+  paintFlat: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M8 16l8-8" opacity="0.5"/>'),
+  paintSolid: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor"/>'),
+  paintLinear: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M8 8v8M11 8v8M14 8v8" opacity="0.8"/><path d="M17 8v8" opacity="0.4"/>'),
+  paintRadial: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5" opacity="0.5"/>'),
+  paintSweep: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M12 12V7M12 12l4.3 2.5M12 12l-4.3 2.5"/><path d="M12 7a5 5 0 0 1 4.3 7.5" opacity="0.5"/>'),
+  bitmap: s('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 12h15M12 4.5v15M8.25 4.5v15M15.75 4.5v15M4.5 8.25h15M4.5 15.75h15" opacity="0.45"/>'),
+  svgSource: s('<path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 5l-3 14"/>'),
 };
 
 export function icon(name: string): string {

@@ -33,7 +33,7 @@ const VIEW = `<section class="ui-start" aria-label="Start">
 <div class="ui-project-head"><h1 class="ui-project-name"></h1><span class="ui-project-kind"></span><span class="ui-project-count"></span><span class="ui-project-dirty" title="Unsaved changes" hidden></span><span class="ui-project-path"></span>
 <button class="ui-btn" type="button" data-save>${icon('save')}<span>Save</span></button></div>
 <form class="ui-project-add"><input class="ui-input" name="glyph" maxlength="400" autocomplete="off" spellcheck="false" placeholder="Add a glyph: a name like A or arrow-right, or a Unicode value like U+2318" aria-label="New glyph"><button class="ui-btn ui-btn-primary" type="submit">${icon('add')}<span>Add</span></button></form>
-<div class="ui-grid-scroll"><div class="ui-grid" role="listbox" aria-label="Glyphs" aria-multiselectable="false"></div><p class="ui-grid-empty" hidden>No glyphs yet. Add one above, or ask an agent in the dock to draw one.</p></div>
+<div class="ui-grid-scroll"><div class="ui-grid" role="listbox" aria-label="Glyphs" aria-multiselectable="true"></div><p class="ui-grid-empty" hidden>No glyphs yet. Add one above, or ask an agent in the dock to draw one.</p></div>
 </section>`;
 
 const CELL = '<div class="ui-cell" role="option" tabindex="-1" aria-selected="false"><svg class="ui-cell-art" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path transform="scale(1 -1)"></path></svg><span class="ui-cell-name"></span><span class="ui-cell-code"></span></div>';
@@ -106,7 +106,26 @@ onShellMounted(({ hosts }) => {
     paintArt(cell, g);
   };
 
+  const extra = new Set<string>();
+  const mark = (key: string, on: boolean): void => {
+    const cell = grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+    if (cell) { setAttr(cell, 'aria-selected', String(on)); setClass(cell, 'is-selected', on); }
+  };
+  const clearExtra = (keep: string): void => { for (const k of extra) if (k !== keep) mark(k, false); extra.clear(); };
+  const toggle = (key: string): void => {
+    if (!selected) { select(key, true); return; }
+    if (key === selected) return;
+    if (extra.has(key)) { extra.delete(key); mark(key, false); } else { extra.add(key); mark(key, true); }
+  };
+  document.addEventListener('formmark:select-glyphs', (e) => {
+    const names = ((e as CustomEvent<string[]>).detail ?? []).filter((n) => grid.querySelector(`[data-key="${CSS.escape(n)}"]`));
+    if (!names.length) return;
+    select(names[0], true);
+    for (const n of names.slice(1)) { extra.add(n); mark(n, true); }
+    grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(names[0])}"]`)?.scrollIntoView({ block: 'nearest' });
+  });
   const select = (key: string, focus: boolean): void => {
+    if (extra.size) clearExtra(key);
     if (selected === key && !focus) return;
     const was = selected ? grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(selected)}"]`) : null;
     if (was) { setAttr(was, 'aria-selected', 'false'); setClass(was, 'is-selected', false); was.tabIndex = -1; }
@@ -141,7 +160,7 @@ onShellMounted(({ hosts }) => {
     setHidden(start, doc.open);
     setHidden(project, !doc.open);
     paintRecent(doc);
-    if (!doc.open) { selected = ''; return; }
+    if (!doc.open) { selected = ''; extra.clear(); return; }
     paintHead(doc);
     if (what === 'meta') return;
     const glyphs = doc.glyphs ?? [];
@@ -178,7 +197,7 @@ onShellMounted(({ hosts }) => {
     const row = target.closest<HTMLElement>('.ui-start-recent .ui-recent-row');
     if (row?.dataset.key) { openRecent(row.dataset.key); return; }
     const cell = target.closest<HTMLElement>('.ui-cell');
-    if (cell?.dataset.key) select(cell.dataset.key, true);
+    if (cell?.dataset.key) { if (e.shiftKey || e.metaKey || e.ctrlKey) toggle(cell.dataset.key); else select(cell.dataset.key, true); }
   });
 
   save.addEventListener('click', () => { commands.run('file.save'); });

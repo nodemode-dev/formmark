@@ -1,0 +1,38 @@
+.ui-cp-layers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: var(--ctl-sm); }
+.ui-cp-layers > .ui-insp-note { line-height: var(--ctl-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-cp-layer { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl-sm); padding: 0 var(--space-2) 0 var(--space-1); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-secondary); font: inherit; font-size: var(--fs-11); cursor: pointer; }
+.ui-cp-layer[aria-selected="true"] { border-color: var(--accent-color); color: var(--text-primary); }
+.ui-cp-layer[hidden] { display: none; }
+.ui-cp-chip { width: calc(var(--ctl-sm) - var(--space-2)); height: calc(var(--ctl-sm) - var(--space-2)); border-radius: var(--radius-xs); border: var(--line-w) solid var(--line-2); }
+.ui-cp-types > button { gap: var(--space-1); }
+.ui-cp-types .ui-icon svg { width: 16px; height: 16px; }
+.ui-cp-types > button:disabled { opacity: 0.45; cursor: default; }
+.ui-cp-bar { position: relative; height: var(--ctl-sm); margin: 0 var(--space-2); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-sm); cursor: copy; touch-action: none;
+  background-color: var(--sample-check-b); background-image: conic-gradient(var(--sample-check-a) 25%, transparent 0 50%, var(--sample-check-a) 0 75%, transparent 0); background-size: 8px 8px; }
+.ui-cp-bar.is-off { cursor: default; opacity: 0.6; }
+.ui-cp-bar-fill { position: absolute; inset: 0; border-radius: inherit; }
+.ui-cp-marker { position: absolute; top: -3px; bottom: -3px; width: 10px; margin-left: -5px; border: 2px solid var(--text-primary); border-radius: var(--radius-xs); background: var(--stop-colour, transparent); box-shadow: var(--shadow-sm); cursor: ew-resize; }
+.ui-cp-marker.is-current { border-color: var(--accent-color); }
+.ui-cp-marker[hidden] { display: none; }
+.ui-cp-stops { display: grid; align-content: start; gap: var(--space-1); height: calc(4 * var(--ctl-sm) + 3 * var(--space-1)); overflow-y: auto; scrollbar-gutter: stable; }
+.ui-cp-stop.is-head { color: var(--text-muted); font-size: var(--fs-11); border-left-color: transparent; margin-bottom: calc(-1 * var(--space-1)); }
+.ui-cp-stop { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-1); align-items: end; padding-left: var(--space-1); border-left: 4px solid var(--stop-colour, transparent); }
+.ui-cp-stop.is-current { box-shadow: inset 2px 0 0 var(--accent-color); }
+.ui-cp-stop[hidden] { display: none; }
+.ui-cp-stop .ui-input { height: var(--ctl-sm); min-width: 0; font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.ui-cp-stop .ui-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
+.ui-cp-list { display: grid; align-content: start; gap: var(--space-1); overflow-y: auto; scrollbar-gutter: stable; }
+.ui-cp-list[data-cp="strikes"] { height: calc(3 * var(--ctl-sm) + 2 * var(--space-1)); }
+.ui-cp-list[data-cp="svgels"] { height: calc(5 * var(--ctl-sm) + 4 * var(--space-1)); }
+.ui-cp-row { display: flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-sm); }
+.ui-cp-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-cp-row[hidden], .ui-cp-row .ui-swatch[hidden] { display: none; }
+.ui-cp-row .ui-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
+.ui-cp .ui-insp-note:empty { display: none; }
+.ui-cp [data-cp="varies"] { min-height: calc(2 * var(--lh) * var(--fs-11)); }
+.ui-cp-bitmap image { image-rendering: pixelated; pointer-events: none; }
+.ui-cp-svg image { pointer-events: none; opacity: 0.92; }
+.ui-cp-handles { pointer-events: none; }
+.ui-cp-handle-line { fill: none; stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.ui-cp-handle { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 2; pointer-events: all; cursor: move; }
+.ui-cp-handle:hover, .ui-cp-handle.is-active { fill: var(--accent-color); }

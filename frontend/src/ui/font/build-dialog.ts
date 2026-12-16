@@ -8,6 +8,8 @@ import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 
 const FONT_FORMATS: Array<[string, string]> = [['otf', 'OTF (CFF)'], ['ttf', 'TTF'], ['variable', 'Variable TTF'], ['cff2', 'Variable OTF (CFF2)'], ['woff2', 'WOFF2'], ['woff', 'WOFF']];
+const SFD_BDF_EOT: Array<[string, string]> = [['sfd', 'SFD source'], ['bdf', 'BDF bitmaps'], ['eot', 'EOT']];
+const SOURCE_FORMATS: Array<[string, string]> = [['ufo', 'UFO 3 and designspace'], ['glyphs', '.glyphs file (version 3)'], ['vfj', 'VFJ']];
 const ICON_FORMATS: Array<[string, string]> = [['svg', 'SVG'], ['png', 'PNG'], ['webp', 'WebP'], ['jpg', 'JPEG'], ['pdf', 'PDF'], ['ico', 'ICO'], ['icns', 'ICNS'], ['xcode', 'Xcode asset catalogue'], ['android', 'Android vectors'],
   ['adaptive', 'Android adaptive icon'], ['sfsymbols', 'SF Symbols'], ['ts', 'TypeScript'], ['react', 'React'], ['vue', 'Vue'], ['svelte', 'Svelte'], ['sprite', 'SVG sprite'], ['web', 'Web favicons']];
 
@@ -19,7 +21,9 @@ class BuildDialog extends Dialog {
     const checks = (list: Array<[string, string]>, on: string[]): string => `<div class="ui-build-formats">${list.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-fmt="${v}"${on.includes(v) ? ' checked' : ''}>${t}</label>`).join('')}</div>`;
     const body = mode === 'font'
       ? `${checks(FONT_FORMATS, ['otf', 'ttf', 'woff2'])}<label class="ui-check"><input type="checkbox" name="bhint">Hint automatically</label><label class="ui-check"><input type="checkbox" name="bdownload">Download FormMark's checked ttfautohint if TrueType hinting needs it</label>
-<label class="ui-field">Colour layers<select class="ui-input" name="bcolour"><option value="none">None</option><option value="colr0">COLR v0</option><option value="colr1">COLR v1</option></select></label>`
+<label class="ui-field">Colour layers<select class="ui-input" name="bcolour"><option value="none">None</option><option value="colr0">COLR v0</option><option value="colr1">COLR v1</option></select></label>
+<div class="ui-build-formats">${SFD_BDF_EOT.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-xfmt="${v}">${t}</label>`).join('')}</div>
+<div class="ui-build-formats">${SOURCE_FORMATS.map(([v, t]) => `<label class="ui-check"><input type="checkbox" data-xfmt="${v}">${t}</label>`).join('')}</div><label class="ui-field">BDF sizes (px)<input class="ui-input" name="bsizes" value="12, 16, 24" spellcheck="false"></label>`
       : mode === 'icons'
         ? `<label class="ui-field">CSS class prefix<input class="ui-input" name="bprefix" value="icon"></label><label class="ui-field">Colour layers<select class="ui-input" name="bcolour"><option value="colr0">COLR v0</option><option value="colr1">COLR v1</option><option value="none">None</option></select></label><label class="ui-check"><input type="checkbox" name="bsvg">Add an SVG table</label>`
         : `${checks(ICON_FORMATS, ['svg'])}<div class="ui-fontinfo-grid"><label class="ui-field">From<select class="ui-input" name="esource"><option value="project">This project</option><option value="basket">The export basket</option></select></label>
@@ -66,12 +70,30 @@ class BuildDialog extends Dialog {
   private on(name: string): boolean { return q<HTMLInputElement>(this.body, `[name="${name}"]`).checked; }
   private formats(): string { return [...this.body.querySelectorAll<HTMLInputElement>('[data-fmt]:checked')].map((b) => b.dataset.fmt).join(','); }
 
+  private async buildFont(): Promise<{ result: Result }> {
+    const extra = [...this.body.querySelectorAll<HTMLInputElement>('[data-xfmt]:checked')].map((b) => b.dataset.xfmt ?? '');
+    const all: Result = { folder: this.v('bfolder'), files: [], notes: [], warnings: [] };
+    const take = (r: unknown): void => {
+      const got = (r as { result: Result }).result;
+      all.folder = all.folder || got.folder;
+      all.files.push(...got.files);
+      all.notes!.push(...(got.notes ?? []));
+      all.warnings!.push(...(got.warnings ?? []));
+    };
+    if (this.formats() || !extra.length) take(await api.run('build.font', { formats: this.formats(), folder: all.folder, hint: this.on('bhint'), download: this.on('bdownload'), colour: this.v('bcolour') }));
+    for (const x of extra) {
+      const more = x === 'bdf' ? { sizes: this.v('bsizes') } : x === 'eot' ? { hint: this.on('bhint'), download: this.on('bdownload') } : {};
+      take(await api.run(`export.${x}`, { folder: all.folder, ...more }));
+    }
+    return { result: all };
+  }
+
   private async run(go: HTMLButtonElement): Promise<void> {
     go.disabled = true;
     setText(q(this.body, '.ui-build-stage'), 'Starting');
     try {
       let r: unknown;
-      if (this.mode === 'font') r = await api.run('build.font', { formats: this.formats(), folder: this.v('bfolder'), hint: this.on('bhint'), download: this.on('bdownload'), colour: this.v('bcolour') });
+      if (this.mode === 'font') r = await this.buildFont();
       else if (this.mode === 'icons') r = await api.run('build.iconfont', { folder: this.v('bfolder'), prefix: this.v('bprefix') || 'icon', colour: this.v('bcolour'), svg: this.on('bsvg') });
       else {
         const list = (s: string): number[] => s.split(/[\s,]+/).map(Number).filter((n) => n > 0);
@@ -82,7 +104,7 @@ class BuildDialog extends Dialog {
       }
       const res = (r as { result: Result }).result;
       let verified = '';
-      if (this.mode !== 'export') {
+      if (this.mode !== 'export' && res.files.some((f) => /\.(otf|ttf|woff2?)$/.test(f))) {
         const v = await api.run('build.verify', { paths: res.folder }) as { result: { ok: boolean; fonts: Array<{ ok: boolean }> } };
         verified = v.result.ok ? `All ${v.result.fonts.length} fonts reopen and round trip through TTX` : `${v.result.fonts.filter((f) => !f.ok).length} fonts failed to round trip`;
       }
@@ -107,7 +129,7 @@ class BuildDialog extends Dialog {
 const dialogs = new Map<string, BuildDialog>();
 const open = (mode: 'font' | 'icons' | 'export'): void => { if (!dialogs.has(mode)) dialogs.set(mode, new BuildDialog(mode)); dialogs.get(mode)!.show(); };
 commands.add(
-  { id: 'build.font_dialog', title: 'Build Font...', summary: 'Build OTF, TTF, variable fonts, WOFF and WOFF2, with hinting and colour tables, after checking the project.', icon: 'save', group: 'File', keys: 'Mod+B', enabled: () => projectStore.doc.open && projectStore.doc.kind === 'font', run: () => open('font') },
+  { id: 'build.font_dialog', title: 'Build Font...', summary: 'Build OTF, TTF, variable fonts, WOFF and WOFF2, with hinting and colour tables, after checking the project, and export SFD sources, BDF bitmaps or EOT, or UFO, .glyphs and VFJ sources with a report of anything the format cannot carry.', icon: 'save', group: 'File', keys: 'Mod+B', enabled: () => projectStore.doc.open && projectStore.doc.kind === 'font', run: () => open('font') },
   { id: 'build.iconfont_dialog', title: 'Build Icon Font...', summary: 'Build the icon set as an icon font with stable code points, CSS, JSON and a cheatsheet.', icon: 'save', group: 'File', keys: 'Mod+Alt+B', enabled: () => projectStore.doc.open && projectStore.doc.kind === 'icons', run: () => open('icons') },
   { id: 'export.icons_dialog', title: 'Export Icons...', summary: 'Export icons as SVG, PNG and other images, app icon sets for Xcode and Android, SF Symbols, code components, a sprite or web favicons.', icon: 'save', group: 'File', keys: 'Mod+Shift+E', enabled: () => projectStore.doc.open, run: () => open('export') },
 );

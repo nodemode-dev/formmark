@@ -1,5 +1,5 @@
 import { api } from '../../io/api';
-import { el, q, setAttr, setHidden, setText } from '../dom';
+import { el, q, setAttr, setClass, setHidden, setText, setTitle } from '../dom';
 import { noticeError } from '../notice';
 import type { Editor, NodeSize, ViewMode } from './editor';
 import { about, allPoints, boundsOf, type Mat, reverseContour, rotate, round, scale, selected, skew, transformPoints } from './geometry';
@@ -28,6 +28,7 @@ const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-i
 <label class="ui-check" data-trace><input type="checkbox" name="lock" checked>Locked</label><input type="file" accept="image/*" hidden name="file"></section>`;
 
 const num = (v: string): number | null => { const n = Number(v.replace(',', '.')); return Number.isFinite(n) ? n : null; };
+type MetricSide = 'left' | 'right' | 'width';
 
 export function mountInspector(ed: Editor): void {
   const host = q(ed.section, '.ui-inspector');
@@ -40,15 +41,23 @@ export function mountInspector(ed: Editor): void {
   const traceRows = Array.from(host.querySelectorAll<HTMLElement>('[data-trace]'));
 
   const setValue = (i: HTMLInputElement, v: string): void => { if (document.activeElement !== i && i.value !== v) i.value = v; };
+  const keyOf = (side: MetricSide): string => ed.glyph?.metricsKeys?.[side] ?? '';
+  const showMetric = (n: string, side: MetricSide, value: string): void => {
+    const i = input(n);
+    const k = keyOf(side);
+    setClass(i, 'is-keyed', !!k);
+    setTitle(i, k ? `${k} gives ${value || 'nothing yet'}; type a number to unlink, or clear the field to drop the expression` : 'A number, or an expression like =n, =o+10, =|H or =n*0.9');
+    setValue(i, k ? `${k} · ${value}` : value);
+  };
 
   const paint = (): void => {
     const g = ed.glyph;
     if (!g) return;
     setText(name, `${g.name}${g.unicodes.length ? `  U+${g.unicodes.join(' U+')}` : ''}`);
-    setValue(input('width'), String(g.width));
     const all = boundsOf(allPoints(ed.contours));
-    setValue(input('lsb'), all ? String(round(all.x0)) : '');
-    setValue(input('rsb'), all ? String(round(g.width - all.x1)) : '');
+    showMetric('width', 'width', String(g.width));
+    showMetric('lsb', 'left', all ? String(round(all.x0)) : '');
+    showMetric('rsb', 'right', all ? String(round(g.width - all.x1)) : '');
     input('lsb').disabled = input('rsb').disabled = !all;
     setText(read('counts'), `${ed.contours.length} contours, ${allPoints(ed.contours).length} points`);
     const pts = selected(ed.contours, ed.sel);
@@ -87,13 +96,33 @@ export function mountInspector(ed: Editor): void {
     i.addEventListener('change', go);
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); ed.canvas.focus({ preventScroll: true }); } e.stopPropagation(); });
   };
-  onField('width', (v) => void ed.commitWidth(v));
-  const side = (key: 'left' | 'right') => (v: number): void => {
-    const g = ed.glyph;
-    if (g) void api.run('glyph.set_metrics', { names: g.name, [key]: v, master: g.master }).then(() => ed.load(g.name), noticeError);
+  const metricField = (n: string, side: MetricSide): void => {
+    const i = input(n);
+    let sent: string | null = null;
+    i.addEventListener('focus', () => { sent = null; const k = keyOf(side); if (k) { i.value = k; i.select(); } });
+    i.addEventListener('blur', () => paint());
+    const go = (): void => {
+      const g = ed.glyph;
+      const text = i.value.trim();
+      if (!g || text === sent) return;
+      sent = text;
+      const k = keyOf(side);
+      const done = (): void => { void ed.load(g.name); };
+      const failed = (err: unknown): void => { noticeError(err); paint(); };
+      if (text.startsWith('=')) { if (text !== k) void api.run('glyph.set_metrics_keys', { name: g.name, [side]: text }).then(done, failed); return; }
+      if (!text) { if (k) void api.run('glyph.set_metrics_keys', { name: g.name, [side]: '' }).then(done, failed); return; }
+      if (k && text.startsWith(`${k} · `)) return;
+      const v = num(text);
+      if (v === null) { paint(); return; }
+      if (side === 'width' && !k) { void ed.commitWidth(v); return; }
+      void api.run('glyph.set_metrics', { names: g.name, [side]: v, master: g.master }).then(done, failed);
+    };
+    i.addEventListener('change', go);
+    i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); ed.canvas.focus({ preventScroll: true }); } e.stopPropagation(); });
   };
-  onField('lsb', side('left'));
-  onField('rsb', side('right'));
+  metricField('width', 'width');
+  metricField('lsb', 'left');
+  metricField('rsb', 'right');
   const placeBox = (fn: (b: { x0: number; y0: number; x1: number; y1: number }, v: number) => Mat | null) => (v: number): void => {
     const b = boundsOf(selected(ed.contours, ed.sel));
     if (!b) return;
