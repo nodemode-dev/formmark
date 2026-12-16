@@ -2,6 +2,13 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.17.2
+
+A small fix release.
+
+### Fixed
+- Help now holds What FormMark Sends and What the Person Sees, with the other agent readouts. Edit no longer collects about sixty commands that are not edits: the axis, master, instance and interpolation commands and the builds are under Font, exports under File, layers under Glyph and the library under Icon. Every command keeps its name and shortcut, and the command palette is unchanged.
+
 ## 0.17.1
 
 A small fix release.
