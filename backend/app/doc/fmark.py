@@ -23,6 +23,7 @@ COMPONENTS_LIB = "ai.formmark.components"
 AXES_LIB = "ai.formmark.axes"
 LOCAL_LIB = "ai.formmark.localMasters"
 SKINS_LIB = "ai.formmark.skins"
+IMAGE_LIB = "ai.formmark.image"
 
 
 def safe_name(text: str) -> str:
@@ -84,7 +85,41 @@ def glyph_from_ufo(g) -> dict:
         **({"mark": _mark_hex(g.lib["public.markColor"])} if isinstance(g.lib.get("public.markColor"), str) else {}),
         **({"metricsKeys": dict(g.lib[KEYS_LIB])} if isinstance(g.lib.get(KEYS_LIB), dict) else {}),
         **({"ttHints": tthints.loose_hints(g.lib[tthints.GLYPH_LIB])} if isinstance(g.lib.get(tthints.GLYPH_LIB), list) and g.lib[tthints.GLYPH_LIB] else {}),
+        **({"image": _image_from_ufo(g)} if g.image is not None and g.image.fileName else {}),
     }
+
+
+def _image_from_ufo(g) -> dict:
+    extra = g.lib.get(IMAGE_LIB) if isinstance(g.lib.get(IMAGE_LIB), dict) else {}
+    out = {"fileName": g.image.fileName, "transformation": [outline._num(round(float(v), 6)) for v in tuple(g.image.transformation)],
+           "opacity": float(extra.get("opacity", 0.35)), "locked": bool(extra.get("locked", True))}
+    if isinstance(extra.get("width"), int) and isinstance(extra.get("height"), int):
+        out.update(width=extra["width"], height=extra["height"])
+    return out
+
+
+def _images_of(font, glyphs: dict) -> dict:
+    import base64
+
+    out, raws = {}, {}
+    for g in glyphs.values():
+        name = (g.get("image") or {}).get("fileName")
+        if not name:
+            continue
+        if name not in raws:
+            try:
+                raws[name] = font.images[name]
+            except Exception:
+                raws[name] = None
+        raw = raws[name]
+        if raw is None:
+            g.pop("image", None)
+            continue
+        if name not in out:
+            out[name] = base64.b64encode(raw).decode("ascii")
+        if "width" not in g["image"] and raw[:8] == b"\x89PNG\r\n\x1a\n" and len(raw) >= 24:
+            g["image"]["width"], g["image"]["height"] = int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+    return out
 
 
 def _mark_hex(text: str) -> str:
@@ -146,6 +181,17 @@ def ufo_from_master(master: dict, project: dict):
         if data.get("ttHints"):
             g.lib[tthints.GLYPH_LIB] = copy.deepcopy(data["ttHints"])
         _varc_to_lib(data, g.lib)
+        image = data.get("image")
+        stored = (project.get("images") or {}).get((image or {}).get("fileName"))
+        if image and stored:
+            import base64
+
+            if image["fileName"] not in font.images:
+                font.images[image["fileName"]] = base64.b64decode(stored)
+            g.image.fileName = image["fileName"]
+            g.image.transformation = tuple(image.get("transformation") or (1, 0, 0, 1, 0, 0))
+            g.lib[IMAGE_LIB] = {"opacity": image.get("opacity", 0.35), "locked": bool(image.get("locked", True)),
+                                **({"width": image["width"], "height": image["height"]} if "width" in image else {})}
     if isinstance(master.get("ttHinting"), dict):
         font.lib[tthints.FONT_LIB] = copy.deepcopy(master["ttHinting"])
     skip = [n for n in project["glyphOrder"] if master["glyphs"][n].get("export") is False]
@@ -179,6 +225,7 @@ def _fill(masters: list[dict]) -> None:
 
 def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | None = None, order=None, icons=None) -> dict:
     masters = []
+    images: dict = {}
     used: set[str] = set()
     for font, mname, location in fonts:
         mname = mname or "Master"
@@ -186,6 +233,7 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
             mname += " copy"
         used.add(mname)
         masters.append(master_from_ufo(font, mname, location))
+        images.update(_images_of(font, masters[-1]["glyphs"]))
     if not masters:
         raise ModelError("The file holds no font.")
     _fill(masters)
@@ -200,6 +248,8 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
     }
     if isinstance(first.lib.get(SKINS_LIB), list) and first.lib[SKINS_LIB]:
         project["skins"] = _plain(first.lib[SKINS_LIB])
+    if images:
+        project["images"] = images
     project = model.check_project(project)
     from app.doc import skins
 

@@ -105,6 +105,11 @@
 .ui-snap-ring { stroke: var(--accent-color); stroke-width: 2; fill: var(--accent-color-dim); }
 .ui-snap-label { fill: var(--accent-color); font-size: 11px; font-family: var(--font-mono); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 3px; }
 .ui-pen-rubber { stroke: var(--accent-color); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+.ui-pencil-trail { stroke: var(--accent-color); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ui-brush-trail { stroke: var(--accent-color-dim); fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+[data-part="trace"] .ui-insp-note, [data-part="draw"] .ui-insp-note { min-height: 2.8em; }
+.ui-trace-colour { display: flex; gap: var(--space-2); align-items: center; }
+.ui-trace-colour input[type="color"] { inline-size: var(--ctl-sm); block-size: var(--ctl-sm); padding: 0; border: var(--line-w) solid var(--line-1); background: none; }
 .ui-measure { stroke: var(--accent-color); stroke-width: 1.5; fill: none; }
 .ui-anchor { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.5; pointer-events: none; }
 .ui-anchor-label { fill: var(--accent-color); font-size: 10px; font-family: var(--font-mono); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 3px; pointer-events: none; }

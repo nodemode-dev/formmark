@@ -107,5 +107,9 @@ export function mountAxesPanel(ed: Editor): void {
     if (!holder.isConnected && ed.layers.context.parentNode) ed.layers.context.after(holder);
     if (what.has('glyph')) { paintSliders(); fetch(); check(); }
   });
-  projectStore.onChange(({ kind }) => { if (ed.isOpen && (kind === 'all' || kind === 'meta' || kind === 'glyphs')) { paintSliders(); fetch(); check(); } });
+  projectStore.onChange(({ kind }) => {
+    if (kind === 'all' || kind === 'meta') paintSliders();
+    if (ed.isOpen && (kind === 'all' || kind === 'meta' || kind === 'glyphs')) { paintSliders(); fetch(); check(); }
+  });
+  paintSliders();
 }

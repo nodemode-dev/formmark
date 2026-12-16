@@ -19,6 +19,7 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | Registering the server, the first call, the person's approval, results and refusals | `sub-skills/connect-and-status/SUB-SKILL.md` |
 | Making, opening and saving projects, adding and outlining glyphs, font info, running a command by name, undo and redo | `sub-skills/projects-and-glyphs/SUB-SKILL.md` |
 | Remove overlap, booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife, previews; accented and composite glyphs, components and anchors | `sub-skills/paths-and-composites/SUB-SKILL.md` |
+| Drawing with the pencil, brush and polygon tools, fitting curves to points, harmonizing smooth points, background images, tracing a glyph or a folder of images | `sub-skills/drawing-and-tracing/SUB-SKILL.md` |
 | An icon set's grid and style, live stroke icons, importing SVG, tracing images, text to outlines, colour layers and palettes, variants, the set check, icon SVG resources | `sub-skills/icon-sets/SUB-SKILL.md` |
 | Finding icons in the library, placing them in the open set, copying them as SVG or JSX, licences and credit, organizing the library when asked | `sub-skills/icon-library/SUB-SKILL.md` |
 | A font's info and vertical metrics, the glyph table, character sets and missing glyphs, sidebearings, tabular figures, metrics keys, the preview font | `sub-skills/font-basics/SUB-SKILL.md` |

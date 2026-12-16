@@ -335,30 +335,6 @@ function intersect(a: Pt, b: Pt, c: Pt, d: Pt): { x: number; y: number } | null 
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 
-export function harmonize(cs: Contour[], sel: Set<string>): { contours: Contour[]; changed: number } {
-  const next = copyContours(cs);
-  let changed = 0;
-  next.forEach((c, ci) => c.forEach((n, i) => {
-    if (!isOn(n) || !n.smooth || (sel.size && !sel.has(key({ c: ci, i })))) return;
-    const ip = prevIndex(c, i), io = nextIndex(c, i);
-    if (ip === null || io === null || isOn(c[ip]) || isOn(c[io])) return;
-    const ip2 = prevIndex(c, ip), io2 = nextIndex(c, io);
-    if (ip2 === null || io2 === null || isOn(c[ip2]) || isOn(c[io2])) return;
-    const p0 = c[ip2], p1 = c[ip], p2 = c[io], p3 = c[io2];
-    const x = intersect(p0, p1, p2, p3);
-    if (!x) return;
-    const r0 = Math.hypot(p0.x - p1.x, p0.y - p1.y) / Math.max(1e-9, Math.hypot(p1.x - x.x, p1.y - x.y));
-    const r1 = Math.hypot(x.x - p2.x, x.y - p2.y) / Math.max(1e-9, Math.hypot(p2.x - p3.x, p2.y - p3.y));
-    const ratio = Math.sqrt(r0 * r1);
-    if (!Number.isFinite(ratio)) return;
-    const t = ratio / (ratio + 1);
-    n.x = round(p1.x + t * (p2.x - p1.x));
-    n.y = round(p1.y + t * (p2.y - p1.y));
-    changed++;
-  }));
-  return { contours: next, changed };
-}
-
 export function setTension(cs: Contour[], sel: Set<string>, k: number): { contours: Contour[]; changed: number } {
   const next = copyContours(cs);
   let changed = 0;

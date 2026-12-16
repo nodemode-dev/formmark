@@ -11,8 +11,10 @@ import { mountColourPanel } from './colour-panel';
 import { mountSkinsPanel } from './skins-panel';
 import { mountVarcPanel } from './varc-panel';
 import { mountContext } from './context';
+import { brushTool, mountDrawPanel, pencilTool, rapidTool } from './draw-tools';
+import { mountTracePanel } from './trace-panel';
 import { Editor, type Pointer } from './editor';
-import { closeContour, copyContours, deletePoints, duplicateContours, harmonize, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
+import { closeContour, copyContours, deletePoints, duplicateContours, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountGlyphInfo } from './glyph-info';
 import { mountGuides } from './guides';
 import { mountIconPanel } from './icon-panel';
@@ -29,6 +31,9 @@ export const TOOLS: ToolSpec[] = [
   { id: 'select', title: 'Select and move points', key: 'V', icon: 'toolSelect' },
   { id: 'pen', title: 'Pen: click for corners, drag for curves', key: 'P', icon: 'toolPen' },
   { id: 'curvature', title: 'Curvature: click smooth points', key: 'C', icon: 'toolCurve' },
+  { id: 'pencil', title: 'Pencil: draw freehand, fitted to clean curves (Shift for a straight line)', key: 'N', icon: 'toolPencil' },
+  { id: 'brush', title: 'Brush: paint a filled stroke with the nib, following pen pressure', key: 'B', icon: 'toolBrush' },
+  { id: 'rapid', title: 'Polygon: click corners, drag smooth points; Enter or double-click ends, click the start to close', key: 'F', icon: 'toolRapid' },
   { id: 'rect', title: 'Rectangle (Shift square, Alt from centre)', key: 'R', icon: 'toolRect' },
   { id: 'ellipse', title: 'Ellipse (Shift circle, Alt from centre)', key: 'E', icon: 'toolEllipse' },
   { id: 'polygon', title: 'Polygon and star', key: 'Y', icon: 'toolPolygon' },
@@ -55,7 +60,7 @@ function svgDocument(ed: Editor, contoursIdx: number[]): string {
 
 function mount(main: HTMLElement): Editor {
   const ed = new Editor(main);
-  for (const t of [selectTool(ed), penTool(ed), curvatureTool(ed), shapeTool(ed, 'rect'), shapeTool(ed, 'ellipse'), shapeTool(ed, 'polygon'), measureTool(ed), knifeTool(ed), handTool(ed), zoomTool(ed)]) ed.addTool(t);
+  for (const t of [selectTool(ed), penTool(ed), curvatureTool(ed), pencilTool(ed), brushTool(ed), rapidTool(ed), shapeTool(ed, 'rect'), shapeTool(ed, 'ellipse'), shapeTool(ed, 'polygon'), measureTool(ed), knifeTool(ed), handTool(ed), zoomTool(ed)]) ed.addTool(t);
   const bar = q(ed.section, '.ui-editor-bar');
   bar.append(el(`<div class="ui-editor-bar-inner"><button class="ui-btn" type="button" data-act="back">${icon('back')}<span>All glyphs</span></button>
 <button class="ui-icon-btn" type="button" data-act="prev" title="Previous glyph" aria-label="Previous glyph">${icon('chevronLeft')}</button><span class="ui-editor-name"></span><button class="ui-icon-btn" type="button" data-act="next" title="Next glyph" aria-label="Next glyph">${icon('chevronRight')}</button>
@@ -68,6 +73,8 @@ function mount(main: HTMLElement): Editor {
   mountRulers(ed);
   mountContext(ed);
   mountInspector(ed);
+  mountDrawPanel(ed);
+  mountTracePanel(ed);
   mountPathMenu(ed);
   mountAnchorsPanel(ed);
   mountGlyphInfo(ed);
@@ -111,7 +118,11 @@ function mount(main: HTMLElement): Editor {
     const r = ed.canvas.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     const f = ed.camera.toFont(sx, sy);
-    return { x: f.x, y: f.y, sx, sy, shift: e.shiftKey, alt: e.altKey, mod: e.metaKey || e.ctrlKey, button: e.button, clicks };
+    const pe = e instanceof PointerEvent ? e : null;
+    const samples = pe && pe.type === 'pointermove' && typeof pe.getCoalescedEvents === 'function'
+      ? pe.getCoalescedEvents().map((c) => { const q = ed.camera.toFont(c.clientX - r.left, c.clientY - r.top); return { x: q.x, y: q.y, pressure: c.pressure }; })
+      : undefined;
+    return { x: f.x, y: f.y, sx, sy, shift: e.shiftKey, alt: e.altKey, mod: e.metaKey || e.ctrlKey, button: e.button, clicks, pen: !!pe && pe.pointerType !== 'mouse', pressure: pe ? pe.pressure : undefined, samples: samples?.length ? samples : undefined };
   };
   ed.canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 1) { spaceHand = ed.tool.id; ed.useTool('hand'); }
@@ -233,8 +244,16 @@ function mount(main: HTMLElement): Editor {
     { id: 'glyph.open_contour', title: 'Open Contour at Point', summary: 'Cut a closed contour open at the selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c, i) => (isClosed(c) ? openAt(c, i) : c)) },
     { id: 'glyph.close_contour', title: 'Close Contour', summary: 'Close the open contour with a selected point.', icon: 'glyph', group: 'Glyph', enabled: editing, run: () => contourOp((c) => closeContour(c)) },
     {
-      id: 'glyph.harmonize', title: 'Harmonize Smooth Points', summary: 'Slide each selected smooth point (or every one) along its handles so the curvature runs on without a jump (G2).', icon: 'toolCurve', group: 'Glyph', enabled: editing,
-      run: () => { const r = harmonize(ed.contours, ed.sel); if (r.changed) void ed.commit(r.contours); else notice('No smooth point between two curves to harmonize.', 'info'); },
+      id: 'glyph.harmonize', title: 'Harmonize Smooth Points', summary: 'Line up the handles of each selected smooth point (or every one) and slide it along them so the curvature runs on without a jump (G2).', icon: 'toolCurve', group: 'Glyph', enabled: editing,
+      run: () => {
+        const g = ed.glyph;
+        if (!g) return;
+        const points = [...ed.sel].map(unkey).filter((r) => ed.contours[r.c]?.[r.i]?.smooth).map((r) => `${r.c}:${r.i}`).join(',');
+        void api.run('path.harmonize', { name: g.name, points, master: g.master }).then((r) => {
+          if (!(r as { result: { changed: number } }).result.changed) notice('No smooth point needed harmonizing.', 'info');
+          void ed.load(g.name);
+        }, noticeError);
+      },
     },
     {
       id: 'glyph.tension_circle', title: 'Curve Tension: Circle', summary: 'Set the handles of selected curves to a circle\'s tension (55 percent of the way to the corner).', icon: 'toolEllipse', group: 'Glyph', enabled: editing,

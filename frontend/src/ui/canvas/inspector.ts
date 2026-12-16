@@ -20,12 +20,7 @@ const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-i
 <section class="ui-insp-section" data-part="view"><h3 class="ui-insp-head">View</h3>
 <div class="ui-seg" data-group="mode"><button class="ui-btn" type="button" data-mode="outline">Outline</button><button class="ui-btn" type="button" data-mode="fill">Fill</button><button class="ui-btn" type="button" data-mode="preview">Preview</button></div>
 <div class="ui-seg" data-group="nodes"><button class="ui-btn" type="button" data-nodes="small">Small nodes</button><button class="ui-btn" type="button" data-nodes="medium">Medium</button><button class="ui-btn" type="button" data-nodes="large">Large</button></div>
-<label class="ui-check"><input type="checkbox" name="grid" checked>Grid</label><label class="ui-check"><input type="checkbox" name="snap" checked>Snap</label></section>
-<section class="ui-insp-section" data-part="trace"><h3 class="ui-insp-head">Tracing image</h3>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="place">Place image</button><button class="ui-btn" type="button" data-do="unplace">Remove</button></div>
-<label class="ui-row" data-trace>Opacity<input type="range" name="opacity" min="0.05" max="1" step="0.05" value="0.35"></label>
-<label class="ui-row" data-trace>Size<input type="range" name="bgscale" min="0.25" max="2" step="0.05" value="1"></label>
-<label class="ui-check" data-trace><input type="checkbox" name="lock" checked>Locked</label><input type="file" accept="image/*" hidden name="file"></section>`;
+<label class="ui-check"><input type="checkbox" name="grid" checked>Grid</label><label class="ui-check"><input type="checkbox" name="snap" checked>Snap</label></section>`;
 
 const num = (v: string): number | null => { const n = Number(v.replace(',', '.')); return Number.isFinite(n) ? n : null; };
 type MetricSide = 'left' | 'right' | 'width';
@@ -38,7 +33,6 @@ export function mountInspector(ed: Editor): void {
   const name = q(host, '.ui-insp-name');
   const boxes = Array.from(host.querySelectorAll<HTMLElement>('[data-box]'));
   const smoothRow = q(host, '[data-smooth]');
-  const traceRows = Array.from(host.querySelectorAll<HTMLElement>('[data-trace]'));
 
   const setValue = (i: HTMLInputElement, v: string): void => { if (document.activeElement !== i && i.value !== v) i.value = v; };
   const keyOf = (side: MetricSide): string => ed.glyph?.metricsKeys?.[side] ?? '';
@@ -71,7 +65,6 @@ export function mountInspector(ed: Editor): void {
     if (one) input('smooth').checked = !!one.smooth;
     host.querySelectorAll<HTMLElement>('[data-mode]').forEach((m) => setAttr(m, 'aria-pressed', String(m.dataset.mode === ed.mode)));
     host.querySelectorAll<HTMLElement>('[data-nodes]').forEach((m) => setAttr(m, 'aria-pressed', String(m.dataset.nodes === ed.nodeSize)));
-    for (const r of traceRows) setHidden(r, !ed.background);
     if (input('grid').checked !== ed.showGrid) input('grid').checked = ed.showGrid;
     if (input('snap').checked !== ed.snapOn) input('snap').checked = ed.snapOn;
   };
@@ -147,23 +140,6 @@ export function mountInspector(ed: Editor): void {
   });
   input('grid').addEventListener('change', () => { ed.showGrid = input('grid').checked; ed.saveView(); ed.invalidate('grid'); });
   input('snap').addEventListener('change', () => { ed.snapOn = input('snap').checked; ed.saveView(); });
-  input('opacity').addEventListener('input', () => { if (ed.background) { ed.background.opacity = Number(input('opacity').value); ed.invalidate('bg'); } });
-  input('bgscale').addEventListener('input', () => { if (ed.background) { ed.background.scale = Number(input('bgscale').value); ed.invalidate('bg'); } });
-  input('lock').addEventListener('change', () => { if (ed.background) ed.background.locked = input('lock').checked; });
-  input('file').addEventListener('change', () => {
-    const file = input('file').files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      if (ed.background) URL.revokeObjectURL(ed.background.url);
-      ed.background = { url, opacity: Number(input('opacity').value), locked: true, x: 0, y: ed.descender, scale: 1, ratio: img.naturalWidth / Math.max(1, img.naturalHeight) };
-      ed.invalidate('bg');
-      paint();
-    };
-    img.src = url;
-    input('file').value = '';
-  });
 
   host.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-do], [data-mode], [data-nodes]');
@@ -177,8 +153,6 @@ export function mountInspector(ed: Editor): void {
       case 'skew': commitTransform(skew(v('skew'), 0)); break;
       case 'flipH': commitTransform(scale(-1, 1)); break;
       case 'flipV': commitTransform(scale(1, -1)); break;
-      case 'place': input('file').click(); break;
-      case 'unplace': if (ed.background) { URL.revokeObjectURL(ed.background.url); ed.background = null; ed.invalidate('bg'); paint(); } break;
     }
   });
 }

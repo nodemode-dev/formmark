@@ -17,8 +17,9 @@ export interface ColourLayer { glyph: string; palette: number; colour: string; s
 export interface GlyphAxis { name: string; minimum: number; default: number; maximum: number }
 export interface LocalMaster { name: string; location: Record<string, number>; width: number; contours: Contour[]; componentsPath?: string; skinPath?: string }
 export interface SkinRef { contour: number; skin: string }
-export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string>; skins: SkinRef[]; skinPath: string; axes: GlyphAxis[]; localMasters: LocalMaster[]; layer: string }
-export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number }
+export interface GlyphState { name: string; master: string; width: number; contours: Contour[]; guidelines: Guide[]; componentsPath: string; unicodes: string[]; anchors: Anchor[]; components: Component[]; stroke: LiveStroke | null; layers: ColourLayer[]; ligature?: string; metricsKeys?: Record<string, string>; skins: SkinRef[]; skinPath: string; axes: GlyphAxis[]; localMasters: LocalMaster[]; layer: string; image?: GlyphImage | null }
+export interface Pointer { x: number; y: number; sx: number; sy: number; shift: boolean; alt: boolean; mod: boolean; button: number; clicks: number; pen?: boolean; pressure?: number; samples?: Array<{ x: number; y: number; pressure?: number }> }
+export interface GlyphImage { fileName: string; transformation: number[]; width?: number; height?: number; opacity?: number; locked?: boolean }
 export interface Tool {
   id: string;
   cursor: string;
@@ -29,7 +30,7 @@ export interface Tool {
   cancel?(): void;
   paint?(layer: SVGGElement): void;
 }
-export interface Background { url: string; opacity: number; locked: boolean; x: number; y: number; scale: number; ratio: number }
+export interface Background { url: string; opacity: number; locked: boolean; x: number; y: number; scale: number; ratio: number; file?: string }
 
 const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
 const VIEW_KEY = 'formmark.canvasView';
@@ -183,11 +184,19 @@ export class Editor {
 
   async open(name: string): Promise<void> {
     const main = this.section.parentElement;
-    if (main && main.dataset.mode !== 'edit') main.dataset.mode = 'edit';
-    if (this.section.hidden) this.section.hidden = false;
     if (this.glyph?.name !== name) { this.sel.clear(); this.draft = null; this.layerName = ''; this.componentsOverride = null; }
     const started = performance.now();
+    const showing = this.section.hidden;
     await this.load(name);
+    if (showing) {
+      if (this.glyph?.name !== name) return;
+      if (main && main.dataset.mode !== 'edit') main.dataset.mode = 'edit';
+      this.section.hidden = false;
+      this.sized();
+      this.fitted = name;
+      this.fit();
+      this.renderNow('glyph', 'overlay', 'metrics', 'guides', 'context', 'view');
+    }
     performance.measure('formmark:glyph-open', { start: started, detail: name });
     this.canvas.focus({ preventScroll: true });
   }
@@ -240,12 +249,13 @@ export class Editor {
       anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),
       components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number), ...(c.location ? { location: { ...c.location } } : {}), ...(c.parts ? { parts: { ...c.parts } } : {}) })),
       metricsKeys: { ...((g.metricsKeys as Record<string, string> | undefined) ?? {}) },
+      image: (g.image as GlyphImage | undefined) ?? null,
     };
     const same = this.glyph && this.glyph.name === name && this.glyph.width === fresh.width && JSON.stringify(this.glyph.contours) === JSON.stringify(fresh.contours)
       && JSON.stringify(this.glyph.guidelines) === JSON.stringify(fresh.guidelines) && this.glyph.componentsPath === fresh.componentsPath
       && JSON.stringify(this.glyph.anchors) === JSON.stringify(fresh.anchors) && JSON.stringify(this.glyph.components) === JSON.stringify(fresh.components)
       && JSON.stringify(this.glyph.stroke) === JSON.stringify(fresh.stroke) && JSON.stringify(this.glyph.layers) === JSON.stringify(fresh.layers)
-      && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys)
+      && JSON.stringify(this.glyph.metricsKeys ?? {}) === JSON.stringify(fresh.metricsKeys) && JSON.stringify(this.glyph.image ?? null) === JSON.stringify(fresh.image)
       && this.glyph.skinPath === fresh.skinPath && JSON.stringify(this.glyph.skins) === JSON.stringify(fresh.skins) && this.glyph.layer === fresh.layer
       && JSON.stringify(this.glyph.axes) === JSON.stringify(fresh.axes) && JSON.stringify(this.glyph.localMasters) === JSON.stringify(fresh.localMasters);
     if (same) return;
@@ -527,6 +537,12 @@ export class Editor {
     g.guidelines = list;
     this.invalidate('guides');
     try { await api.run('glyph.set_guidelines', { name: g.name, guidelines: JSON.stringify(list), master: g.master }); } catch (err) { g.guidelines = was; this.invalidate('guides'); noticeError(err); }
+  }
+
+  async commitBackground(change: Record<string, number | boolean>): Promise<void> {
+    const g = this.glyph;
+    if (!g || !g.image) return;
+    try { await api.run('glyph.set_image', { name: g.name, master: g.master, ...change }); } catch (err) { noticeError(err); void this.load(g.name); }
   }
 
   status(text: string): void { const s = this.section.querySelector('.ui-editor-status'); if (s) setText(s, text); }

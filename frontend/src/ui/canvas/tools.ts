@@ -3,6 +3,7 @@ import {
   boundsOf, type Contour, copyContours, ellipseContour, hitPoint, hitSegment, insertPoint, isClosed, isOn, key, moveHandle,
   movePoints, nextIndex, pathD, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
 } from './geometry';
+import { addDrawn } from './draw-tools';
 import { snapPoint } from './snap';
 import { componentMatrix, placed, SnapDrag } from './snap-drag';
 
@@ -235,6 +236,7 @@ export function selectTool(ed: Editor): Tool {
           : c)));
       }
       else if (was === 'width' && ed.glyph) void ed.commitWidth(ed.glyph.width);
+      else if (was === 'bg' && ed.background) void ed.commitBackground({ x: ed.background.x, y: ed.background.y });
       else if (was === 'guide' && ed.glyph) {
         const r = ed.canvas.getBoundingClientRect();
         const gone = p.sx < 0 || p.sy < 0 || p.sx > r.width || p.sy > r.height;
@@ -425,7 +427,7 @@ export function shapeTool(ed: Editor, id: 'rect' | 'ellipse' | 'polygon'): Tool 
       ed.invalidate('glyph', 'overlay');
     },
     up(p) {
-      if (a && Math.hypot(p.sx - a.sx, p.sy - a.sy) >= DRAG_PX) void ed.commit([...base, build(p)]);
+      if (a && Math.hypot(p.sx - a.sx, p.sy - a.sy) >= DRAG_PX) { const shape = build(p); ed.draft = null; void addDrawn(ed, [shape]); }
       a = null;
     },
     cancel() { a = null; if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } },

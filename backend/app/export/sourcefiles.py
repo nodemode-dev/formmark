@@ -19,7 +19,7 @@ FIELD_WORDS = {
     "unicodes": "Unicode values", "width": "advance widths", "contours": "outlines", "components": "components", "anchors": "anchors",
     "guidelines": "glyph guides", "note": "glyph notes", "mark": "glyph mark colours", "export": "export flags",
     "icon": "icon data (strokes, colour layers, tags)", "metricsKeys": "metrics keys", "ttHints": "TrueType hints",
-    "axes": "glyph axes", "localMasters": "glyph layers", "skins": "skins on skeleton paths",
+    "axes": "glyph axes", "localMasters": "glyph layers", "skins": "skins on skeleton paths", "image": "background images",
 }
 FONT_INFO = {
     "copyright": "copyright", "trademark": "trademark", "note": "note", "openTypeNameDesigner": "designer",
