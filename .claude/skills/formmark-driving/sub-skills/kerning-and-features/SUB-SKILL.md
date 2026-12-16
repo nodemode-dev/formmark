@@ -19,6 +19,8 @@ Kerning groups, pairs, exceptions and locks, rule-based proposals, and OpenType 
 - `kern.set` sets one pair; 0 removes it; `delta: true` adds. `kern.adjust` adds to whatever pair applies between two glyphs, or creates one at `level` groups, exception or glyphs.
 - `kern.list` pages through pairs with `filter`, `kind`, `sort`, `min`, `max`, `offset` and `limit` (up to 5,000).
 - `kern.bulk` sets, adds, scales or deletes many pairs (`A V -50; @T o -80`). `kern.lock` locks pairs so bulk changes, scaling, copying and `kern.set` skip them unless `force`.
+- `kern.audit` lists exceptions (and which are redundant, equal to their group value), glyph pairs whose outlines collide or come closer than `distance`, and common pairs with no kerning that the rule would kern. `kern.exception` makes (`op: make`), removes or converts (`op: convert`, `to: groups`, `left` or `right`) one exception; `kern.remove_redundant` removes the redundant ones. Group pairs stay the source of truth: only convert to groups changes them.
+- Right-to-left pairs (Hebrew, Arabic and other right-to-left letters, and their unencoded alternates) are stored in logical order, first glyph first; `kern.list` and `kern.resolve` mark them `rtl`, the audit and the spacing rule measure them in visual order, and builds place them in right-to-left lookups. `kind: rtl` lists only them.
 - `kern.scale` multiplies a master's unlocked pairs; `kern.copy_master` copies between masters with a scale.
 - `kern.words` gives words from twelve languages that hold a pair, to show the person.
 

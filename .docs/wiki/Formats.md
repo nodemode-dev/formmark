@@ -10,6 +10,7 @@ What FormMark opens and what it writes.
 | A UFO 3 folder (`.ufo`) | Imports as a new one-master font. |
 | A `.designspace` with its UFOs | Imports as a new font with its axes, masters and instances. |
 | A Glyphs file (`.glyphs`, `.glyphspackage`) | Imports as a new font, through glyphsLib. |
+| A VFJ file (`.vfj`, the JSON font source) | Imports as a new font with its masters, axes, instances, classes, kerning and feature code. |
 | A font file (`.otf`, `.ttf`, `.woff`, `.woff2`) | Imports its outlines, metrics and names as a new font. TrueType outlines stay quadratic unless you ask for exact cubic ones. |
 | SVG files, one icon each | Import into the open icon set with Import SVG, fitted to the grid. |
 | An image | Traced into outlines in the icon studio. |
@@ -27,6 +28,16 @@ Anything imported opens as a new unsaved project.
 | CFF2 | A variable OTF. |
 | WOFF, WOFF2 | Web fonts made beside the TTF build. |
 | Colour | COLR v0 or v1 with CPAL from an icon set's palettes, and an SVG table on request. |
+
+## Exporting font sources
+
+| Format | Notes |
+| --- | --- |
+| UFO 3 | One `.ufo` per master, and a `.designspace` 5 file with axes, masters, instances, sparse layers and rules when the font has axes. |
+| `.glyphs` file | One file in format version 3, or 2 on request, through glyphsLib. |
+| VFJ | One JSON font source with every master as a layer of each glyph. |
+
+Every export is read back with FormMark's own importer and compared with the project; whatever the format could not keep (icon set settings, substitution rules in a `.glyphs` or VFJ file, FormMark's feature settings) is listed in the result instead of being dropped silently.
 
 ## Icon fonts
 

@@ -23,7 +23,9 @@ Font info, glyph data, character sets, spacing and metrics keys in an open font 
 
 ## Metrics keys
 
-`glyph.set_metrics_keys` with `name` and `left`, `right` or `width` as `=n`, `=|n` (n's other side), or with `+10`, `-10` or `*0.5`. Empty clears a key. `font.apply_metrics_keys` respaces the whole font. Chains are followed five deep; a loop stops there.
+`glyph.set_metrics_keys` with `name` and `left`, `right` or `width` as expressions: `=n`, `=|n` (n's other side; `=|o` on o's right copies its own left), `=o+10`, `=n*0.9`, `=(n+o)/2`. Empty clears a key. An expression updates whenever a glyph it names changes, in the same undo step, through any chain; one that would loop is refused and the loop is named. Setting a side with `glyph.set_metrics` replaces that side's expression. `font.apply_metrics_keys` respaces the whole font.
+
+`font.generate_glyphs` makes glyphs from names (`aacute`, `uni0108`, `f_f_i`, `a.sc`, `A.alt`): composites placed by anchors, ligatures from parts, copies for small caps and alternates, with Unicode values; `dry_run` answers the plan. `selection.save`, `selection.list` and `selection.get` keep named sets of glyphs, or of nodes in one glyph, in the project.
 
 ## Preview
 
