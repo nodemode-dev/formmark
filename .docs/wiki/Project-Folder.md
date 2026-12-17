@@ -24,7 +24,7 @@ The small file that makes the folder a FormMark project:
 
 ## The masters
 
-Each master is a UFO 3 folder: `fontinfo.plist` for the font's names and metrics, `glyphs/` with one `.glif` file per glyph, `groups.plist` and `kerning.plist`, `features.fea` for the OpenType code you wrote, and `lib.plist` for the rest. FormMark keeps its own settings in the UFO lib under keys that start with `ai.formmark.`: feature settings and kerning locks (`ai.formmark.features`), icon layers, live strokes and ligatures.
+Each master is a UFO 3 folder: `fontinfo.plist` for the font's names and metrics, a glyphs folder with one `.glif` file per glyph, groups.plist and kerning.plist, `features.fea` for the OpenType code you wrote, and `lib.plist` for the rest. FormMark keeps its own settings in the UFO lib under keys that start with `ai.formmark.`: feature settings and kerning locks (`ai.formmark.features`), icon layers, live strokes and ligatures.
 
 Glyph names are the project's own and become `.glif` file names by the UFO rules, so `A` is stored as `A_.glif` on every system.
 

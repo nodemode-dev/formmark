@@ -1,6 +1,6 @@
 # Build and export
 
-FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to `builds/` in FormMark's data folder.
+FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to the builds folder in FormMark's data folder.
 
 ## Building a font
 
@@ -52,4 +52,4 @@ In the icon library, **Add to basket** collects icons from any set. Export the b
 
 ## For agents
 
-The commands are `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets` and `export.preset`. See [[Agents]].
+The commands are `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets` and `export.preset`. See [[Agents-and-MCP]].

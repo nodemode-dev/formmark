@@ -1,6 +1,6 @@
 # Projects
 
-A FormMark project is a `.fmark` folder: `formmark.json` (the kind, the name, the masters and the icon-set data), one UFO 3 package per master under `masters/`, and a designspace file when the project has axes. Both UFO and designspace are open formats other font tools read, and a project folder diffs well in git.
+A FormMark project is a `.fmark` folder: `formmark.json` (the kind, the name, the masters and the icon-set data), one UFO 3 package per master in the project's masters folder, and a designspace file when the project has axes. Both UFO and designspace are open formats other font tools read, and a project folder diffs well in git.
 
 Everything FormMark exports is a single file: SVG, PNG, PDF, ICO and ICNS per icon, and OTF, TTF and WOFF2 per font.
 

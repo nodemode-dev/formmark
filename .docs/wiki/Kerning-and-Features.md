@@ -71,4 +71,4 @@ In an icon set, every icon can be typed by a word when the icon font is used wit
 
 ## For agents
 
-The commands are `kern.list`, `kern.resolve`, `kern.set`, `kern.adjust`, `kern.lock`, `kern.bulk`, `kern.groups`, `kern.group`, `kern.rename_group`, `kern.copy_master`, `kern.scale`, `kern.words`, `assist.space`, `assist.kern`, `features.get`, `features.set`, `features.check`, `features.generate`, `features.lock`, `features.set_generate`, `features.set_name`, `features.set_languages` and `icon.set_ligature`. See [[Agents]].
+The commands are `kern.list`, `kern.resolve`, `kern.set`, `kern.adjust`, **kern.lock**, `kern.bulk`, `kern.groups`, `kern.group`, `kern.rename_group`, `kern.copy_master`, `kern.scale`, `kern.words`, `assist.space`, `assist.kern`, `features.get`, `features.set`, `features.check`, `features.generate`, **features.lock**, `features.set_generate`, `features.set_name`, `features.set_languages` and `icon.set_ligature`. See [[Agents-and-MCP]].
