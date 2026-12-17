@@ -67,7 +67,7 @@ The readout sits over the canvas and never moves anything around it. Preferences
 ## Seeing more
 
 - View in the inspector: Outline, Fill or Preview, node size, grid and snap. FormMark remembers these.
-- Context in the bar draws other glyphs beside this one: type `nn@nn` to see the glyph between two n's, or `/a/b` for glyphs by name.
+- Context in the bar draws other glyphs beside this one: type `nn@nn` to see the glyph between two n's, or **/a/b** for glyphs by name.
 - Tracing image: Place image puts a picture from your computer behind the glyph, the em high, with opacity and size; unlock it to drag it into place. It stays on this computer and is not saved in the project.
 
 ## Copy and paste

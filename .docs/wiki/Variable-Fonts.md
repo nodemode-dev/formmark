@@ -39,4 +39,4 @@ Icon, Weight Axis gives live stroke icons Light and Bold masters at the stroke w
 
 ## For agents
 
-The commands are `axis.add`, `axis.set`, `axis.remove`, `axis.set_map`, `master.add`, `master.extrapolate`, `master.remove`, `master.set`, `instance.add`, `instance.set`, `instance.remove`, `font.axes`, `interp.check`, `interp.fix`, `interp.glyph`, `interp.previews`, `interp.preview_binary`, `layer.add_alternate`, `layer.remove_alternate`, `layer.add_intermediate`, `layer.set_intermediate`, `layer.remove_intermediate`, `icon.weight_axis` and `icon.optical_sizes`. See [[Agents]].
+The commands are `axis.add`, `axis.set`, `axis.remove`, `axis.set_map`, `master.add`, `master.extrapolate`, `master.remove`, `master.set`, `instance.add`, `instance.set`, `instance.remove`, `font.axes`, `interp.check`, `interp.fix`, `interp.glyph`, `interp.previews`, `interp.preview_binary`, `layer.add_alternate`, `layer.remove_alternate`, `layer.add_intermediate`, `layer.set_intermediate`, `layer.remove_intermediate`, `icon.weight_axis` and `icon.optical_sizes`. See [[Agents-and-MCP]].

@@ -26,7 +26,7 @@ Font, Character Sets lists the sets FormMark knows (Latin Basic, Latin-1, Latin 
 
 ## Spacing
 
-Font, Spacing (Ctrl+Alt+K, Command+Option+K) sets a line of glyphs with their sidebearings shaded. Type any text, or `/name` for a glyph by name, or pick a control string such as `nnonoo` and `HHOHOO`.
+Font, Spacing (Ctrl+Alt+K, Command+Option+K) sets a line of glyphs with their sidebearings shaded. Type any text, or **/name** for a glyph by name, or pick a control string such as `nnonoo` and `HHOHOO`.
 
 - Click a glyph to select it; its left, right and width are fields in the bar.
 - Alt with the arrows moves the left side by one unit, Alt and Shift the right side; add Ctrl (Command) for ten.
@@ -61,4 +61,4 @@ Editing a glyph changes it in the preview straight away; spacing and kerning fol
 
 ## For agents
 
-The commands behind this page are `font.get_info`, `font.set_info`, `font.set_metrics`, `font.glyphs`, `font.charsets`, `font.charset_report`, `font.add_glyphs`, `glyph.set_info`, `glyph.set_metrics`, `glyph.set_metrics_keys`, `font.apply_metrics_keys`, `font.set_tabular`, `font.preview_binary`, `font.system_fonts` and `font.reference_binary`. See [[Agents]].
+The commands behind this page are `font.get_info`, `font.set_info`, `font.set_metrics`, `font.glyphs`, `font.charsets`, `font.charset_report`, `font.add_glyphs`, `glyph.set_info`, `glyph.set_metrics`, `glyph.set_metrics_keys`, `font.apply_metrics_keys`, `font.set_tabular`, `font.preview_binary`, `font.system_fonts` and `font.reference_binary`. See [[Agents-and-MCP]].

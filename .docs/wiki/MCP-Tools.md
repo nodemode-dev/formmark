@@ -29,12 +29,12 @@ Reads that suit agents: `cmd_agent_glyphs` (one line per glyph), `cmd_agent_kern
 
 | Address | What it is |
 | --- | --- |
-| `formmark://glyph/NAME.svg` | Any glyph as SVG |
-| `formmark://icon/NAME.svg` | An icon of the open set as SVG, colour layers included |
-| `formmark://png/SIZE/NAME.png` | A glyph or icon as PNG, 16 to 512 pixels |
-| `formmark://proof.html` | A proof page of the whole project |
-| `formmark://library/SET/NAME.svg` | A library icon as SVG |
+| formmark://glyph/NAME.svg | Any glyph as SVG |
+| formmark://icon/NAME.svg | An icon of the open set as SVG, colour layers included |
+| formmark://png/SIZE/NAME.png | A glyph or icon as PNG, 16 to 512 pixels |
+| formmark://proof.html | A proof page of the whole project |
+| formmark://library/SET/NAME.svg | A library icon as SVG |
 
 ## What you are asked
 
-A change from an agent outside the window waits for you unless you allowed outside agents. Anything that writes files asks every time, with every argument shown, from any agent. See [[Agents]].
+A change from an agent outside the window waits for you unless you allowed outside agents. Anything that writes files asks every time, with every argument shown, from any agent. See [[Agents-and-MCP]].

@@ -9,4 +9,5 @@
 - **Releases.** Nothing is built in this repository. After the pull request has merged, the owner runs `formai-build`, which alone makes `compile_vx.y.z` and starts formcompiler's release workflow from `apps/formmark.json`; the owner publishes the draft, then `fship` does the rest.
 - **Generated files.** `agents/manifest.json`, the driving pack's command reference, `.claude/skills` and `.agents/skills` are written by `./formmark agents sync` and committed with the change that caused them. `./formmark agents check`, run by `ci.yml`, fails on drift.
 - **Times.** Every time written in a commit, a pull request or a note is US Eastern, labelled EST or EDT, never UTC.
-- **The wiki** is the folder `.docs/wiki/`. Edit its pages there, in a pull request like any other change.
+- **Tags** read `v` and three dot-separated numbers (`v*.*.*`, for example `v0.19.0`), never underscores or hyphens inside the version.
+- **The wiki** is the folder `.docs/wiki/`. Edit its pages there, in a pull request like any other change. `.github/workflows/wiki.yml` publishes the folder to the GitHub wiki on a push to `main` that touches it; the GitHub wiki needs one page created by hand before the first publish.

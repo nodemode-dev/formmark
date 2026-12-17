@@ -56,4 +56,4 @@ The library backs itself up once a day while it holds anything of your own, and 
 
 ## For agents
 
-Agents search with `library.search`, read with `library.get` or the resource `formmark://library/SET/NAME.svg`, and place with `library.add_to_set`. See the formmark-driving pack.
+Agents search with `library.search`, read with `library.get` or the resource formmark://library/SET/NAME.svg, and place with `library.add_to_set`. See the formmark-driving pack.

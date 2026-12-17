@@ -1,5 +1,12 @@
 # Getting started
 
+## Download
+
+- **Desktop app.** Released builds are listed at https://formai.tools/download/ and come from formcompiler: the macOS app and disk image, Windows installers, and an AppImage, deb and rpm for Linux ([[Releasing]]).
+- **Android.** The release also carries formmark-X.Y.Z-android-arm64.apk from formcompiler's experimental Android extra. It installs on Android 14 or later, arm64. It is new in v0.17.0 and has no recorded device check in this repository; see [[Android]] and [[Manual-Android]].
+
+## From the source folder
+
 Needs Node 22.12 or newer and Python 3.12 or newer; Rust only for the desktop app.
 
 ```sh
@@ -9,6 +16,29 @@ Needs Node 22.12 or newer and Python 3.12 or newer; Rust only for the desktop ap
 ```
 
 On Windows use `formmark_oc_install.bat` and `formmark.bat`. The desktop app: `./formmark install-desktop`, then `./formmark desktop dev`, or `./build_app` to build and install it.
+
+## Build
+
+| What | macOS and Linux | Windows |
+| --- | --- | --- |
+| The window, served by the engine | `./formmark build`, then `./formmark serve` | `formmark.bat build`, then `formmark.bat serve` |
+| The desktop app, in one step | `./build_app` | `build_app.bat` |
+| The desktop app, step by step | `./formmark install-desktop`, then `./formmark desktop build` | `formmark.bat install-desktop`, then `formmark.bat desktop build` |
+| The Android APK (Linux or macOS host) | `setup/build_android`, which writes release-dist/formmark-VERSION-android-arm64.apk | not supported |
+
+These are heavy builds; run one at a time on a shared machine. The Android build needs Java 17, the Android SDK, Node 22, Python 3.13 and Rust with the `aarch64-linux-android` target ([[Android]]).
+
+## Other commands
+
+| Command | What it does |
+| --- | --- |
+| `./formmark backend`, `./formmark frontend` | one half only |
+| `./formmark freeze` | freeze the engine for the desktop app |
+| `./formmark mcp` | the MCP server on stdio |
+| `./formmark cli`, `./formmark script FILE.py --project PATH.fmark` | the command catalogue from a terminal; run a Python script on a project |
+| `./formmark agents install`, `sync`, `check`, `remove` | set up agent programs, regenerate and check the agent files ([[Agents-and-MCP]]) |
+| `./formmark claude`, `codex`, `cursor`, `antigravity`, `grok` | start an agent program in this terminal with FormMark attached |
+| `./formmark clean` | remove build output |
 
 | Service | Address |
 | --- | --- |
