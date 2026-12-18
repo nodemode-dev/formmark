@@ -192,7 +192,7 @@ export function selectTool(ed: Editor): Tool {
         if (p.shift) { if (Math.abs(dx) > Math.abs(dy)) { dy = 0; lockY = true; } else { dx = 0; lockX = true; } }
         const pin = sd.active ? sd.holds() : { x: target.lineX !== null, y: target.lineY !== null };
         const m = match.resolve({ x: rx - anchor.x, y: ry - anchor.y }, { x: dx, y: dy }, lockX || pin.x, lockY || pin.y, ed.snapOn && !p.mod);
-        if (sd.active) sd.cede(m.changedX, m.changedY);
+        if (sd.active) sd.cede(m.tookX, m.tookY);
         dx = m.dx; dy = m.dy;
         ed.draft = movePoints(base, ed.sel, dx, dy);
         ed.hoverLine = target;
@@ -202,7 +202,7 @@ export function selectTool(ed: Editor): Tool {
         const h = base[grabbed.c][grabbed.i];
         const pin = sd.active ? sd.holds() : { x: 'lineX' in t && t.lineX !== null, y: 'lineY' in t && t.lineY !== null };
         const m = match.resolve({ x: p.x - h.x, y: p.y - h.y }, { x: t.x - h.x, y: t.y - h.y }, pin.x, pin.y, ed.snapOn && !p.mod);
-        if (sd.active) sd.cede(m.changedX, m.changedY);
+        if (sd.active) sd.cede(m.tookX, m.tookY);
         ed.draft = moveHandle(base, grabbed, h.x + m.dx, h.y + m.dy);
         ed.invalidate('glyph', 'overlay');
       } else if (mode === 'component' && comp) {

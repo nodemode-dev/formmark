@@ -11,7 +11,7 @@ interface Rule { nx: number; ny: number; c: number; kind: Kind; ok?(d: XY): bool
 interface Line { a: XY; b: XY; ma: boolean; mb: boolean; ang: number; len: number; vert: boolean }
 interface Width { w: number; bar: [XY, XY] }
 interface Group { box: Box; others: Box[]; gx: Width[]; gy: Width[] }
-export interface Matched { dx: number; dy: number; changedX: boolean; changedY: boolean }
+export interface Matched { dx: number; dy: number; tookX: boolean; tookY: boolean }
 
 const KEY = 'formmark.matchSnap';
 export const MATCH_PX = 5;
@@ -304,7 +304,7 @@ export class Matcher {
   }
 
   resolve(raw: XY, snapped: XY, lockX: boolean, lockY: boolean, live: boolean): Matched {
-    const keep: Matched = { dx: snapped.x, dy: snapped.y, changedX: false, changedY: false };
+    const keep: Matched = { dx: snapped.x, dy: snapped.y, tookX: false, tookY: false };
     this.mark = null;
     if (!on || !live || (lockX && lockY)) return keep;
     const rules = [...this.rules, ...this.groupRules(raw)];
@@ -336,9 +336,7 @@ export class Matcher {
       if (second) { d = second.d; both = true; picked.push(second.r); }
     }
     const rx = Math.round(d.x * 100) / 100, ry = Math.round(d.y * 100) / 100;
-    const out: Matched = { dx: both || !first.byY ? rx : snapped.x, dy: both || first.byY ? ry : snapped.y, changedX: false, changedY: false };
-    out.changedX = out.dx !== snapped.x;
-    out.changedY = out.dy !== snapped.y;
+    const out: Matched = { dx: both || !first.byY ? rx : snapped.x, dy: both || first.byY ? ry : snapped.y, tookX: both || !first.byY, tookY: both || first.byY };
     const fin = { x: out.dx, y: out.dy };
     const shown = picked.map((r) => r.mark(fin));
     this.mark = {

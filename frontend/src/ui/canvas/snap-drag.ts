@@ -162,6 +162,11 @@ export class SnapDrag {
     const kept = this.pinned ? this.list.find((c) => this.id(c) === this.pinned) : undefined;
     if (!kept) this.pinned = null;
     this.chosen = kept ?? this.list[0] ?? null;
+    const std = kept ? undefined : this.list.find((c) => (c.parts ?? [c]).some((p) => p.standard));
+    if (std && std !== this.chosen) {
+      const ax = (std.parts ?? [std]).find((p) => p.standard)!.x !== null ? 'x' : 'y';
+      if (!(this.chosen?.parts ?? (this.chosen ? [this.chosen] : [])).some((p) => STRONG.has(p.kind) && p[ax] !== null)) this.chosen = std;
+    }
     this.paint();
     const c = this.chosen;
     return { x: c?.x ?? Math.round(x), y: c?.y ?? Math.round(y) };
@@ -194,6 +199,7 @@ export class SnapDrag {
     if (this.pinned !== null || this.force !== null) return { x: true, y: true };
     const out = { x: false, y: false };
     for (const part of this.chosen ? this.chosen.parts ?? [this.chosen] : []) {
+      if (part.standard) return { x: true, y: true };
       if (!STRONG.has(part.kind)) continue;
       if (part.x !== null) out.x = true;
       if (part.y !== null) out.y = true;

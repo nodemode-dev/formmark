@@ -10,6 +10,7 @@ export interface SnapCandidate {
   label: string;
   from?: { x: number; y: number };
   parts?: SnapCandidate[];
+  standard?: true;
 }
 export interface SnapWorld {
   grid: number;
@@ -29,7 +30,7 @@ export interface SnapWorld {
 export interface SnapOptions { enabled: Set<SnapKind>; radiusUnits: number; force?: SnapKind | null; max?: number }
 
 type XY = { x: number; y: number };
-interface Line { v: number; kind: SnapKind; rank: number; label: string; from?: XY }
+interface Line { v: number; kind: SnapKind; rank: number; label: string; from?: XY; standard?: true }
 interface Spot { x: number; y: number; kind: SnapKind; rank: number; label: string }
 export interface PreparedSnap { grid: number; xs: Line[]; ys: Line[]; xv: Float64Array; yv: Float64Array; spots: Spot[]; sx: Float64Array; masters: Spot[] }
 
@@ -390,7 +391,7 @@ export function prepareSnapWorld(world: SnapWorld): PreparedSnap {
         if (!p || seen.has(p)) continue;
         seen.add(p);
         const side = e.at >= p.at ? 1 : -1;
-        for (const s of world.standard ?? []) if (id.endsWith(s.axis)) line(into, p.at + side * s.width, 'stem', snapText(`stem.standard.${s.axis}`, { n: s.name, w: s.width }), p.mid);
+        for (const s of world.standard ?? []) if (id.endsWith(s.axis)) into.push({ v: round(p.at + side * s.width), kind: 'stem', rank: RANK.stem, label: snapText(`stem.standard.${s.axis}`, { n: s.name, w: s.width }), from: p.mid, standard: true });
         for (const f of fam) line(into, p.at + side * f.w, 'stem', snapText(id, { w: f.w, g: f.g }), p.mid);
       }
     }
@@ -470,7 +471,7 @@ export function snapCandidatesIn(x: number, y: number, prep: PreparedSnap, opts:
   for (let k = lower(prep.sx, x - r); k < prep.sx.length && prep.sx[k] <= x + r; k++) spot(prep.spots[k]);
   for (const m of prep.masters) spot(m);
   const single = (h: Hit, axis: 'x' | 'y'): SnapCandidate => ({
-    kind: h.line.kind, x: axis === 'x' ? h.line.v : null, y: axis === 'y' ? h.line.v : null, dist: h.d, label: h.line.label, ...(h.line.from ? { from: h.line.from } : {}),
+    kind: h.line.kind, x: axis === 'x' ? h.line.v : null, y: axis === 'y' ? h.line.v : null, dist: h.d, label: h.line.label, ...(h.line.from ? { from: h.line.from } : {}), ...(h.line.standard ? { standard: true as const } : {}),
   });
   const singles: SnapCandidate[] = [...hx.map((a) => single(a, 'x')), ...hy.map((b) => single(b, 'y'))];
   if (hx.length && hy.length) {
