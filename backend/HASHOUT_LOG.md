@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The project summary carries the italic angle · 0.20.0 (app/doc/model.py)
+
+Issue #25. The window's Measure tool keeps its line at the font's italic angle when Shift is held, so `summary` now sends the first master's `italicAngle` beside the x-height and cap height it already sent. It is the UFO value as stored (negative leans right) or null when unset; nothing else reads it.
+
 ## Standard stems: stems.list, stems.set, stems.auto, and CFF stem snaps from them · 0.20.0 (app/cmd/commands/stems.py, app/doc/tthints.py, app/build/fonts.py)
 
 Issue #25, stem suggestions. Standard stems are the stems already kept in each master's `ttHinting` (font lib `ai.formmark.ttHinting`), so there is one list for the canvas, TrueType hinting and CFF, not a second one. Storing stems used to store zones too, which froze the zones at what was measured then; a stored setting may now hold `stems` without `zones`, and `effective` fills the zones from the outlines as before, so editing stems leaves zones following the outlines. `blend` treats such masters alike only when they all lack zones. `stems.auto` takes the dominant widths of the existing stem measurement (`stems.dominant`, clustered within 0.6 percent of the em), names them X1, X2 and Y1, Y2 by how often they occur, and with merge adds only widths not within 4 percent of one already kept. `stems.list` measures the whole font for its proposals unless `measure` is false; the window asks with false on every change so editing a glyph never measures the font. `ufo_for` writes stored stems (not measured ones, so builds of fonts that never set any stay as they were) into `postscriptStemSnapV` and `postscriptStemSnapH` when Font Info has neither, in list order, since ufo2ft takes StdVW and StdHW from the first value; otfautohint then reads them. Checked on the demo Sans: OTF Private dicts carry StdVW 66 and StdHW 52 after `stems.set` with those widths, the project saves and reloads with stems-only settings, and undo restores automatic stems.
