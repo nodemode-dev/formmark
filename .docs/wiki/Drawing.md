@@ -70,6 +70,19 @@ The readout sits over the canvas and never moves anything around it. Preferences
 - Context in the bar draws other glyphs beside this one: type `nn@nn` to see the glyph between two n's, or **/a/b** for glyphs by name.
 - Tracing image: Place image puts a picture from your computer behind the glyph, the em high, with opacity and size; unlock it to drag it into place. It stays on this computer and is not saved in the project.
 
+## Standard stems
+
+Each master keeps a list of standard stems: vertical stems (measured across, on x) and horizontal stems (measured up, on y), each with a name like X1 and a width in font units. Until you change them they are measured from the outlines. The Stems section of the inspector lists them; type a name or a width to change one, the plus beside Vertical or Horizontal adds one as wide as the selected (or first) stem of the glyph, and Auto stems learns the most common widths of the master from its glyphs (Font, Auto Stems does the same). Draw more and press Auto stems again to refine the list.
+
+With Suggest stems on (View, Stem Suggestions):
+
+- A green mark sits in the middle of every stem of the glyph that is exactly a standard stem.
+- A stem within 8 percent of a standard stem gets a dashed mark and a label like 60 to 64 X1; click the label to make the stem that wide. The inner side moves; Alt and click moves the outer side. Fit glyph (Glyph, Fit Stems to Standard Stems) fits every such stem at once. Nothing changes until you click, and Undo takes it back.
+- The rectangle tool snaps its width and height to a standard stem when they come within 8 pixels of one; hold Ctrl or Command to draw without snapping.
+- Dragging a point across a stem suggests the standard widths with the other snap suggestions.
+
+Font, Stem Analytics shows a histogram of every stem in the font per master, marks the standard stems under it, and offers the most common widths: Add vertical 60 adds one, Use dominant widths replaces the list. The standard stems are also the TrueType hinting stems (Font, TrueType Zones and Stems) and, when Font Info has no stem values of its own, the CFF stem snap values of built OTF fonts. Agents use `stems.list`, `stems.set` and `stems.auto`.
+
 ## Copy and paste
 
 Ctrl or Command C copies the contours with a selected point (or the whole glyph) as SVG, which drawing apps paste. Paste adds SVG path data or a whole SVG document from the clipboard to the glyph. An agent can fit an SVG icon to the grid with `glyph.paste_svg` and `fit`.
