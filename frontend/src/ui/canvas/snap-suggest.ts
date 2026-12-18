@@ -24,6 +24,7 @@ export interface SnapWorld {
   masterNames?: string[];
   name?: string;
   upm?: number;
+  standard?: { name: string; axis: 'x' | 'y'; width: number }[];
 }
 export interface SnapOptions { enabled: Set<SnapKind>; radiusUnits: number; force?: SnapKind | null; max?: number }
 
@@ -50,6 +51,8 @@ const TEXT: Record<string, string> = {
   'stem.edge.y': 'y = stem edge',
   'stem.width.x': 'x = stem {w} of {g}',
   'stem.width.y': 'y = stem {w} of {g}',
+  'stem.standard.x': 'x = standard stem {n} {w}',
+  'stem.standard.y': 'y = standard stem {n} {w}',
   'neighbour.stem.x': 'x = stem of {g}',
   'neighbour.stem.y': 'y = stem of {g}',
   'neighbour.extreme.x': 'x = extreme of {g}',
@@ -387,6 +390,7 @@ export function prepareSnapWorld(world: SnapWorld): PreparedSnap {
         if (!p || seen.has(p)) continue;
         seen.add(p);
         const side = e.at >= p.at ? 1 : -1;
+        for (const s of world.standard ?? []) if (id.endsWith(s.axis)) line(into, p.at + side * s.width, 'stem', snapText(`stem.standard.${s.axis}`, { n: s.name, w: s.width }), p.mid);
         for (const f of fam) line(into, p.at + side * f.w, 'stem', snapText(id, { w: f.w, g: f.g }), p.mid);
       }
     }
@@ -496,4 +500,12 @@ export function snapCandidatesIn(x: number, y: number, prep: PreparedSnap, opts:
 
 export function snapCandidates(x: number, y: number, world: SnapWorld, opts: SnapOptions): SnapCandidate[] {
   return snapCandidatesIn(x, y, prepareSnapWorld(world), opts);
+}
+
+export interface FoundStem { axis: 'x' | 'y'; a: number; b: number; lo: number; hi: number; aKeys: string[]; bKeys: string[] }
+
+export function findStems(contours: Contour[], span: number): FoundStem[] {
+  const r = analyse(contours, null, span);
+  const map = (s: Stem, axis: 'x' | 'y'): FoundStem => ({ axis, a: s.a.at, b: s.b.at, lo: Math.max(s.a.lo, s.b.lo), hi: Math.min(s.a.hi, s.b.hi), aKeys: s.a.keys, bKeys: s.b.keys });
+  return [...r.vStems.map((s) => map(s, 'x')), ...r.hStems.map((s) => map(s, 'y'))];
 }

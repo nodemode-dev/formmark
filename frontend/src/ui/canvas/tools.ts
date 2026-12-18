@@ -5,7 +5,8 @@ import {
 } from './geometry';
 import { addDrawn } from './draw-tools';
 import { snapPoint } from './snap';
-import { componentMatrix, placed, SnapDrag } from './snap-drag';
+import { componentMatrix, placed, SnapDrag, SUGGEST_PX } from './snap-drag';
+import { stemSnapSize } from './stem-store';
 
 const DRAG_PX = 3;
 const GUIDE_PX = 4;
@@ -408,6 +409,7 @@ export function shapeTool(ed: Editor, id: 'rect' | 'ellipse' | 'polygon'): Tool 
     const s = snapPoint(p.x, p.y, ed.snapSources(new Set()), ed.camera.scale, ed.snapOn && !p.mod);
     const o = snapPoint(a!.x, a!.y, ed.snapSources(new Set()), ed.camera.scale, ed.snapOn && !a!.mod);
     let dx = s.x - o.x, dy = s.y - o.y;
+    if (id === 'rect' && ed.snapOn && !p.mod && !p.shift) { const k = p.alt ? 2 : 1, r = SUGGEST_PX / ed.camera.scale; dx = stemSnapSize(dx * k, 'x', r) / k; dy = stemSnapSize(dy * k, 'y', r) / k; }
     if (p.shift) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
     const [x0, y0] = p.alt ? [o.x - dx, o.y - dy] : [o.x, o.y];
     const x1 = o.x + dx, y1 = o.y + dy;

@@ -3,6 +3,7 @@ import { projectStore } from '../project-store';
 import { attrs, type Component, type Editor } from './editor';
 import { apply, type Contour, type Mat } from './geometry';
 import { onSnapSettings, snapSettings } from './snap-settings';
+import { standardStems } from './stem-store';
 import { contoursFromPath, type SnapCandidate, snapCandidates, type SnapKind, snapMetrics, type SnapWorld } from './snap-suggest';
 
 export const FORCE_KEYS: readonly SnapKind[] = ['grid', 'node', 'handle', 'extreme', 'stem', 'metric', 'guide', 'master', 'neighbour'];
@@ -137,6 +138,7 @@ export class SnapDrag {
       masterNames: this.cache.masterNames,
       name: g?.name,
       upm: ed.upm,
+      standard: standardStems(),
       ...(anchor ? { anchor } : {}),
     };
     this.list = []; this.chosen = null; this.pinned = null; this.force = null; this.at = null;
