@@ -253,7 +253,7 @@ class Preferences {
     quick.box.addEventListener('change', () => setSnapSettings({ measure: quick.box.checked }));
     const hold = check('Keep the readout until Escape or a click', true);
     hold.box.addEventListener('change', () => setSnapSettings({ measureHold: hold.box.checked }));
-    measure.rows.append(quick.row, hold.row, el(`<p class="ui-prefs-note">Point at one point, then another, to read the distance, the angle and dx and dy; hold ${MEASURE_KEY} to measure several points from the first. Hold ${MEASURE_KEY} while you drag to read the offset, the stem the point makes and the sidebearing change. With points selected, their width and height stay on screen. Readouts also compare other masters and related glyphs. Also View, Quick Measurements.</p>`));
+    measure.rows.append(quick.row, hold.row, el(`<p class="ui-prefs-note">Point at one point, then another, to read the distance, the angle and dx and dy; hold ${MEASURE_KEY} to measure several points from the first. Hold ${MEASURE_KEY} while you drag to read the offset, the stem the point makes and the sidebearing change. With points selected, their width and height stay on screen. Hold ${MEASURE_KEY} over the fill to read the thickness under the pointer, with its angle, the thickness at both ends of the segment, the centre line and a thin to thick colour band; over an outline it reads the segment's angle. Readouts also compare other masters and related glyphs. Also View, Quick Measurements.</p>`));
     const paint = (s: SnapSettings): void => {
       if (suggest.box.checked !== s.suggest) suggest.box.checked = s.suggest;
       for (const [k, box] of kinds) {

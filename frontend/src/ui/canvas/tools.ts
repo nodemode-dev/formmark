@@ -1,7 +1,7 @@
-import { attrs, type Editor, type Guide, Pool, type Pointer, svg, type Tool } from './editor';
+import { attrs, type Editor, type Guide, type Pointer, svg, type Tool } from './editor';
 import {
   boundsOf, type Contour, copyContours, ellipseContour, hitPoint, hitSegment, insertPoint, isClosed, isOn, key, moveHandle,
-  movePoints, nextIndex, pathD, pointsIn, polygonContour, prevIndex, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
+  movePoints, nextIndex, pathD, pointsIn, polygonContour, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
 } from './geometry';
 import { addDrawn } from './draw-tools';
 import { snapPoint } from './snap';
@@ -468,70 +468,9 @@ export function zoomTool(ed: Editor): Tool {
   };
 }
 
-function crossings(cs: Contour[], ax: number, ay: number, bx: number, by: number): number[] {
-  const ts: number[] = [];
-  const seg = (p: { x: number; y: number }, q: { x: number; y: number }): void => {
-    const d = (bx - ax) * (q.y - p.y) - (by - ay) * (q.x - p.x);
-    if (Math.abs(d) < 1e-9) return;
-    const t = ((p.x - ax) * (q.y - p.y) - (p.y - ay) * (q.x - p.x)) / d;
-    const u = ((p.x - ax) * (by - ay) - (p.y - ay) * (bx - ax)) / d;
-    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) ts.push(t);
-  };
-  for (const c of cs) {
-    const flat: Array<{ x: number; y: number }> = [];
-    c.forEach((p, i) => {
-      if (!isOn(p)) return;
-      const prev = prevIndex(c, i);
-      if (prev === null) { flat.push(p); return; }
-      const offs: Array<{ x: number; y: number }> = [];
-      let j: number | null = prev;
-      while (j !== null && !isOn(c[j])) { offs.unshift(c[j]); j = prevIndex(c, j); }
-      if (j === null) { flat.push(p); return; }
-      const s = c[j];
-      if (offs.length === 2 && p.type === 'curve') for (let k = 1; k <= 16; k++) { const t = k / 16, u = 1 - t; flat.push({ x: u * u * u * s.x + 3 * u * u * t * offs[0].x + 3 * u * t * t * offs[1].x + t * t * t * p.x, y: u * u * u * s.y + 3 * u * u * t * offs[0].y + 3 * u * t * t * offs[1].y + t * t * t * p.y }); }
-      else flat.push(p);
-    });
-    for (let i = 0; i + 1 < flat.length; i++) seg(flat[i], flat[i + 1]);
-    if (isClosed(c) && flat.length > 1) seg(flat[flat.length - 1], flat[0]);
-  }
-  return ts.sort((x, y) => x - y);
-}
-
 export function measureTool(ed: Editor): Tool {
-  let a: Pointer | null = null;
-  let b: Pointer | null = null;
-  let labels: Pool<'text'> | null = null;
-  return {
-    id: 'measure',
-    cursor: 'crosshair',
-    down(p) { a = p; b = p; },
-    move(p, held) { if (!held || !a) return; b = p; ed.tool.paint?.(ed.layers.tool); },
-    up() { ed.tool.paint?.(ed.layers.tool); },
-    cancel() { a = null; b = null; },
-    paint(layer) {
-      let line = layer.querySelector<SVGPathElement>('.ui-measure');
-      let group = layer.querySelector<SVGGElement>('.ui-measure-labels');
-      if (!a || !b) { line?.remove(); group?.remove(); labels = null; return; }
-      if (!line) { line = svg('path', { class: 'ui-measure' }); layer.appendChild(line); }
-      if (!group) { group = svg('g', { class: 'ui-measure-labels' }); layer.appendChild(group); labels = new Pool(group, 'text', 'ui-measure-label'); }
-      attrs(line, { d: `M${a.sx} ${a.sy}L${b.sx} ${b.sy}` });
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-      const ts = crossings(ed.contours, a.x, a.y, b.x, b.y);
-      labels!.begin();
-      const t0 = labels!.take();
-      attrs(t0, { x: b.sx + 8, y: b.sy - 8 });
-      t0.textContent = `${Math.round(len)} units, ${Math.round(ang * 10) / 10} deg`;
-      for (let k = 0; k + 1 < ts.length; k++) {
-        const t = (ts[k] + ts[k + 1]) / 2;
-        const sx = a.sx + (b.sx - a.sx) * t, sy = a.sy + (b.sy - a.sy) * t;
-        const t1 = labels!.take();
-        attrs(t1, { x: sx + 6, y: sy + 14 });
-        t1.textContent = String(Math.round((ts[k + 1] - ts[k]) * len));
-      }
-      labels!.end();
-    },
-  };
+  void ed;
+  return { id: 'measure', cursor: 'crosshair', down() {}, move() {}, up() {} };
 }
 
 export function deleteSelection(ed: Editor, deletePoints: (cs: Contour[], sel: Set<string>) => Contour[]): void {

@@ -9,4 +9,12 @@
 .ui-mlayer { pointer-events: none; }
 .ui-mline { fill: none; stroke: var(--accent-color); stroke-width: 1.5; }
 .ui-mstem { fill: none; stroke: var(--accent-ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.ui-mtick { fill: var(--bg-primary); stroke: var(--accent-color); stroke-width: 1.5; }
+.ui-mtick { fill: none; stroke: var(--accent-color); stroke-width: 1.5; }
+.ui-mband { stroke: none; fill-opacity: 0.32; }
+.ui-mcentre { fill: none; stroke: var(--ok); stroke-width: 1; }
+.ui-mend { fill: none; stroke: var(--accent-ink); stroke-width: 1; stroke-dasharray: 3 3; }
+.ui-mtan { fill: none; stroke: var(--accent-color); stroke-width: 1.5; stroke-dasharray: 6 3; }
+.ui-mpill-box { fill: var(--surface-raised); stroke: var(--line-2); stroke-width: 1; }
+.ui-mpill-text { fill: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.ui-mpill.is-main .ui-mpill-box { stroke: var(--accent-color); }
+.ui-mpill.is-end .ui-mpill-text { fill: var(--text-secondary); }

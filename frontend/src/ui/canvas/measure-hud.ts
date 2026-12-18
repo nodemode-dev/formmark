@@ -7,6 +7,7 @@ import { type Contour, copyContours, hitPoint, hitSegment, isOn, key, type Ref, 
 import {
   controlGlyphs, fmtAngle, fmtDelta, fmtUnits, isInside, measure, sameShape, sampleHeight, sidebearingsOf, type Stem, stemsAcross, type Thickness, thicknessAt, type XY,
 } from './measure';
+import { BandPool, constrain, type Constrained, levelAngle, Pills, quickAt, runsAlong, sayLine, segmentAngleAt, slantOf, tangentPath } from './measure-line';
 import { onSnapSettings, snapSettings } from './snap-settings';
 import { contoursFromPath } from './snap-suggest';
 
@@ -48,6 +49,7 @@ const GAP_PX = 14;
 const MAX_MASTERS = 2;
 const MAX_NEIGHBOURS = 2;
 const LINE_REACH = 0.05;
+const EDGE_PX = 4;
 
 interface Far { width: number; contours: Contour[]; outline: Contour[] }
 interface Pin { ref: Ref }
@@ -65,7 +67,14 @@ export function mountMeasureHud(ed: Editor): void {
   const line = svg('path', { class: 'ui-mline', d: 'M0 0' });
   const stemLine = svg('path', { class: 'ui-mstem', d: 'M0 0' });
   const ticks = svg('path', { class: 'ui-mtick', d: 'M0 0' });
-  layer.append(stemLine, line, ticks);
+  const bandLayer = svg('g', { class: 'ui-mbands' });
+  const centreLine = svg('path', { class: 'ui-mcentre', d: 'M0 0' });
+  const endLines = svg('path', { class: 'ui-mend', d: 'M0 0' });
+  const tanLine = svg('path', { class: 'ui-mtan', d: 'M0 0' });
+  const pillLayer = svg('g', { class: 'ui-mpills' });
+  layer.append(bandLayer, stemLine, endLines, centreLine, line, tanLine, ticks, pillLayer);
+  const bands = new BandPool(bandLayer);
+  const pills = new Pills(pillLayer);
   ed.canvas.appendChild(layer);
   let hudW = 280, hudH = 120;
   new ResizeObserver((es) => { for (const e of es) { hudW = e.contentRect.width || hudW; hudH = e.contentRect.height || hudH; } }).observe(hud);
@@ -83,7 +92,15 @@ export function mountMeasureHud(ed: Editor): void {
   let altUsed = false;
   let compPath = '';
   let compOutline: Contour[] = [];
-  let rule: { a: XY; b: XY | null } | null = null;
+  let rule: { a: XY; b: XY | null; raw: XY | null; fixed: Constrained | null } | null = null;
+  let shift = false;
+  let fillCs: Contour[] | null = null;
+  let fillAll: Contour[] = [];
+  const filled = (): Contour[] => {
+    const cs = ed.contours, comp = ed.glyph?.componentsPath ?? '';
+    if (cs !== fillCs || comp !== compPath) { fillCs = cs; fillAll = withComponents(cs); }
+    return fillAll;
+  };
   let glyphName = '';
   let frame = 0;
 
@@ -186,6 +203,33 @@ export function mountMeasureHud(ed: Editor): void {
     attrs(layer, { visibility: 'hidden' });
   };
 
+  const sc = (p: XY): XY => ed.camera.toScreen(p.x, p.y);
+  const fmtSlant = (a: XY, b: XY): string => fmtAngle(slantOf(a, b));
+  const seg = (ps: Array<[XY, XY]>): string => ps.map(([p, q]) => { const s = sc(p), t = sc(q); return `M${s.x} ${s.y}L${t.x} ${t.y}`; }).join('') || 'M0 0';
+  const dirOf = (a: XY, b: XY): XY => { const s = sc(a), t = sc(b); const l = Math.hypot(t.x - s.x, t.y - s.y) || 1; return { x: (t.x - s.x) / l, y: (t.y - s.y) / l }; };
+  let extraD = { centre: 'M0 0', ends: 'M0 0', tan: 'M0 0' };
+  const extras = (): void => {
+    attrs(centreLine, { d: extraD.centre });
+    attrs(endLines, { d: extraD.ends });
+    attrs(tanLine, { d: extraD.tan });
+  };
+  const thickBand = (cs: Contour[], p: XY, avoid: XY[]): { a: XY; b: XY; width: number; angle: number } | null => {
+    const qk = quickAt(cs, p);
+    if (!qk) return null;
+    const span = qk.max - qk.min;
+    for (const b of qk.band) {
+      const q0 = sc(b.q0), r0 = sc(b.r0), q1 = sc(b.q1), r1 = sc(b.r1);
+      bands.add(`M${q0.x} ${q0.y}L${r0.x} ${r0.y}L${r1.x} ${r1.y}L${q1.x} ${q1.y}Z`, span > 1 ? (b.width - qk.min) / span : 0);
+    }
+    extraD.centre = qk.centre.map((l) => l.map((v, i) => { const s = sc(v); return `${i ? 'L' : 'M'}${s.x} ${s.y}`; }).join('')).join('') || 'M0 0';
+    extraD.ends = seg(qk.ends.map((c) => [c.a, c.b] as [XY, XY]));
+    const c = qk.chord;
+    const ca = sc(c.a), cb = sc(c.b);
+    const keep = [...avoid, ca, cb];
+    for (const e of qk.ends) { const ea = sc(e.a), eb = sc(e.b); pills.add(fmtUnits(e.width), { x: (ea.x + eb.x) / 2, y: (ea.y + eb.y) / 2 }, dirOf(e.a, e.b), [...keep, ea, eb], 'end'); }
+    return c;
+  };
+
   const thickRows = (list: Row[], now: Thickness, was?: Thickness): Stem[] => {
     const out: Stem[] = [];
     for (const [k, s, w] of [['stem', now.stem, was?.stem], ['bar', now.bar, was?.bar]] as const) {
@@ -207,15 +251,17 @@ export function mountMeasureHud(ed: Editor): void {
     });
     const s = ed.camera.toScreen(anchor.x, anchor.y);
     const w = ed.camera.width, h = ed.camera.height;
-    let x = s.x + GAP_PX, y = s.y + GAP_PX;
-    if (x + hudW > w) x = s.x - GAP_PX - hudW;
-    if (y + hudH > h) y = s.y - GAP_PX - hudH;
-    x = Math.max(0, Math.min(w - hudW, x));
-    y = Math.max(0, Math.min(h - hudH, y));
+    const fit = (cx: number, cy: number): [number, number] => [Math.max(0, Math.min(w - hudW, cx)), Math.max(0, Math.min(h - hudH, cy))];
+    const keep: XY[] = [];
+    if (lines.a && lines.b) { const a0 = sc(lines.a), b0 = sc(lines.b); const n = Math.min(64, Math.ceil(Math.hypot(b0.x - a0.x, b0.y - a0.y) / 16)); for (let i = 0; i <= n; i++) keep.push({ x: a0.x + ((b0.x - a0.x) * i) / (n || 1), y: a0.y + ((b0.y - a0.y) * i) / (n || 1) }); }
+    const hits = ([cx, cy]: [number, number]): number => pills.boxes().filter((o) => cx < o.x1 && cx + hudW > o.x0 && cy < o.y1 && cy + hudH > o.y0).length * 4 + keep.filter((p) => p.x > cx && p.x < cx + hudW && p.y > cy && p.y < cy + hudH).length;
+    const spots = [fit(s.x + GAP_PX, s.y + GAP_PX), fit(s.x - GAP_PX - hudW, s.y + GAP_PX), fit(s.x + GAP_PX, s.y - GAP_PX - hudH), fit(s.x - GAP_PX - hudW, s.y - GAP_PX - hudH)];
+    let [x, y] = spots[0];
+    let worst = hits(spots[0]);
+    for (const sp of spots.slice(1)) { if (!worst) break; const v = hits(sp); if (v < worst) { worst = v; [x, y] = sp; } }
     const tf = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     if (hud.style.transform !== tf) hud.style.transform = tf;
     if (hud.hidden) hud.hidden = false;
-    const sc = (p: XY): XY => ed.camera.toScreen(p.x, p.y);
     const tick = (p: XY): string => { const t = sc(p); return `M${t.x - 3} ${t.y}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z`; };
     let d = '', td = '';
     if (lines.a && lines.b) { const a = sc(lines.a), b = sc(lines.b); d = `M${a.x} ${a.y}L${b.x} ${b.y}`; td = tick(lines.a) + tick(lines.b); }
@@ -225,6 +271,17 @@ export function mountMeasureHud(ed: Editor): void {
     attrs(line, { d: d || 'M0 0' });
     attrs(ticks, { d: td || 'M0 0' });
     attrs(stemLine, { d: st || 'M0 0' });
+    extras();
+    attrs(layer, { visibility: 'visible' });
+  };
+
+  const marksOnly = (lines: { a?: XY; b?: XY; extra?: XY[] }): void => {
+    if (!hud.hidden) hud.hidden = true;
+    const tick = (p: XY): string => { const t = sc(p); return `M${t.x - 3} ${t.y}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z`; };
+    attrs(line, { d: lines.a && lines.b ? seg([[lines.a, lines.b]]) : 'M0 0' });
+    attrs(ticks, { d: [lines.a, lines.b, ...(lines.extra ?? [])].filter((p): p is XY => !!p).map(tick).join('') || 'M0 0' });
+    attrs(stemLine, { d: 'M0 0' });
+    extras();
     attrs(layer, { visibility: 'visible' });
   };
 
@@ -239,7 +296,7 @@ export function mountMeasureHud(ed: Editor): void {
     const tipRef = pinB && b ? pinB.ref : pinA.ref;
     if (b) {
       const m = measure(a, b);
-      list.push([say('distance'), fmtUnits(m.dist)], [say('angle'), fmtAngle(m.angle)], [say('delta'), `${fmtDelta(m.dx)}, ${fmtDelta(m.dy)}`]);
+      list.push([say('distance'), fmtUnits(m.dist)], [say('angle'), fmtAngle(m.angle)], [sayLine('slant'), fmtSlant(a, b)], [say('delta'), `${fmtDelta(m.dx)}, ${fmtDelta(m.dy)}`]);
     }
     const stems = thickRows(list, thicknessAt(cs, tipRef));
     across(list, cs, ed.glyph.width, tip, tipRef);
@@ -286,9 +343,56 @@ export function mountMeasureHud(ed: Editor): void {
     if (!rule?.b || ed.tool.id !== 'measure' || !ed.glyph) return false;
     const m = measure(rule.a, rule.b);
     if (m.dist < 0.5) return false;
-    const list: Row[] = [[say('distance'), fmtUnits(m.dist)], [say('angle'), fmtAngle(m.angle)], [say('delta'), `${fmtDelta(m.dx)}, ${fmtDelta(m.dy)}`]];
+    const a = rule.a, b = rule.b;
+    const list: Row[] = [[say('distance'), fmtUnits(m.dist)], [say('angle'), fmtAngle(m.angle)], [sayLine('slant'), fmtSlant(a, b)], [say('delta'), `${fmtDelta(m.dx)}, ${fmtDelta(m.dy)}`]];
+    if (rule.fixed) list.push([sayLine('constrained'), rule.fixed.label === 'italic' ? sayLine('italic', { angle: fmtAngle(italicAngle()) }) : fmtAngle(rule.fixed.label)]);
+    const sa = sc(a), sb = sc(b);
+    const dir = dirOf(a, b);
+    const keep = [sa, sb];
+    pills.add(sayLine('linePill', { dist: fmtUnits(m.dist), angle: fmtAngle(m.angle) }), sb, dir, keep, 'main');
+    const runs = runsAlong(filled(), a, b);
+    const crossTicks: XY[] = [];
+    const acrossLines: Array<[XY, XY]> = [];
+    runs.forEach((r, i) => {
+      crossTicks.push(r.from, r.to);
+      const f = sc(r.from), t = sc(r.to);
+      const at = { x: (f.x + t.x) / 2, y: (f.y + t.y) / 2 };
+      if (r.across) acrossLines.push([r.across.a, r.across.b]);
+      pills.add(fmtUnits(r.across ? r.across.width : r.along), at, dir, [...keep, f, t]);
+      if (i < ROWS - 8) list.push([sayLine('across', { n: i + 1 }), r.across ? sayLine('acrossValue', { across: fmtUnits(r.across.width), along: fmtUnits(r.along) }) : fmtUnits(r.along)]);
+    });
+    extraD.ends = seg(acrossLines);
+    const tan = segmentAngleAt(ed.contours, b, ed.tol);
+    if (tan) { list.push([sayLine('segment'), fmtAngle(tan.angle)]); const s = sc(tan.at); extraD.tan = tangentPath(s.x, s.y, tan.angle); }
     across(list, ed.contours, ed.glyph.width, null, null);
-    show(say('measure'), list, rule.b, { extra: [rule.a, rule.b] });
+    show(say('measure'), list, b, { a, b, extra: crossTicks });
+    return true;
+  };
+
+  const italicAngle = (): number => Number(ed.doc.italicAngle ?? 0) || 0;
+
+  const quickView = (): boolean => {
+    if (held || !at || !ed.glyph) return false;
+    const inTool = ed.tool.id === 'measure';
+    if (!inTool && !(alt && on && ed.tool.id !== 'hand')) return false;
+    const p = { x: at.x, y: at.y }, sp = { x: at.sx, y: at.sy };
+    const tan = segmentAngleAt(ed.contours, p, EDGE_PX / ed.camera.scale);
+    if (tan) {
+      const s = sc(tan.at);
+      extraD.tan = tangentPath(s.x, s.y, tan.angle);
+      const r = (tan.angle * Math.PI) / 180;
+      pills.add(sayLine('segmentPill', { angle: fmtAngle(tan.angle) }), s, { x: Math.cos(r), y: -Math.sin(r) }, [s, sp], 'main');
+      if (!inTool) altUsed = true;
+      marksOnly({});
+      return true;
+    }
+    const c = thickBand(filled(), p, [sp]);
+    if (!c) return false;
+    const ca = sc(c.a), cb = sc(c.b);
+    const stroke = { x: c.a.x - (c.b.y - c.a.y), y: c.a.y + (c.b.x - c.a.x) };
+    pills.add(sayLine('quickPill', { dist: fmtUnits(c.width), angle: fmtAngle(levelAngle(c.a, c.b)), slant: fmtSlant(c.a, stroke) }), sp, dirOf(c.a, c.b), [sp, ca, cb], 'main');
+    if (!inTool) altUsed = true;
+    marksOnly({ a: c.a, b: c.b });
     return true;
   };
 
@@ -296,9 +400,14 @@ export function mountMeasureHud(ed: Editor): void {
     if (frame) { cancelAnimationFrame(frame); frame = 0; }
     const name = ed.isOpen && ed.glyph ? `${ed.glyph.master}\u0000${ed.glyph.name}` : '';
     if (name !== glyphName) { glyphName = name; clearPins(); lastHit = null; rule = null; drag = null; }
-    if (!on || !ed.isOpen || !ed.glyph) { hide(); return; }
-    if (dragView() || ruleView() || hoverView() || selectionView()) return;
-    hide();
+    if (!ed.isOpen || !ed.glyph) { hide(); return; }
+    extraD = { centre: 'M0 0', ends: 'M0 0', tan: 'M0 0' };
+    bands.begin();
+    pills.begin(ed.camera.width, ed.camera.height);
+    const shown = ruleView() || (on && (dragView() || hoverView())) || quickView() || (on && selectionView());
+    bands.end();
+    pills.end();
+    if (!shown) hide();
   };
   const schedule = (): void => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
 
@@ -319,6 +428,11 @@ export function mountMeasureHud(ed: Editor): void {
   };
   const clearPins = (): void => { pinA = null; pinB = null; };
   const snapEnd = (x: number, y: number): XY => { const h = hitPoint(ed.contours, x, y, ed.tol); const p = h ? point(h) : null; return p ? { x: p.x, y: p.y } : { x, y }; };
+  const aimRule = (): void => {
+    if (!rule?.raw) return;
+    rule.fixed = shift ? constrain(rule.a, rule.raw, italicAngle()) : null;
+    rule.b = rule.fixed ? rule.fixed.b : snapEnd(rule.raw.x, rule.raw.y);
+  };
 
   ed.canvas.addEventListener('pointerdown', (e) => {
     clearPins();
@@ -334,7 +448,8 @@ export function mountMeasureHud(ed: Editor): void {
     const seg = hit ? null : hitSegment(base, f.x, f.y, ed.tol);
     const ref = hit ?? (seg ? { c: seg.c, i: seg.from } : null);
     drag = ref && ed.tool.id === 'select' ? { ref, base: copyContours(base), width: ed.glyph?.width ?? 0 } : null;
-    rule = ed.tool.id === 'measure' ? { a: snapEnd(f.x, f.y), b: null } : null;
+    shift = e.shiftKey;
+    rule = ed.tool.id === 'measure' ? { a: snapEnd(f.x, f.y), b: null, raw: null, fixed: null } : null;
     schedule();
   });
   ed.canvas.addEventListener('pointermove', (e) => {
@@ -344,20 +459,23 @@ export function mountMeasureHud(ed: Editor): void {
     at = { x: f.x, y: f.y, sx, sy };
     alt = e.altKey;
     if (held && alt && drag && on) altUsed = true;
-    if (held && rule) rule.b = snapEnd(f.x, f.y);
+    shift = e.shiftKey;
+    if (held && rule) { rule.raw = { x: f.x, y: f.y }; aimRule(); }
     hoverAt();
     schedule();
   });
   const lift = (): void => { if (!held) return; held = false; drag = null; dragShown = false; if (!hold) rule = null; schedule(); };
   ed.canvas.addEventListener('pointerup', lift);
   ed.canvas.addEventListener('pointercancel', lift);
-  ed.canvas.addEventListener('pointerleave', () => { at = null; lastHit = null; if (!held && !hold) { clearPins(); schedule(); } });
+  ed.canvas.addEventListener('pointerleave', () => { at = null; lastHit = null; if (!held && !hold) clearPins(); schedule(); });
   document.addEventListener('keydown', (e) => {
     if (!ed.isOpen) return;
     if (e.key === 'Alt') { if (!e.repeat) altUsed = false; if (!alt) { alt = true; clearPins(); hoverAt(); schedule(); } }
+    else if (e.key === 'Shift' && !shift) { shift = true; if (held && rule) { aimRule(); schedule(); } }
     else if (e.key === 'Escape' && (pinA || pinB || rule)) { clearPins(); rule = null; schedule(); }
   }, true);
   window.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift' && shift) { shift = false; if (held && rule) { aimRule(); schedule(); } return; }
     if (e.key !== 'Alt' || !ed.isOpen) return;
     alt = false;
     if (!hold) clearPins();
