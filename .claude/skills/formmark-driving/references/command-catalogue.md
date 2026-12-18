@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 271 tools an agent sees, each with whether it only reads.
-- Commands: the 264 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 274 tools an agent sees, each with whether it only reads.
+- Commands: the 267 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -282,6 +282,9 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `cmd_skin_preview` | yes | Answer the outline a glyph's skins draw for given skeleton points, without changing anything, as SVG path data with y up: for live previews while a skeleton is dragged. Only reads. Example arguments: {"name": "A"} |
 | `cmd_skin_remove` | no | Remove a skin from the font; the glyphs that used it keep their skeleton paths, open and unskinned. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"skin": "value"} |
 | `cmd_skin_set` | no | Change a skin; every glyph that uses it is redrawn. Width, angle and contrast given with master apply to that master only, so a skin can be heavier in a bold master; without master they are the values every other master uses. Caps, joins and the width profile are shared by every master. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"skin": "value"} |
+| `cmd_stems_auto` | no | Measure the stems of every glyph in a master and make the widths used most often its standard stems, named X1, X2 for vertical and Y1, Y2 for horizontal stems. With merge true, the stems already in the list stay and only widths not close to one of them are added. Run it again after drawing more glyphs to refine the list. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {} |
+| `cmd_stems_list` | yes | List a master's standard stems (named vertical stems on the x axis and horizontal stems on the y axis, in font units), whether they are stored or still measured automatically, and the widths measured most often across the font, proposed as standard stems. The same stems drive the canvas's stem suggestions, TrueType hinting and the CFF stem snap values. Only reads. Example arguments: {} |
+| `cmd_stems_set` | no | Set a master's standard stems as a list: each is {name, axis, width}, axis x for vertical stems (measured across, left to right) and y for horizontal stems. Alignment zones are kept as they are. An empty list keeps no standard stems. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"stems": "[{\"name\": \"X1\", \"axis\": \"x\", \"width\": 84}, {\"name\": \"Y1\", \"axis\": \"y\", \"width\": 72}]"} |
 
 ## Commands
 
@@ -551,3 +554,6 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `skin.preview` | Preview Skin | yes | `name` (string), `points` (string, optional), `master` (string, optional) | Answer the outline a glyph's skins draw for given skeleton points, without changing anything, as SVG path data with y up: for live previews while a skeleton is dragged. |
 | `skin.remove` | Remove Skin | no | `skin` (string) | Remove a skin from the font; the glyphs that used it keep their skeleton paths, open and unskinned. |
 | `skin.set` | Change Skin | no | `skin` (string), `new_name` (string, optional), `width` (number, optional), `angle` (number, optional), `contrast` (number, optional), `cap` (string, optional), `join` (string, optional), `profile` (string, optional), `clear_master` (boolean, optional), `master` (string, optional) | Change a skin; every glyph that uses it is redrawn. Width, angle and contrast given with master apply to that master only, so a skin can be heavier in a bold master; without master they are the values every other master uses. Caps, joins and the width profile are shared by every master. |
+| `stems.auto` | Auto Stems | no | `master` (string, optional), `all_masters` (boolean, optional), `most` (integer, optional), `merge` (boolean, optional) | Measure the stems of every glyph in a master and make the widths used most often its standard stems, named X1, X2 for vertical and Y1, Y2 for horizontal stems. With merge true, the stems already in the list stay and only widths not close to one of them are added. Run it again after drawing more glyphs to refine the list. |
+| `stems.list` | Standard Stems | yes | `master` (string, optional), `all_masters` (boolean, optional), `most` (integer, optional), `measure` (boolean, optional) | List a master's standard stems (named vertical stems on the x axis and horizontal stems on the y axis, in font units), whether they are stored or still measured automatically, and the widths measured most often across the font, proposed as standard stems. The same stems drive the canvas's stem suggestions, TrueType hinting and the CFF stem snap values. |
+| `stems.set` | Set Standard Stems | no | `stems` (string), `master` (string, optional), `all_masters` (boolean, optional) | Set a master's standard stems as a list: each is {name, axis, width}, axis x for vertical stems (measured across, left to right) and y for horizontal stems. Alignment zones are kept as they are. An empty list keeps no standard stems. |
