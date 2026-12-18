@@ -11,7 +11,7 @@ from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 from app.build import colour, hinting, tthint
 from app.core import config
 from app.build import varc as varc_table
-from app.doc import booleans, features, fmark, interp, model, paths, varc
+from app.doc import booleans, features, fmark, interp, model, paths, tthints, varc
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -81,11 +81,17 @@ def ufo_for(project: dict, master_index: int = 0, style: str | None = None):
         tops = sorted({int(v) for v in (info.get("xHeight"), info.get("capHeight"), info.get("ascender")) if v})
         zones = [-over, 0] + [z for t in tops for z in (t, t + over)]
         font.info.postscriptBlueValues = zones[:14]
+    own = tthints.loose_settings(project["masters"][master_index].get("ttHinting"))
+    if not font.info.postscriptStemSnapV and not font.info.postscriptStemSnapH and own and own["stems"]:
+        for axis, field in (("x", "postscriptStemSnapV"), ("y", "postscriptStemSnapH")):
+            widths = list(dict.fromkeys(round(s["width"]) for s in own["stems"] if s["axis"] == axis))[:12]
+            if widths:
+                setattr(font.info, field, widths)
     if not font.info.postscriptStemSnapV:
         v, h = _stems(project["masters"][master_index])
         if v:
             font.info.postscriptStemSnapV = [v]
-        if h:
+        if h and not font.info.postscriptStemSnapH:
             font.info.postscriptStemSnapH = [h]
     if ".notdef" not in font:
         g = font.newGlyph(".notdef")

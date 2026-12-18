@@ -176,6 +176,8 @@ def clean_settings(s) -> dict:
         stems.append({"name": name, "axis": axis, "width": outline._num(round(width, 2))})
     if len(zones) > MAX_ZONES or len(stems) > MAX_STEMS:
         raise ModelError("A master takes at most %d zones and %d stems." % (MAX_ZONES, MAX_STEMS))
+    if "zones" not in s:
+        return {"stems": stems}
     return {"zones": zones, "stems": stems}
 
 
@@ -268,7 +270,7 @@ _derived: dict = {}
 
 def effective(project: dict, i: int, revision=None) -> tuple:
     own = loose_settings(project["masters"][i].get("ttHinting"))
-    if own is not None:
+    if own is not None and "zones" in own:
         return own, False
     key = (id(project), revision, i)
     if revision is None or key not in _derived:
@@ -276,9 +278,25 @@ def effective(project: dict, i: int, revision=None) -> tuple:
             _derived.clear()
         value = derive(project, i)
         if revision is None:
-            return value, True
+            return ({"zones": value["zones"], "stems": own["stems"]} if own is not None else value), True
         _derived[key] = value
-    return copy.deepcopy(_derived[key]), True
+    value = copy.deepcopy(_derived[key])
+    if own is not None:
+        value["stems"] = own["stems"]
+    return value, True
+
+
+def standard_stems(project: dict, i: int, revision=None) -> tuple:
+    own = loose_settings(project["masters"][i].get("ttHinting"))
+    if own is not None:
+        return own["stems"], False
+    return effective(project, i, revision)[0]["stems"], True
+
+
+def set_stems(master: dict, stems: list) -> dict:
+    own = loose_settings(master.get("ttHinting"))
+    base = {"stems": stems} if own is None else {**own, "stems": stems}
+    return clean_settings(base)
 
 
 def blend(project: dict, scalars: list):
@@ -286,11 +304,12 @@ def blend(project: dict, scalars: list):
     if not any(own):
         return None
     first = next(s for s in own if s)
-    if not all(s and [(z["name"], z["axis"]) for z in s["zones"]] == [(z["name"], z["axis"]) for z in first["zones"]]
+    if not all(s and [(z["name"], z["axis"]) for z in s.get("zones", [])] == [(z["name"], z["axis"]) for z in first.get("zones", [])]
+               and ("zones" in s) == ("zones" in first)
                and [(t["name"], t["axis"]) for t in s["stems"]] == [(t["name"], t["axis"]) for t in first["stems"]] for s in own):
         return None
     out = copy.deepcopy(first)
-    for k, z in enumerate(out["zones"]):
+    for k, z in enumerate(out.get("zones", [])):
         z["pos"] = outline._num(round(sum(sc * s["zones"][k]["pos"] for sc, s in zip(scalars, own)), 2))
         z["overshoot"] = outline._num(round(sum(sc * s["zones"][k]["overshoot"] for sc, s in zip(scalars, own)), 2))
     for k, t in enumerate(out["stems"]):
