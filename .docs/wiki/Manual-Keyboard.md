@@ -46,6 +46,8 @@ Every key FormMark binds, from its command list (`frontend/src/ui/shortcuts.ts` 
 | Next or previous snap suggestion | `Tab`, `Shift+Tab` while dragging |
 | Snap to one kind only | `1` to `9` while dragging, `0` for all |
 | Measure the drag | hold `Alt` while dragging |
+| Thickness or segment angle under the pointer | Measure tool, or hold `Alt` |
+| Measure line at 0, 45, 90 degrees or the italic angle | Measure tool, hold `Shift` while dragging |
 | Constrain to horizontal or vertical | hold `Shift` while dragging |
 | Pan | `Space` and drag, the middle button, or scroll |
 | Zoom at the pointer | `Ctrl` and scroll |
