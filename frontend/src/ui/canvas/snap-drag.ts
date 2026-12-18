@@ -3,12 +3,14 @@ import { projectStore } from '../project-store';
 import { attrs, type Component, type Editor } from './editor';
 import { apply, type Contour, type Mat } from './geometry';
 import { onSnapSettings, snapSettings } from './snap-settings';
+import { standardStems } from './stem-store';
 import { contoursFromPath, type SnapCandidate, snapCandidates, type SnapKind, snapMetrics, type SnapWorld } from './snap-suggest';
 
 export const FORCE_KEYS: readonly SnapKind[] = ['grid', 'node', 'handle', 'extreme', 'stem', 'metric', 'guide', 'master', 'neighbour'];
 const FORCE_NAMES: Record<SnapKind, string> = { grid: 'grid point', node: 'node', handle: 'handle', extreme: 'extreme', stem: 'stem', metric: 'metric line', guide: 'guide', master: 'point of another master', neighbour: 'neighbour alignment' };
 
 export const SUGGEST_PX = 8;
+const STRONG: ReadonlySet<SnapKind> = new Set(['node', 'handle', 'metric', 'guide']);
 const HINT_TICK = 14;
 const RING = 6;
 const MAX_MASTERS = 8;
@@ -137,6 +139,7 @@ export class SnapDrag {
       masterNames: this.cache.masterNames,
       name: g?.name,
       upm: ed.upm,
+      standard: standardStems(),
       ...(anchor ? { anchor } : {}),
     };
     this.list = []; this.chosen = null; this.pinned = null; this.force = null; this.at = null;
@@ -159,6 +162,11 @@ export class SnapDrag {
     const kept = this.pinned ? this.list.find((c) => this.id(c) === this.pinned) : undefined;
     if (!kept) this.pinned = null;
     this.chosen = kept ?? this.list[0] ?? null;
+    const std = kept ? undefined : this.list.find((c) => (c.parts ?? [c]).some((p) => p.standard));
+    if (std && std !== this.chosen) {
+      const ax = (std.parts ?? [std]).find((p) => p.standard)!.x !== null ? 'x' : 'y';
+      if (!(this.chosen?.parts ?? (this.chosen ? [this.chosen] : [])).some((p) => STRONG.has(p.kind) && p[ax] !== null)) this.chosen = std;
+    }
     this.paint();
     const c = this.chosen;
     return { x: c?.x ?? Math.round(x), y: c?.y ?? Math.round(y) };
@@ -186,6 +194,22 @@ export class SnapDrag {
   }
 
   get forced(): SnapKind | null { return this.force; }
+
+  holds(): { x: boolean; y: boolean } {
+    if (this.pinned !== null || this.force !== null) return { x: true, y: true };
+    const out = { x: false, y: false };
+    for (const part of this.chosen ? this.chosen.parts ?? [this.chosen] : []) {
+      if (part.standard) return { x: true, y: true };
+      if (!STRONG.has(part.kind)) continue;
+      if (part.x !== null) out.x = true;
+      if (part.y !== null) out.y = true;
+    }
+    return out;
+  }
+
+  cede(x: boolean, y: boolean): void {
+    if ((this.chosen?.parts ?? (this.chosen ? [this.chosen] : [])).some((p) => (x && p.x !== null) || (y && p.y !== null))) attrs(this.host, { visibility: 'hidden' });
+  }
 
   private paint(): void {
     const cam = this.ed.camera;

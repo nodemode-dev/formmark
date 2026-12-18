@@ -58,7 +58,8 @@ With Quick Measurements on (View, Quick Measurements, Ctrl or Command, Shift and
 
 - Point at one point, then at another, to read the distance between them, the angle and dx and dy. Hold Alt (Option on a Mac) to keep the first point and measure several points from it.
 - Hold Alt while dragging a node, a handle or a contour's edge to read the offset from where the drag began, the stem and bar the point makes and how much they changed, and the change in both sidebearings. On an edge, press Alt after the drag has started, since Alt and a click on an edge adds a point.
-- The Measure tool (M) gives the same readout, its ends caught by the points under the pointer.
+- The Measure tool (M) gives the same readout, its ends caught by the points under the pointer, plus the slant of the line from the vertical and, for every stem the line crosses, the true thickness of that stem across it and the length the line runs inside it. Hold Shift while dragging to keep the line at 0, 45 or 90 degrees or at the font's italic angle. Every figure is in font units, in labels that stay the same size at any zoom and sit beside the line, never on the point measured. The line goes away when you let go.
+- With the Measure tool, or holding Alt in any other tool, point inside the fill to read the thickness under the pointer between the two nearest sides, its angle and the slant of the stroke. The segment under the pointer is shaded from thin (blue) to thick (red), with its centre line and its thickness at both ends. Point at an outline instead to read the angle of that segment.
 - With two or more points selected, their width and height stay on screen; with two on-curve points across a stem, the stem too.
 - Every readout also compares across the font: the offset to the nearest metric line, cap height to x-height, the same point in up to two other masters with their stem, and the stem and sidebearings of up to two related glyphs (the ones typed in Context, otherwise n and o, H and O, or zero and one).
 
@@ -69,6 +70,19 @@ The readout sits over the canvas and never moves anything around it. Preferences
 - View in the inspector: Outline, Fill or Preview, node size, grid and snap. FormMark remembers these.
 - Context in the bar draws other glyphs beside this one: type `nn@nn` to see the glyph between two n's, or **/a/b** for glyphs by name.
 - Tracing image: Place image puts a picture from your computer behind the glyph, the em high, with opacity and size; unlock it to drag it into place. It stays on this computer and is not saved in the project.
+
+## Standard stems
+
+Each master keeps a list of standard stems: vertical stems (measured across, on x) and horizontal stems (measured up, on y), each with a name like X1 and a width in font units. Until you change them they are measured from the outlines. The Stems section of the inspector lists them; type a name or a width to change one, the plus beside Vertical or Horizontal adds one as wide as the selected (or first) stem of the glyph, and Auto stems learns the most common widths of the master from its glyphs (Font, Auto Stems does the same). Draw more and press Auto stems again to refine the list.
+
+With Suggest stems on (View, Stem Suggestions):
+
+- A green mark sits in the middle of every stem of the glyph that is exactly a standard stem.
+- A stem within 8 percent of a standard stem gets a dashed mark and a label like 60 to 64 X1; click the label to make the stem that wide. The inner side moves; Alt and click moves the outer side. Fit glyph (Glyph, Fit Stems to Standard Stems) fits every such stem at once. Nothing changes until you click, and Undo takes it back.
+- The rectangle tool snaps its width and height to a standard stem when they come within 8 pixels of one; hold Ctrl or Command to draw without snapping.
+- Dragging a point across a stem suggests the standard widths with the other snap suggestions.
+
+Font, Stem Analytics shows a histogram of every stem in the font per master, marks the standard stems under it, and offers the most common widths: Add vertical 60 adds one, Use dominant widths replaces the list. The standard stems are also the TrueType hinting stems (Font, TrueType Zones and Stems) and, when Font Info has no stem values of its own, the CFF stem snap values of built OTF fonts. Agents use `stems.list`, `stems.set` and `stems.auto`.
 
 ## Copy and paste
 

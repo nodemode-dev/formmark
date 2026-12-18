@@ -274,7 +274,10 @@
       "cmd_skin_list",
       "cmd_skin_preview",
       "cmd_skin_remove",
-      "cmd_skin_set"
+      "cmd_skin_set",
+      "cmd_stems_auto",
+      "cmd_stems_list",
+      "cmd_stems_set"
     ],
     "read_only": [
       "formmark_get_doc",
@@ -371,7 +374,8 @@
       "cmd_selection_get",
       "cmd_selection_list",
       "cmd_skin_list",
-      "cmd_skin_preview"
+      "cmd_skin_preview",
+      "cmd_stems_list"
     ],
     "approval_gated": [
       "formmark_batch",
@@ -549,7 +553,9 @@
       "cmd_skin_clear",
       "cmd_skin_expand",
       "cmd_skin_remove",
-      "cmd_skin_set"
+      "cmd_skin_set",
+      "cmd_stems_auto",
+      "cmd_stems_set"
     ],
     "transports": [
       "stdio",

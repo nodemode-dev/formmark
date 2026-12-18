@@ -2,7 +2,7 @@ export interface GlyphSummary { name: string; unicodes: string[]; width: number;
 export interface GlyphPreview extends GlyphSummary { path: string; layers?: Array<{ path: string; colour: string }> }
 export interface ProjectDoc {
   open: boolean; revision: number; dirty?: boolean; path?: string | null; recent?: string[]; restored?: boolean;
-  kind?: 'icons' | 'font'; name?: string; unitsPerEm?: number; ascender?: number; descender?: number; xHeight?: number | null; capHeight?: number | null;
+  kind?: 'icons' | 'font'; name?: string; unitsPerEm?: number; ascender?: number; descender?: number; xHeight?: number | null; capHeight?: number | null; italicAngle?: number | null;
   masters?: Array<{ name: string; location: Record<string, number> }>; instances?: Array<{ name: string; location: Record<string, number>; static: boolean; variable: boolean }>; glyphCount?: number; glyphs?: GlyphSummary[]; grid?: number | null;
   iconStyle?: IconStyle | null;
 }

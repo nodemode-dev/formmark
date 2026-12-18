@@ -17,6 +17,8 @@ const CANVAS: Array<[string, string]> = [
   ['Snap to one kind only: grid, nodes, handles, extremes, stems, metrics, guides, other masters, neighbours', '1 to 9 while dragging, 0 for all'],
   ['Measure the drag: offset, stem and sidebearing change', `Hold ${ALT} while dragging`],
   ['Measure between two points', `Point at one, then the other; hold ${ALT} to measure from the first`],
+  ['Thickness under the pointer, or the angle of the segment under it', `Measure tool (M), or hold ${ALT} in any tool`],
+  ['Measure line at 0, 45 or 90 degrees or the italic angle', 'Measure tool, hold Shift while dragging'],
   ['Constrain to horizontal or vertical', 'Hold Shift while dragging'],
   ['Pan', 'Space and drag, middle button, or scroll'],
   ['Zoom at the pointer', `${MOD} and scroll`],

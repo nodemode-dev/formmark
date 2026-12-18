@@ -200,6 +200,7 @@ def summary(project: dict | None) -> dict:
         "open": True, "kind": project["kind"], "name": project["name"], "unitsPerEm": first["info"].get("unitsPerEm", 1000),
         "ascender": first["info"].get("ascender", 0), "descender": first["info"].get("descender", 0),
         "xHeight": first["info"].get("xHeight"), "capHeight": first["info"].get("capHeight"),
+        "italicAngle": first["info"].get("italicAngle"),
         "masters": [{"name": m["name"], "location": m["location"]} for m in project["masters"]],
         "axes": copy.deepcopy(project["axes"]), "glyphCount": len(project["glyphOrder"]),
         "instances": copy.deepcopy(project.get("instances") or []),

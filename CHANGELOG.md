@@ -2,6 +2,36 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.20.0
+
+Moving a whole contour from its selection box, Match Measurements while dragging, angles and thickness in Quick Measurements, and standard stems with stem suggestions. This finishes issue #25.
+
+For the person using it:
+
+- **Move from the box:** press anywhere inside a selected contour's box and drag to move the whole selection, with snapping, Shift to keep to one axis and one undo step. The corner and edge grips still scale, and the pointer shows the move cursor over the box.
+- **Match Measurements:** while you drag a point, a handle or whole contours, FormMark offers what is already in the glyph: the same stem width (slanted stems too), the same angle as another straight edge or handle, the same gap between contours, or a line-up with another contour's left, right, centre, top, bottom or middle. Each shows a green guide with a label like "= 122" or "= 74.9°". It only pulls within 5 pixels, never forces a position, and gives way to node, handle, metric and guide snaps, Shift and a standard stem; hold Ctrl or Command to place freely, or turn it off in View, Match Measurements.
+- **Angles in Quick Measurements:** the Measure tool and the point to point readout give the angle of the line and its slant from the vertical, beside distance, dx and dy. Every stem the line crosses gets its true thickness across the stem and the length the line runs inside it, and Shift keeps the line at 0, 45, 90 or 135 degrees or at the font's italic angle.
+- **Thickness under the pointer:** with the Measure tool, or holding Alt in any tool, point inside the fill to read the thickness between the two nearest sides, its angle and the stroke's slant, with the thickness at both ends of the segment, its centre line and a thin to thick colour band. Point at an outline to read that segment's angle.
+- **Standard stems:** each master keeps named vertical and horizontal stem widths, the same list TrueType hinting uses. The Stems section of the inspector lists, renames, resizes, adds and removes them, and Auto stems (also Font, Auto Stems) learns the most common widths of the master. Font, Stem Analytics marks them under each histogram and adds the dominant widths with one click.
+- **Stem suggestions:** with View, Stem Suggestions on, stems that match a standard stem get a green mark, and stems within 8 percent get a label like "60 to 64 X1" that fits the stem with a click (Alt moves the outer side). Fit glyph (Glyph, Fit Stems to Standard Stems) fits them all. The rectangle tool snaps its width and height to a standard stem while you draw, and dragging a point across a stem offers the standard widths first.
+- **Fonts:** built OTF fonts take the standard stems as their CFF stem snap values (StdVW and StdHW) when Font Info has none.
+
+### Fixed
+- Pressing inside a selected contour's box no longer clears the selection and starts a new marquee.
+- The Measure tool's line and labels no longer drift on zoom or pan, stay on screen after release, label the gaps between stems as stems, or sit on top of the measured points.
+- Editing a master's stems no longer freezes its alignment zones at the values measured then.
+
+### Known issues
+- When the measuring line's end is off the canvas, its main label sits at the canvas edge and can be under the readout panel.
+- View, Match Measurements and View, Stem Suggestions report their state with a notice; the menu shows no check mark yet.
+- Fit glyph measures every stem before the first fit, so two stems that share an edge point fit only once.
+
+For developers:
+
+- New engine commands, each with its MCP tool and command line entry: `stems.list`, `stems.set`, `stems.auto`. The project summary carries `italicAngle`. The engine lists 267 commands.
+- New window modules: `ui/canvas/snap-match.ts` (Match Measurements), `ui/canvas/measure-line.ts` (the Measure tool's geometry), `ui/canvas/stem-standard.ts` and `ui/canvas/stem-store.ts` (standard stems). One order for what a drag suggests: strong snaps, Shift and steering, then a standard stem, then a match, then the weaker snaps.
+- No new dependencies.
+
 ## 0.19.0
 
 TrueType hinting by hand with FormMark's own autohinter and preview, variable components, glyph axes and skins, drawing and tracing tools, Python scripting, action sets and batch export, and live booleans and delta transforms. This finishes issue #19.

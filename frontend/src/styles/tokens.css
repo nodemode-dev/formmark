@@ -45,6 +45,8 @@
   --warn: #fbbf24;
   --danger: #ef4444;
   --danger-text: #fca5a5;
+  --measure-thin: #3b82f6;
+  --measure-thick: #ef4444;
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);

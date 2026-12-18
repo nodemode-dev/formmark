@@ -10,6 +10,7 @@ export interface SnapCandidate {
   label: string;
   from?: { x: number; y: number };
   parts?: SnapCandidate[];
+  standard?: true;
 }
 export interface SnapWorld {
   grid: number;
@@ -24,11 +25,12 @@ export interface SnapWorld {
   masterNames?: string[];
   name?: string;
   upm?: number;
+  standard?: { name: string; axis: 'x' | 'y'; width: number }[];
 }
 export interface SnapOptions { enabled: Set<SnapKind>; radiusUnits: number; force?: SnapKind | null; max?: number }
 
 type XY = { x: number; y: number };
-interface Line { v: number; kind: SnapKind; rank: number; label: string; from?: XY }
+interface Line { v: number; kind: SnapKind; rank: number; label: string; from?: XY; standard?: true }
 interface Spot { x: number; y: number; kind: SnapKind; rank: number; label: string }
 export interface PreparedSnap { grid: number; xs: Line[]; ys: Line[]; xv: Float64Array; yv: Float64Array; spots: Spot[]; sx: Float64Array; masters: Spot[] }
 
@@ -50,6 +52,8 @@ const TEXT: Record<string, string> = {
   'stem.edge.y': 'y = stem edge',
   'stem.width.x': 'x = stem {w} of {g}',
   'stem.width.y': 'y = stem {w} of {g}',
+  'stem.standard.x': 'x = standard stem {n} {w}',
+  'stem.standard.y': 'y = standard stem {n} {w}',
   'neighbour.stem.x': 'x = stem of {g}',
   'neighbour.stem.y': 'y = stem of {g}',
   'neighbour.extreme.x': 'x = extreme of {g}',
@@ -387,6 +391,7 @@ export function prepareSnapWorld(world: SnapWorld): PreparedSnap {
         if (!p || seen.has(p)) continue;
         seen.add(p);
         const side = e.at >= p.at ? 1 : -1;
+        for (const s of world.standard ?? []) if (id.endsWith(s.axis)) into.push({ v: round(p.at + side * s.width), kind: 'stem', rank: RANK.stem, label: snapText(`stem.standard.${s.axis}`, { n: s.name, w: s.width }), from: p.mid, standard: true });
         for (const f of fam) line(into, p.at + side * f.w, 'stem', snapText(id, { w: f.w, g: f.g }), p.mid);
       }
     }
@@ -466,7 +471,7 @@ export function snapCandidatesIn(x: number, y: number, prep: PreparedSnap, opts:
   for (let k = lower(prep.sx, x - r); k < prep.sx.length && prep.sx[k] <= x + r; k++) spot(prep.spots[k]);
   for (const m of prep.masters) spot(m);
   const single = (h: Hit, axis: 'x' | 'y'): SnapCandidate => ({
-    kind: h.line.kind, x: axis === 'x' ? h.line.v : null, y: axis === 'y' ? h.line.v : null, dist: h.d, label: h.line.label, ...(h.line.from ? { from: h.line.from } : {}),
+    kind: h.line.kind, x: axis === 'x' ? h.line.v : null, y: axis === 'y' ? h.line.v : null, dist: h.d, label: h.line.label, ...(h.line.from ? { from: h.line.from } : {}), ...(h.line.standard ? { standard: true as const } : {}),
   });
   const singles: SnapCandidate[] = [...hx.map((a) => single(a, 'x')), ...hy.map((b) => single(b, 'y'))];
   if (hx.length && hy.length) {
@@ -496,4 +501,12 @@ export function snapCandidatesIn(x: number, y: number, prep: PreparedSnap, opts:
 
 export function snapCandidates(x: number, y: number, world: SnapWorld, opts: SnapOptions): SnapCandidate[] {
   return snapCandidatesIn(x, y, prepareSnapWorld(world), opts);
+}
+
+export interface FoundStem { axis: 'x' | 'y'; a: number; b: number; lo: number; hi: number; aKeys: string[]; bKeys: string[] }
+
+export function findStems(contours: Contour[], span: number): FoundStem[] {
+  const r = analyse(contours, null, span);
+  const map = (s: Stem, axis: 'x' | 'y'): FoundStem => ({ axis, a: s.a.at, b: s.b.at, lo: Math.max(s.a.lo, s.b.lo), hi: Math.min(s.a.hi, s.b.hi), aKeys: s.a.keys, bKeys: s.b.keys });
+  return [...r.vStems.map((s) => map(s, 'x')), ...r.hStems.map((s) => map(s, 'y'))];
 }

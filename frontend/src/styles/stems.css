@@ -1,0 +1,22 @@
+.ui-stemstd-pill { stroke-width: 1; pointer-events: none; }
+.ui-stemstd-pill.is-match { fill: color-mix(in srgb, var(--ok) 55%, transparent); stroke: var(--ok); }
+.ui-stemstd-pill.is-near { fill: color-mix(in srgb, var(--warn) 18%, transparent); stroke: var(--warn); stroke-dasharray: 3 2; }
+.ui-stemstd-chip { cursor: pointer; pointer-events: all; }
+.ui-stemstd-chip rect { fill: var(--bg-primary); stroke: var(--warn); stroke-width: 1; }
+.ui-stemstd-chip text { fill: var(--warn); font-size: var(--fs-11); font-family: var(--font-mono); }
+.ui-stemstd-chip:hover rect { fill: color-mix(in srgb, var(--warn) 20%, var(--bg-primary)); }
+.ui-stemstd-chip.is-match { cursor: default; pointer-events: none; }
+.ui-stemstd-chip.is-match rect { stroke: var(--ok); }
+.ui-stemstd-chip.is-match text { fill: var(--ok); }
+.ui-stemstd-chip.is-live { pointer-events: none; }
+.ui-stemstd-group { display: grid; gap: var(--space-1); }
+.ui-stemstd-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: var(--fs-11); }
+.ui-stemstd-head .ui-icon-btn, .ui-stemstd-row .ui-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
+.ui-stemstd-list { display: grid; gap: var(--space-1); }
+.ui-stemstd-list:empty { display: none; }
+.ui-stemstd-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--space-1); align-items: center; }
+.ui-stemstd-row .ui-input { height: var(--ctl-sm); min-width: 0; font-variant-numeric: tabular-nums; }
+[data-part="stems"] .ui-insp-note { min-height: 2.8em; }
+.ui-stem-std { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.ui-stem-std .ui-btn { height: var(--ctl-sm); padding: 0 var(--space-2); }
+.ui-stem-std-mark { stroke: var(--ok); stroke-width: 2; fill: none; }
