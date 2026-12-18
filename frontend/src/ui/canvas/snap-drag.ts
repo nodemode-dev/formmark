@@ -10,6 +10,7 @@ export const FORCE_KEYS: readonly SnapKind[] = ['grid', 'node', 'handle', 'extre
 const FORCE_NAMES: Record<SnapKind, string> = { grid: 'grid point', node: 'node', handle: 'handle', extreme: 'extreme', stem: 'stem', metric: 'metric line', guide: 'guide', master: 'point of another master', neighbour: 'neighbour alignment' };
 
 export const SUGGEST_PX = 8;
+const STRONG: ReadonlySet<SnapKind> = new Set(['node', 'handle', 'metric', 'guide']);
 const HINT_TICK = 14;
 const RING = 6;
 const MAX_MASTERS = 8;
@@ -188,6 +189,21 @@ export class SnapDrag {
   }
 
   get forced(): SnapKind | null { return this.force; }
+
+  holds(): { x: boolean; y: boolean } {
+    if (this.pinned !== null || this.force !== null) return { x: true, y: true };
+    const out = { x: false, y: false };
+    for (const part of this.chosen ? this.chosen.parts ?? [this.chosen] : []) {
+      if (!STRONG.has(part.kind)) continue;
+      if (part.x !== null) out.x = true;
+      if (part.y !== null) out.y = true;
+    }
+    return out;
+  }
+
+  cede(x: boolean, y: boolean): void {
+    if ((this.chosen?.parts ?? (this.chosen ? [this.chosen] : [])).some((p) => (x && p.x !== null) || (y && p.y !== null))) attrs(this.host, { visibility: 'hidden' });
+  }
 
   private paint(): void {
     const cam = this.ed.camera;

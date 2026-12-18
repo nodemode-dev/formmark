@@ -1,0 +1,5 @@
+.ui-match { pointer-events: none; }
+.ui-match-guide { fill: none; stroke: var(--ok); stroke-width: 1; stroke-dasharray: 4 3; }
+.ui-match-bar { fill: none; stroke: var(--ok); stroke-width: 1.5; }
+.ui-match-ref { fill: none; stroke: var(--ok); stroke-opacity: 0.55; stroke-width: 1.5; stroke-dasharray: 2 2; }
+.ui-match-label { fill: var(--ok); font-family: var(--font-mono); font-size: var(--fs-11); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg-primary); stroke-width: 3px; }
