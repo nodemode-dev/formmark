@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## No WMI question at start, run mcp, and a start that says where it hangs · 0.21.0 (engine_start.py, formmark_engine.py, app/core/runtime.py)
+
+`engine_start.py` is the family's file, the same in every Form app; change it only for all of them. Python 3.12's `platform` module asks WMI on Windows with no time limit, so on a PC whose WMI never answers the engine hung before its first line and the window never opened (FormWav 2.48.5 found it). `prepare()` is the first call in `main`, before any app import: it takes that question away (for `platform.machine()` in `app/build/hinting.py` too), and turns `run mcp`, `mcp`, `--mcp` and `--mcp-stdio` into the command line's own `mcp`. `run mcp --check` starts the server as a child, asks initialize and tools/list, and prints one JSON line. The catalogue has no command named `mcp`, so `run NAME` keeps its meaning.
+
+The log file now opens right after the data folder is claimed, with the line "engine starting", since `watch_start` needs a log to write to while the imports run: after 30 seconds without a running server it names the line the start is on. The server's own start opens the log a second time ("engine started") because uvicorn's configuration resets its loggers' handlers; `start_logging` drops the first handler before it adds the next.
+
 ## The project summary carries the italic angle · 0.20.0 (app/doc/model.py)
 
 Issue #25. The window's Measure tool keeps its line at the font's italic angle when Shift is held, so `summary` now sends the first master's `italicAngle` beside the x-height and cap height it already sent. It is the UFO value as stored (negative leans right) or null when unset; nothing else reads it.

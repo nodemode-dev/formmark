@@ -135,7 +135,8 @@ Three demo projects open from Home as unsaved copies, and `assets/demo/web/index
 The window, the command line and the MCP server call the same command catalogue, so what you can click an agent can run.
 
 ```sh
-./formmark mcp                       # the MCP server on stdio
+./formmark run mcp                   # the MCP server on stdio (mcp alone works too)
+./formmark run mcp --check           # one line: the version and how many tools it offers
 ./formmark cli help                  # the command line over the same catalogue
 ./formmark cli batch steps.json      # many commands as one undo step
 ./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode

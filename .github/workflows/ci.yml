@@ -48,12 +48,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
       - name: Install
         run: |
           python -m pip install pip==26.3
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Compile every module
-        run: python -m compileall -q app formmark_engine.py
+        run: python -m compileall -q app engine_start.py formmark_engine.py
       - name: Self check
         run: python formmark_engine.py --selfcheck
       - name: Window authority and MCP tests
@@ -118,7 +122,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - name: Install the engine
         run: setup/install_backend
+      - name: The MCP server answers by the family's one command
+        run: ./formmark run mcp --check
       - name: Check the catalogue, the manifest, the references and the mirrors
         run: ./formmark agents check

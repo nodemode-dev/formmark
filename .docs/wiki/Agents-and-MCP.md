@@ -30,7 +30,7 @@ When an agent changes a glyph and you have not touched the window for a couple o
 
 | Transport | Where | Who uses it |
 | --- | --- | --- |
-| stdio | `./formmark mcp` (`setup/mcp`, and its Windows batch twin), which starts or finds the engine | Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build as set up by `./formmark agents install` |
+| stdio | `./formmark run mcp` (`setup/mcp`, and its Windows batch twin; `mcp` alone works too), or `formmark-engine run mcp` from an installed app; it finds the running engine or works alone. `run mcp --check` prints one line with the version and the number of tools | Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build as set up by `./formmark agents install` |
 | Streamable HTTP | the engine's `/mcp` route on `127.0.0.1:8440` (`FORMMARK_PORT`) | the dock's tabs, each with its own key in an environment variable; no config file holds a key |
 
 The full tool list (168 tools, three prompts, five kinds of resource) is on [[MCP-Tools]].
