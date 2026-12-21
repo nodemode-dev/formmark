@@ -25,6 +25,7 @@
     "allow-set-window-title",
     "allow-ui-scale-get",
     "allow-ui-scale-set",
+    "allow-window-store-set",
     "core:webview:allow-set-webview-zoom",
     "core:window:allow-set-min-size",
     "allow-take-open-paths",
