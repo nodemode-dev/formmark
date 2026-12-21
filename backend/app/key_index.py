@@ -7,6 +7,9 @@ import threading
 from app import form_secrets
 from app.core import config
 
+ADOPTED = ".adopted"
+
+_asked = {"once": False}
 _held: dict[str, str] = {}
 _lock = threading.RLock()
 
@@ -73,15 +76,22 @@ def delete(name: str) -> None:
 
 
 def summary(name: str) -> tuple[bool, str]:
+    if not _asked["once"]:
+        _asked["once"] = True
+        try:
+            adopt()
+        except (form_secrets.SecretsError, OSError):
+            pass
     e = _read().get(name)
     return isinstance(e, dict), str(e.get("last4", "")) if isinstance(e, dict) else ""
 
 
 def adopt() -> None:
-    """Once, when the person opens the key settings: keys saved before keys.json existed get an entry. Reads names only."""
+    """Keys saved before keys.json existed get an entry, once per install. Reads names only."""
     with _lock:
-        if not _path().exists():
-            _write({name: {"last4": ""} for name in form_secrets.names()})
+        d = _read()
+        if d.get(ADOPTED) is not True:
+            _write({**{name: {"last4": ""} for name in form_secrets.names()}, **d, ADOPTED: True})
 
 
 def store() -> str:
