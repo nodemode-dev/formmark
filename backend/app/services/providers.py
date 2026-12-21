@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-from app import form_secrets
+from app import form_secrets, key_index
 from app.core import config
 
 ANTHROPIC_VERSION = "2023-06-01"
@@ -172,17 +172,18 @@ def start_keys() -> None:
         _keys_ready["done"] = True
 
 
-def _secrets():
+def _keys():
     start_keys()
-    return form_secrets
+    key_index.adopt()
+    return key_index
 
 
 def where_kept() -> str:
     try:
-        where = _secrets().where()
-    except (ProviderError, form_secrets.SecretsError) as exc:
+        start_keys()
+    except ProviderError as exc:
         return f"Keys cannot be kept right now: {exc}"
-    if where["store"] == "system":
+    if key_index.store() == "system":
         return "Keys are kept in this computer's keychain and are sent only to the address of their own provider."
     if config.on_android():
         return "Keys are kept in an encrypted file in FormMark's own storage, its key held by the Android Keystore, and are sent only to the address of their own provider."
@@ -197,33 +198,34 @@ def key_set(pid: str, key: str) -> None:
     if not key or any(c.isspace() for c in key) or len(key) > 4096:
         raise ProviderError("That does not look like a key.")
     try:
-        _secrets().set(key_ref(pid), key)
+        _keys().put(key_ref(pid), key)
     except form_secrets.SecretsError as exc:
         raise ProviderError(f"The key was not saved: {exc}") from None
 
 
 def key_clear(pid: str) -> None:
     try:
-        _secrets().delete(key_ref(pid))
+        _keys().delete(key_ref(pid))
     except form_secrets.SecretsError as exc:
         raise ProviderError(f"The key was not removed: {exc}") from None
 
 
 def _key(pid: str) -> str | None:
     try:
-        return _secrets().get(key_ref(pid))
+        return _keys().get(key_ref(pid))
     except form_secrets.SecretsError as exc:
         raise ProviderError(f"The saved key for this provider cannot be read: {exc}") from None
 
 
 def key_views(data: dict) -> list[dict]:
-    out = []
+    out, error = [], None
+    try:
+        _keys()
+    except (ProviderError, form_secrets.SecretsError) as exc:
+        error = str(exc)
     for p in data["list"]:
-        try:
-            key, error = _key(p["id"]), None
-        except ProviderError as exc:
-            key, error = None, str(exc)
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, **({"error": error} if error else {})})
+        present, last4 = key_index.summary(key_ref(p["id"]))
+        out.append({"id": p["id"], "present": present, "last4": last4 or None, **({"error": error} if error else {})})
     return out
 
 

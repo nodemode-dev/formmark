@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Key status never opens the keychain, and the window's marks live in the data folder · 0.21.0 (app/key_index.py, app/core/window_flags.py, app/services/providers.py, app/routers/system.py)
+
+`GET /api/providers` read every provider's key to say whether it was kept, so opening Preferences could raise a keychain prompt on a Mac. `key_index.py` is the family's wrapper round `form_secrets.py` (which stays unchanged): `keys.json` lists the names kept and their last four characters, never a key, and status answers come from it. A key is read only when a feature uses it, then held for the session. `_keys()` calls `adopt()` first, once: keys saved before `keys.json` existed are listed by name from the store's own index (their last four characters show after the next use). Without that call before the first `get` or `put`, the file would start with one name and hide the others.
+
+`window_flags.py` keeps yes-or-no marks in `window-flags.json`, read and written by `/api/window/flags` with the window key. It holds one mark, whether the agent dock's tour has been shown; the page's own storage belongs to one port, so a new port brought the tour back.
+
 ## No WMI question at start, run mcp, and a start that says where it hangs · 0.21.0 (engine_start.py, formmark_engine.py, app/core/runtime.py)
 
 `engine_start.py` is the family's file, the same in every Form app; change it only for all of them. Python 3.12's `platform` module asks WMI on Windows with no time limit, so on a PC whose WMI never answers the engine hung before its first line and the window never opened (FormWav 2.48.5 found it). `prepare()` is the first call in `main`, before any app import: it takes that question away (for `platform.machine()` in `app/build/hinting.py` too), and turns `run mcp`, `mcp`, `--mcp` and `--mcp-stdio` into the command line's own `mcp`. `run mcp --check` starts the server as a child, asks initialize and tools/list, and prints one JSON line. The catalogue has no command named `mcp`, so `run NAME` keeps its meaning.
