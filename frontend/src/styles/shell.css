@@ -10,7 +10,7 @@ button { font: inherit; }
   --ui-dock-h: 0px;
   --ui-dock-w: 0px;
   display: grid;
-  grid-template-columns: var(--panel-w) minmax(0, 1fr) var(--ui-dock-w);
+  grid-template-columns: var(--side-w, var(--panel-w)) minmax(0, 1fr) var(--ui-dock-w);
   grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--ui-dock-h) var(--status-h);
   height: 100%;
   overflow: clip;

@@ -225,6 +225,6 @@ function setVal(node: HTMLElement, name: string, v: string): void {
 
 let dialog: AxesDialog | null = null;
 commands.add({
-  id: 'font.axes_dialog', title: 'Axes and Masters...', summary: 'Axes with mappings, masters and where they sit, named instances, alternate and intermediate layers, STAT names and the compatibility check with fixes.', icon: 'settings', group: 'Font', keys: 'Mod+Alt+A',
+  id: 'font.axes_dialog', title: 'Axes and Masters...', summary: 'Axes with mappings, masters and where they sit, named instances, alternate and intermediate layers, STAT names and the compatibility check with fixes.', icon: 'sliders', group: 'Font', keys: 'Mod+Alt+A',
   enabled: () => projectStore.doc.open, run: () => { dialog ??= new AxesDialog(); dialog.show(); },
 });

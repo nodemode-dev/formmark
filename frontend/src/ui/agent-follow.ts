@@ -68,6 +68,7 @@ window.setInterval(report, REPORT_MS);
 
 commands.add({
   id: 'view.follow_agents', title: 'Follow Agents', summary: 'Turn on or off whether the window shows each glyph an agent changes, when you are not working in it.', icon: 'terminal', group: 'View',
+  checked: () => follow,
   run: () => {
     follow = !follow;
     store(KEY, follow ? 'on' : 'off');

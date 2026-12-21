@@ -2,6 +2,7 @@ import { onShellMounted } from './app';
 import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockErrorKind, DockKind, DockTerminal } from './dock/adapter';
 import { Dock } from './dock/dock';
 import { openOutsideAgents } from './dock-outside';
+import { showDockTourAgain, tourMayStart, watchDockTour } from './dock-tour';
 import { ApiError, keyHeaders } from './io/api';
 import { chatApi, chatSocket } from './io/chat-api';
 import { live } from './io/live';
@@ -13,6 +14,7 @@ import { holdPageFocus } from './ui/dock-focus';
 import { el, isMac, setAttr, setClass } from './ui/dom';
 
 const DOCK_KEYS = 'Mod+J';
+const DOCK_STORE = 'formmark.agentDock';
 
 const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
   if (!isMac) return false;
@@ -20,6 +22,7 @@ const windowKeyFromTerminal = (e: KeyboardEvent): boolean => {
   return /^Mod\+[^+]+$/.test(combo) && commands.forCombo(combo) !== undefined;
 };
 import { ICONS, icon } from './ui/icons';
+import { notice, noticeError } from './ui/notice';
 import { onTheme } from './ui/themes';
 import { ASSISTANT, mountAssistant } from './ui/assistant';
 import { onAndroid } from './ui/android';
@@ -113,15 +116,16 @@ export function formmarkDock(): DockAdapter<Extra> {
     words: { app: WORDS.app, noun: WORDS.noun, lead: LEAD, example: 'draw a right arrow icon on the 24 grid', start: WORDS.start },
     strings: {
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${ALL_AGENTS}`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${ALL_AGENTS}`,
     },
     placement: {
       mode: 'own',
-      storage: { key: 'formmark.agentDock' },
+      storage: { key: DOCK_STORE },
       sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 520, maxWidthShare: 0.6, defaultWidth: 560, keepWidth: 640 },
     },
-    firstRun: () => !anyDialogOpen() && !onAndroid(),
+    firstRun: tourMayStart,
     chordLabel: () => keyLabel(DOCK_KEYS),
     isDockChord: (e) => comboOf(e) === DOCK_KEYS,
     passKey: windowKeyFromTerminal,
@@ -182,6 +186,7 @@ onShellMounted(({ hosts }) => {
   const focus = holdPageFocus();
   const dock = new Dock(formmarkDock());
   agentDock = dock;
+  watchDockTour(DOCK_STORE, () => agentDock, () => anyDialogOpen() || onAndroid());
   dock.mount(hosts.root, hosts.status);
   if (!onAndroid()) void engineOffers().then((kinds) => {
     if (kinds.join() === offered.join()) return;
@@ -225,6 +230,15 @@ onShellMounted(({ hosts }) => {
         void dock.newTerminal();
       },
     },
+    {
+      id: 'dock.tour_again',
+      title: 'Show Agent Dock Tour Again',
+      summary: 'Show the short tour of the agent dock once more: now when the dock is open, else the next time you open it.',
+      icon: 'help',
+      group: 'Window',
+      enabled: () => !onAndroid(),
+      run: () => { void showDockTourAgain().then((now) => { if (!now) notice('The tour starts the next time you open the agent dock.', 'info'); }, noticeError); },
+    },
   );
   if (onAndroid()) commands.add({
     id: 'termux.show',
@@ -252,7 +266,7 @@ onShellMounted(({ hosts }) => {
   const button = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="dock.toggle">${icon('terminal')}</button>`);
   button.title = `Agent Dock · ${keyLabel(DOCK_KEYS)}`;
   button.setAttribute('aria-label', 'Agent Dock');
-  hosts.tools.append(button);
+  hosts.tools.insertBefore(button, hosts.tools.querySelector('[data-prefs-open]'));
   const paint = (): void => {
     const open = dock.isOpen();
     setClass(button, 'is-on', open);

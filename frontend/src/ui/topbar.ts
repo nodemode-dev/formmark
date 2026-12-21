@@ -50,7 +50,8 @@ function button(id: string): HTMLButtonElement {
 onShellMounted(({ hosts }) => {
   const theme = button('theme.toggle');
   theme.dataset.part = 'theme';
-  hosts.tools.append(button('edit.undo'), button('edit.redo'), el('<span class="ui-topbar-gap"></span>'), button('palette.open'), theme);
+  const gear = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="app.settings" data-prefs-open title="Preferences" aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false">${icon('settings')}</button>`);
+  hosts.tools.append(button('edit.undo'), button('edit.redo'), el('<span class="ui-topbar-gap"></span>'), button('palette.open'), theme, gear);
   const paint = (t: Theme): void => {
     setHtml(theme, icon(t === 'dark' ? 'sun' : 'moon'), t);
     setTitle(theme, t === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme');

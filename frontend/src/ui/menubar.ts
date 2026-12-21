@@ -5,6 +5,7 @@ import { commands, keyLabel } from './commands';
 import { anyDialogOpen } from './dialogs';
 import { el, isMac, q, setClass, setText, setTitle } from './dom';
 import { icon } from './icons';
+import { MENU_PAD, menuCap } from './menu-fit';
 import { SHADOWED_ENGINE } from './project-dialogs';
 import { invoke } from './run';
 
@@ -13,22 +14,19 @@ export interface SubMenu { label: string; items: MenuItem[] }
 export interface MenuDef { label: string; items: () => MenuItem[] }
 const isSub = (i: MenuItem): i is SubMenu => typeof i === 'object';
 
-const MENU_SHARE = 0.75, MENU_PAD = 4;
-const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
-const barFloor = (): number => { const r = document.querySelector('.ui-menubar')?.getBoundingClientRect(); return r && r.height > 0 ? r.bottom + MENU_PAD : MENU_PAD; };
 const MORE = '<div class="ui-pop-more" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
 const EMPTY = 'empty:';
 
-interface Row { label: string; keys: string; why: string; enabled: boolean; run: () => void }
+interface Row { label: string; keys: string; why: string; enabled: boolean; checked: boolean; run: () => void }
 
 export function rowOf(item: string): Row | null {
-  if (item.startsWith(EMPTY)) return { label: item.slice(EMPTY.length), keys: '', why: '', enabled: false, run: () => undefined };
+  if (item.startsWith(EMPTY)) return { label: item.slice(EMPTY.length), keys: '', why: '', enabled: false, checked: false, run: () => undefined };
   if (item.startsWith('engine:')) {
     const c = catalogue.find(item.slice(7));
-    return c ? { label: c.params.length ? `${c.title}...` : c.title, keys: '', why: c.summary, enabled: true, run: () => invoke(c) } : null;
+    return c ? { label: c.params.length ? `${c.title}...` : c.title, keys: '', why: c.summary, enabled: true, checked: false, run: () => invoke(c) } : null;
   }
   const c = commands.get(item.slice(7));
-  return c ? { label: c.title, keys: keyLabel(c.keys), why: c.summary, enabled: commands.enabled(c), run: () => { commands.run(c.id); } } : null;
+  return c ? { label: c.title, keys: keyLabel(c.keys), why: c.summary, enabled: commands.enabled(c), checked: !!c.checked?.(), run: () => { commands.run(c.id); } } : null;
 }
 
 export class PopupMenu {
@@ -67,7 +65,7 @@ export class PopupMenu {
     for (const item of items) {
       if (item === '-') { this.list.appendChild(el('<div class="ui-pop-sep"></div>')); continue; }
       if (isSub(item)) {
-        const node = el<HTMLButtonElement>(`<button class="ui-pop-item ui-pop-sub" role="menuitem" aria-haspopup="menu" type="button"><span class="ui-pop-label"></span><span class="ui-pop-keys">${icon('chevronRight')}</span></button>`);
+        const node = el<HTMLButtonElement>(`<button class="ui-pop-item ui-pop-sub" role="menuitem" aria-haspopup="menu" type="button"><span class="ui-pop-check"></span><span class="ui-pop-label"></span><span class="ui-pop-keys">${icon('chevronRight')}</span></button>`);
         setText(q(node, '.ui-pop-label'), item.label);
         const menu = new PopupMenu(this);
         menu.setItems(item.items);
@@ -78,7 +76,7 @@ export class PopupMenu {
         continue;
       }
       if (!rowOf(item)) continue;
-      const node = el<HTMLButtonElement>('<button class="ui-pop-item" role="menuitem" type="button"><span class="ui-pop-label"></span><span class="ui-pop-keys"></span></button>');
+      const node = el<HTMLButtonElement>(`<button class="ui-pop-item" role="menuitem" type="button"><span class="ui-pop-check">${icon('check')}</span><span class="ui-pop-label"></span><span class="ui-pop-keys"></span></button>`);
       node.addEventListener('pointerenter', () => this.closeSub());
       node.addEventListener('click', () => { const r = rowOf(item); this.root().close(); if (r?.enabled) r.run(); });
       this.rows.push({ id: item, node });
@@ -122,23 +120,6 @@ export class PopupMenu {
     const s = this.openSub;
     this.openSub = null;
     s?.close();
-  }
-
-  openAt(x: number, y: number): void {
-    this.floor = barFloor();
-    this.refresh();
-    this.panel.style.visibility = 'hidden';
-    this.panel.hidden = false;
-    this.panel.style.maxHeight = `${menuCap(this.floor)}px`;
-    this.list.scrollTop = 0;
-    const { width: w, height: h } = this.panel.getBoundingClientRect();
-    const fitsRight = x + w <= window.innerWidth - MENU_PAD, fitsBelow = y + h <= window.innerHeight - MENU_PAD;
-    const left = Math.max(MENU_PAD, Math.min(fitsRight ? x : x - w, window.innerWidth - w - MENU_PAD));
-    const top = Math.max(this.floor, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - MENU_PAD));
-    this.panel.style.left = `${Math.round(left)}px`;
-    this.panel.style.top = `${Math.round(top)}px`;
-    this.showMore(true);
-    this.panel.style.visibility = '';
   }
 
   openUnder(x: number, y: number): void {
@@ -189,6 +170,7 @@ export class PopupMenu {
       setText(q(r.node, '.ui-pop-keys'), row.keys);
       if (r.node.disabled === row.enabled) r.node.disabled = !row.enabled;
       setTitle(r.node, row.why);
+      setClass(r.node, 'is-checked', row.checked);
     }
   }
 

@@ -79,4 +79,11 @@
 .ui-prefs-seg button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text-primary); }
 .ui-prefs-danger { border-color: var(--danger); background: transparent; color: var(--danger-text); }
 .ui-prefs-danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); }
-@media (max-width: 900px) { .ui-dialog.ui-dialog-prefs { width: calc(100vw - var(--space-8)); margin-left: 0; } .ui-prefs-rail { display: none; } .ui-prefs-wire, .ui-prefs-port { display: none; } }
+.ui-dialog-prefs .ui-dialog-head { cursor: default; touch-action: none; }
+@media (max-width: 899px) {
+  .ui-dialog.ui-dialog-prefs { width: min(760px, calc(100vw - 120px)); margin-left: 104px; }
+  .ui-dialog-prefs .ui-prefs-rail { width: 76px; }
+  .ui-dialog-prefs .ui-prefs-nav { align-items: center; }
+  .ui-dialog-prefs .ui-prefs-tablabel, .ui-dialog-prefs .ui-prefs-fold { display: none; }
+  .ui-dialog-prefs .ui-prefs-railtab { justify-content: center; width: 44px; height: 44px; padding: 0; }
+}

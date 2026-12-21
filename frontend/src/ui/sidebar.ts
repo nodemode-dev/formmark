@@ -3,6 +3,7 @@ import { commands } from './commands';
 import { el, q, setClass, setDisabled, setHidden, setText, setTitle } from './dom';
 import { icon } from './icons';
 import { projectStore } from './project-store';
+import { sideSeam } from './side-seam';
 
 interface NavItem { cmd: string; label: string; art: string; page?: string; kind?: 'icons' | 'font' }
 
@@ -27,10 +28,13 @@ const NAV: Record<NavGroup, NavItem[]> = {
     { cmd: 'file.new_font', label: 'New Font', art: 'add' },
     { cmd: 'file.open', label: 'Open or Import', art: 'open' },
   ],
+  agents: [
+    { cmd: 'dock.toggle', label: 'Claude Code, Codex, Cursor, Antigravity, Grok Build', art: 'terminal' },
+  ],
   foot: [
+    { cmd: 'help.shortcuts', label: 'Help', art: 'help' },
     { cmd: 'app.preferences_network', label: 'Local only', art: 'cloudOff' },
     { cmd: 'app.settings', label: 'Preferences', art: 'settings' },
-    { cmd: 'help.shortcuts', label: 'Help', art: 'help' },
   ],
 };
 
@@ -43,6 +47,12 @@ function button(item: NavItem): HTMLButtonElement {
   const b = el<HTMLButtonElement>(`<button class="ui-nav" type="button" data-cmd="${item.cmd}">${icon(item.art)}<span class="ui-nav-label"></span></button>`);
   setText(q(b, '.ui-nav-label'), item.label);
   b.setAttribute('aria-label', item.label);
+  if (item.cmd === 'dock.toggle') b.classList.add('ui-nav-agents');
+  if (item.cmd === 'app.settings') {
+    b.dataset.prefsOpen = '';
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', 'false');
+  }
   if (item.page) b.dataset.page = item.page;
   if (item.kind) b.dataset.kind = item.kind;
   return b;
@@ -88,28 +98,7 @@ onShellMounted(({ hosts }) => {
 
   const fold = q<HTMLButtonElement>(hosts.panel, '.ui-side-fold');
   fold.innerHTML = icon('chevronLeft');
-  const paintFold = (): void => {
-    const rail = document.documentElement.dataset.side === 'rail';
-    const label = rail ? 'Expand the side panel' : 'Collapse the side panel to icons';
-    if (fold.title !== label) { fold.title = label; fold.setAttribute('aria-label', label); }
-    fold.setAttribute('aria-expanded', String(!rail));
-  };
-  fold.addEventListener('click', () => {
-    const rail = document.documentElement.dataset.side !== 'rail';
-    if (rail) document.documentElement.dataset.side = 'rail';
-    else delete document.documentElement.dataset.side;
-    try { localStorage.setItem(SIDE_KEY, rail ? 'rail' : 'full'); } catch { void 0; }
-    paintFold();
-  });
-  const narrow = window.matchMedia('(max-width: 900px)');
-  narrow.addEventListener('change', () => {
-    let saved = '';
-    try { saved = localStorage.getItem(SIDE_KEY) ?? ''; } catch { void 0; }
-    if (narrow.matches || saved === 'rail') document.documentElement.dataset.side = 'rail';
-    else delete document.documentElement.dataset.side;
-    paintFold();
-  });
-  paintFold();
+  sideSeam({ bar: q(hosts.panel, '.ui-side-seam'), fold, sideKey: SIDE_KEY, widthKey: 'formmark.sideWidth' });
 
   projectStore.onChange(({ doc }) => {
     const open = !!doc.open;

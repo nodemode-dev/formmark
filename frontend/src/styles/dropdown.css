@@ -1,0 +1,26 @@
+:root {
+  --glass-bg: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  --glass-line: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  --glass-light: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --glass-filter: blur(40px) saturate(1.8);
+  --glass-shadow: inset 0 1px 0 var(--glass-light), 0 22px 56px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.ui-dd-pop { position: fixed; box-sizing: border-box; padding: 6px; border: var(--line-w) solid var(--glass-line); border-radius: var(--radius-xl); background: var(--glass-bg); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+select.ui-dd-native { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.ui-dd-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; cursor: pointer; }
+.ui-dd-btn[hidden] { display: none; }
+.ui-dd-btn:disabled { opacity: 0.45; cursor: default; }
+.ui-dd-btn .ui-icon { width: 12px; height: 12px; color: var(--text-muted); }
+.ui-dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-dd-pop { z-index: var(--z-context); display: flex; flex-direction: column; gap: 6px; max-width: min(420px, calc(100vw - var(--space-2))); max-height: min(60vh, calc(100vh - var(--space-2))); }
+.ui-dd-search { flex: none; width: 100%; }
+.ui-dd-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; }
+.ui-dd-head { padding: var(--space-2) 10px var(--space-1); color: var(--text-muted); font-size: var(--fs-11); font-weight: var(--fw-bold); letter-spacing: 0.06em; text-transform: uppercase; }
+.ui-dd-head[hidden], .ui-dd-item[hidden] { display: none; }
+.ui-dd-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-13); text-align: left; cursor: pointer; }
+.ui-dd-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-dd-item .ui-icon { visibility: hidden; color: var(--accent-ink); }
+.ui-dd-item.is-chosen { color: var(--text-primary); }
+.ui-dd-item.is-chosen .ui-icon { visibility: visible; }
+.ui-dd-item.is-picked { background: var(--accent-soft); color: var(--text-primary); }
+.ui-dd-item:disabled { opacity: 0.55; cursor: default; }

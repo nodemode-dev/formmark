@@ -18,7 +18,7 @@
 .ui-lib-main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .ui-lib-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: var(--line-w) solid var(--line-1); }
 .ui-lib-search { flex: 1 1 260px; min-width: 200px; }
-.ui-lib-bar select.ui-input { flex: 1 1 92px; width: auto; min-width: 0; max-width: 170px; }
+.ui-lib-bar :is(select, .ui-dd-btn).ui-input { flex: 1 1 92px; width: auto; min-width: 0; max-width: 170px; }
 .ui-lib-count { flex: 1 1 80px; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .ui-lib-bgs > .ui-lib-bg { width: var(--ctl-md); min-width: 0; padding: 0; }
 .ui-lib-scroll { position: relative; overflow-y: auto; min-height: 0; outline: none; }
@@ -58,6 +58,6 @@
 @container ui-main (max-width: 720px) {
   .ui-library { grid-template-columns: 164px minmax(0, 1fr) 212px; }
   .ui-lib-search { flex-basis: 100%; min-width: 0; }
-  .ui-lib-bar select.ui-input { flex-basis: 72px; max-width: none; }
+  .ui-lib-bar :is(select, .ui-dd-btn).ui-input { flex-basis: 72px; max-width: none; }
   .ui-lib-big { height: 132px; padding: var(--space-4); }
 }

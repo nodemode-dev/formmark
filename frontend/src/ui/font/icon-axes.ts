@@ -33,6 +33,6 @@ class IconAxesDialog extends Dialog {
 
 const icons = (): boolean => projectStore.doc.open && projectStore.doc.kind === 'icons';
 commands.add(
-  { id: 'icon.weight_axis_dialog', title: 'Weight Axis...', summary: 'One drawing at many stroke weights: Light and Bold masters for live stroke icons.', icon: 'settings', group: 'Icon', enabled: icons, run: () => new IconAxesDialog('weight').open() },
-  { id: 'icon.optical_sizes_dialog', title: 'Optical Sizes...', summary: 'Masters for 16, 20 and 24 pixel icons from one set, heavier at small sizes.', icon: 'settings', group: 'Icon', enabled: icons, run: () => new IconAxesDialog('opsz').open() },
+  { id: 'icon.weight_axis_dialog', title: 'Weight Axis...', summary: 'One drawing at many stroke weights: Light and Bold masters for live stroke icons.', icon: 'sliders', group: 'Icon', enabled: icons, run: () => new IconAxesDialog('weight').open() },
+  { id: 'icon.optical_sizes_dialog', title: 'Optical Sizes...', summary: 'Masters for 16, 20 and 24 pixel icons from one set, heavier at small sizes.', icon: 'sliders', group: 'Icon', enabled: icons, run: () => new IconAxesDialog('opsz').open() },
 );

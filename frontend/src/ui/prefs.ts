@@ -7,6 +7,8 @@ import { Dialog } from './dialogs';
 import { el, isMac, q, setAttr, setHidden, setText } from './dom';
 import { icon } from './icons';
 import { noticeError } from './notice';
+import { forgetDockTour, showDockTourAgain } from '../dock-tour';
+import { expandGears, markTab, movableFrame, railKeys } from './prefs-frame';
 import { providersSection } from './providers-prefs';
 import { THEMES } from './theme-list';
 import { linuxSetting, useDesktopTitlebar, watchTitlebar } from './titlebar';
@@ -14,10 +16,11 @@ import { DEFAULT_ACCENT, readLook, setLook, shownAccent } from './themes';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 
 const RAIL_KEY = 'formmark.prefsRailCollapsed';
+const SPOT_KEY = 'formmark.dialogSpots';
 const FOLLOW_KEY = 'formmark.followAgents';
 const ACCENTS = [DEFAULT_ACCENT, '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#9af04c'];
 const SECTIONS: Array<{ name: string; art: string }> = [
-  { name: 'General', art: 'settings' },
+  { name: 'General', art: 'sliders' },
   { name: 'Interface', art: 'palette' },
   { name: 'Canvas', art: 'toolSelect' },
   { name: 'Agents', art: 'terminal' },
@@ -59,6 +62,7 @@ class Preferences {
   private spyMuted = 0;
   private wireD = '';
   private portY = -1;
+  private readonly place: () => void;
 
   constructor() {
     const frame = this.dialog.frame;
@@ -95,6 +99,9 @@ class Preferences {
     this.shade = q<SVGPathElement>(wire, '.ui-prefs-wire-shade');
     this.line = q<SVGPathElement>(wire, '.ui-prefs-wire-line');
     frame.append(this.rail, wire, this.port);
+    railKeys(this.nav);
+    this.place = movableFrame(frame, q(frame, '.ui-dialog-head'), SPOT_KEY);
+    this.dialog.onClose = () => expandGears(false);
     this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
     new ResizeObserver(() => this.queueWire()).observe(frame);
     window.addEventListener('resize', () => this.queueWire());
@@ -105,7 +112,9 @@ class Preferences {
     const target = this.sections.has(section) ? section : this.current || 'General';
     this.markSection(target);
     this.dialog.open(this.tabs.get(target));
-    if (section) this.scrollToSection(target, 'auto');
+    this.place();
+    expandGears(true);
+    this.scrollToSection(target, 'auto');
     this.queueWire();
   }
 
@@ -161,7 +170,7 @@ class Preferences {
     btn.addEventListener('click', () => {
       if (!armed) { armed = true; setText(btn, 'Press again to reset and reload'); return; }
       try { for (const k of Object.keys(localStorage)) if (k.startsWith('formmark.')) localStorage.removeItem(k); } catch { return; }
-      location.reload();
+      void forgetDockTour().catch(() => undefined).then(() => location.reload());
     });
     btn.addEventListener('blur', () => { if (armed) { armed = false; setText(btn, 'Reset All Preferences...'); } });
     const row = el('<div class="ui-prefs-field is-run"><span class="ui-prefs-label">The theme, the interface size, the side panel and every other choice kept in this window go back to how FormMark comes. Projects and the icon library are kept.</span></div>');
@@ -277,7 +286,13 @@ class Preferences {
     const follow = q<HTMLInputElement>(followRow, 'input');
     follow.addEventListener('change', () => { if (follow.checked !== (read(FOLLOW_KEY) !== 'off')) commands.run('view.follow_agents'); });
     this.syncs.push(() => { follow.checked = read(FOLLOW_KEY) !== 'off'; });
-    dock.rows.append(dockRow, followRow);
+    const tourRow = el('<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Agent dock tour</span><button class="ui-btn" type="button">Show Agent Dock Tour Again</button></div>');
+    const tourNote = el('<p class="ui-prefs-note" role="status"></p>');
+    q(tourRow, 'button').addEventListener('click', () => {
+      showDockTourAgain().then((now) => { if (now) this.dialog.close(); else setText(tourNote, 'The tour starts the next time you open the agent dock.'); }, noticeError);
+    });
+    this.syncs.push(() => setText(tourNote, 'The tour shows by itself only the first time the agent dock is opened.'));
+    dock.rows.append(dockRow, followRow, tourRow, tourNote);
     const outside = this.group('Outside Agents');
     const outRow = el(`<div class="ui-prefs-field is-run"><span class="ui-prefs-label">Connect Claude Code, Codex, OpenCode, Grok Build, Cursor or Antigravity running outside FormMark to this engine.</span><button class="ui-btn" type="button">Open...</button></div>`);
     q(outRow, 'button').addEventListener('click', () => { this.dialog.close(); openOutsideAgents(); });
@@ -299,7 +314,7 @@ class Preferences {
     if (this.current === name) return;
     this.current = name;
     for (const [n, sec] of this.sections) sec.classList.toggle('is-current', n === name);
-    for (const [n, tab] of this.tabs) { tab.classList.toggle('is-active', n === name); setAttr(tab, 'aria-selected', String(n === name)); }
+    for (const [n, tab] of this.tabs) { tab.classList.toggle('is-active', n === name); markTab(tab, n === name); }
     this.queueWire();
   }
 
