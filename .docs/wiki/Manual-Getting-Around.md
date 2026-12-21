@@ -18,7 +18,7 @@ Home greets you, starts an icon set or a font, opens or imports a file, and show
 
 | Part | What is there |
 | --- | --- |
-| Top bar | the mark and name (a click goes Home), the menus from File to Help, the current page's name, and undo, redo, search, the theme and the agent dock at the right. Menus that do not fit go under More. On Windows and Linux this bar is the title bar, with minimise, maximise and close; on macOS the menus are in the menu bar at the top of the screen |
+| Top bar | the mark and name (a click goes Home), the menus from File to Help, the current page's name, and undo, redo, search, the theme, the agent dock and Preferences at the right. Menus that do not fit go under More. On Windows and Linux this bar is the title bar, with minimise, maximise and close; on macOS the menus are in the menu bar at the top of the screen |
 | Sidebar | the pages and the project's steps (below). The handle on its edge folds it to a minirail of icons; in a window 900 pixels wide or less it folds by itself |
 | Page | Home with the glyph grid, the canvas, the Icon Library, Commands, Scripting, Kerning, Feature Code |
 | Inspector | the selected glyph's or point's settings |
@@ -31,7 +31,10 @@ Home greets you, starts an icon set or a font, opens or imports a file, and show
 | Pages | Home, Icon Library, Commands (every command with its keys and a filter), Scripting |
 | Font or Icon set (while a project is open) | Font Info, Kerning, Feature Code and Build Font for a font; Build Icon Font and Export Icons for an icon set; Save for both |
 | Create | New Icon Set, New Font, Open or Import |
-| At the foot | Local only (what FormMark sends: nothing on its own), Preferences, Help |
+| Agents | the agent dock |
+| At the foot | Help, Local only (what FormMark sends: nothing on its own), Preferences |
+
+Drag the panel's edge to make it wider or narrower (double-click it for the first width); the arrow on the edge folds it to icons.
 
 ## Preferences
 
@@ -42,7 +45,7 @@ Preferences (`Ctrl+,`) opens as two floating panels joined by a wire: the sectio
 | General | Reset; on Linux, the applications menu entry (AppImage) and Use the desktop's titlebar |
 | Interface | Theme (26 family themes, FORM-DARK unless you chose another), the accent, Interface Size |
 | Canvas | Snap Suggestions (on or off, and which kinds), Quick Measurements, keeping the readout until `Escape` or a click |
-| Agents | the agent dock, Follow Agents, Outside Agents |
+| Agents | the agent dock, Follow Agents, Show Agent Dock Tour Again (by itself the short tour comes only the first time the dock is opened), Outside Agents |
 | Providers | the language model provider, its model and key, and Turn the Assistant on |
 | Network | What FormMark Sends |
 
