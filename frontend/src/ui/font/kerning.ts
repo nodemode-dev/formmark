@@ -3,6 +3,7 @@ import { api } from '../../io/api';
 import { commands } from '../commands';
 import { el, q, setAttr, setClass, setText } from '../dom';
 import { icon } from '../icons';
+import { placeAt } from '../menu-fit';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { KernAudit } from './kern-audit';
@@ -60,12 +61,13 @@ class Kerning {
   private readonly table: KernTable;
   private readonly groups: KernGroups;
   private readonly audit: KernAudit;
+  private menuBack: HTMLElement | null = null;
   private readonly menu = el(`<div class="ui-pop ui-kern-menu" role="menu" aria-label="Pair" hidden><div class="ui-pop-list" role="none">
-<button class="ui-pop-item" type="button" role="menuitem" data-km="exception"><span>Make exception</span></button>
-<button class="ui-pop-item" type="button" role="menuitem" data-km="lock"><span>Lock pair</span></button>
-<button class="ui-pop-item" type="button" role="menuitem" data-km="propose"><span>Propose by rule</span></button>
-<button class="ui-pop-item" type="button" role="menuitem" data-km="words"><span>Words with this pair</span></button>
-<div class="ui-pop-sep"></div><button class="ui-pop-item" type="button" role="menuitem" data-km="remove"><span>Remove pair</span></button></div></div>`);
+<button class="ui-pop-item" type="button" role="menuitem" data-km="exception"><i class="ui-pop-check"></i><span>Make exception</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="lock"><i class="ui-pop-check"></i><span>Lock pair</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="propose"><i class="ui-pop-check"></i><span>Propose by rule</span></button>
+<button class="ui-pop-item" type="button" role="menuitem" data-km="words"><i class="ui-pop-check"></i><span>Words with this pair</span></button>
+<div class="ui-pop-sep"></div><button class="ui-pop-item" type="button" role="menuitem" data-km="remove"><i class="ui-pop-check"></i><span>Remove pair</span></button></div></div>`);
 
   constructor(private readonly main: HTMLElement) {
     this.root = el(VIEW);
@@ -92,6 +94,7 @@ class Kerning {
     q(this.root, '[data-kpane="words"]').addEventListener('keydown', (e) => { if (!(e.target as HTMLElement).matches('input, select, textarea')) this.key(e); });
     this.svg.addEventListener('pointerdown', (e) => { if (e.button === 0) this.down(e); });
     this.svg.addEventListener('contextmenu', (e) => this.context(e));
+    this.menu.addEventListener('keydown', (e) => this.menuKey(e));
     this.menu.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-km]')?.dataset.km;
       this.hideMenu();
@@ -391,13 +394,28 @@ class Kerning {
     const p = this.pair()!;
     setText(q(this.menu, '[data-km="lock"] span'), p.locked ? 'Unlock pair' : 'Lock pair');
     q<HTMLButtonElement>(this.menu, '[data-km="remove"]').disabled = !p.source;
-    this.menu.style.left = `${Math.min(e.clientX, window.innerWidth - 220)}px`;
-    this.menu.style.top = `${Math.min(e.clientY, window.innerHeight - 220)}px`;
-    this.menu.hidden = false;
+    this.menuBack = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    placeAt(this.menu, e.clientX, e.clientY);
     q<HTMLButtonElement>(this.menu, '.ui-pop-item').focus();
   }
 
-  private hideMenu(): void { if (!this.menu.hidden) this.menu.hidden = true; }
+  private menuKey(e: KeyboardEvent): void {
+    const rows = Array.from(this.menu.querySelectorAll<HTMLButtonElement>('.ui-pop-item:not(:disabled)'));
+    const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : NaN;
+    if (Number.isNaN(to)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    rows[(to + rows.length) % rows.length]?.focus();
+  }
+
+  private hideMenu(): void {
+    if (this.menu.hidden) return;
+    const inside = this.menu.contains(document.activeElement);
+    this.menu.hidden = true;
+    if (inside && this.menuBack?.isConnected) this.menuBack.focus({ preventScroll: true });
+    this.menuBack = null;
+  }
 
   private slotAt(clientX: number): number {
     const x = clientX - this.svg.getBoundingClientRect().left;

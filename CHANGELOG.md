@@ -2,6 +2,31 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.21.0
+
+The window works the way the other Form apps do, the agent dock's tour shows only once, and one command starts the MCP server.
+
+For the person using it:
+
+- **Side panel:** drag its edge to make it wider or narrower; FormMark remembers it. Double-click the edge for the first width. Its new Agents row opens the agent dock.
+- **Lists:** every list you pick from is FormMark's own, in the theme's colours, and long ones, such as the library's categories, have a search field.
+- **Menus:** Snap Suggestions, Quick Measurements and Follow Agents show a tick when they are on. The kerning pair's right-click menu opens at the pointer wherever you click, and takes the arrow keys.
+- **Preferences:** a gear at the end of the top bar opens it. Drag it by its title and it opens where you left it. Up, Down, Home and End move through its sections, and a narrow window keeps them as icons.
+- **Preferences:** opening it no longer reads your saved keys from the system keychain, so no password question comes up. A key is read only when it is used.
+- **Agent dock:** its tour comes by itself only the first time you open the dock. Done, Skip or closing the dock ends it for good, also after a restart or an update. Preferences, Agents and the Window menu have Show Agent Dock Tour Again.
+- **Start:** the theme, the side panel's width and the other choices kept in the window stay when FormMark starts on another port.
+- **MCP:** `./formmark run mcp` starts the MCP server, the same words in every Form app, and `./formmark run mcp --check` says in one line how many tools it offers. `./formmark mcp` still works.
+
+### Fixed
+- Windows: two ways a start could hang are closed. The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormMark. When a start takes longer than 30 seconds, the log says at which step.
+
+For developers:
+
+- `backend/engine_start.py` is the family's start file. `agents/manifest.json` has `mcp.launch`, written by `./formmark agents sync`.
+- `backend/app/key_index.py` answers key status from `keys.json` (names and last four characters); `backend/app/core/window_flags.py` keeps the tour's mark behind `/api/window/flags`; `src-tauri/src/window_store.rs` keeps the page's storage.
+- Lists are `frontend/src/ui/dropdown.ts` (`data-native` keeps a select as the system draws it), the side panel's edge `side-seam.ts`, menu placing `menu-fit.ts`. A window command may have `checked`.
+- The checks keep pip's downloads between runs.
+
 ## 0.20.0
 
 Moving a whole contour from its selection box, Match Measurements while dragging, angles and thickness in Quick Measurements, and standard stems with stem suggestions. This finishes issue #25.

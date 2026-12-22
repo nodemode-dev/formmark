@@ -2,6 +2,14 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## One MCP command, declared in the manifest · 0.21.0 (../formmark, ../formmark.bat, agents.py)
+
+`run mcp` is the family's command. The launchers match exactly the pair and hand it to the engine; `mcp` and `--mcp` stay for good, so the agent files already written on people's computers keep working and `.mcp.json` and its siblings still say `mcp`. `agents sync` writes `mcp.launch` into the manifest from the code: the folder Tauri bundles, the name the freeze gives the engine, and the `engine_start.prepare()` call; `agents check` fails when one of them goes missing.
+
+## The checks keep pip's downloads · 0.21.0 (.github/workflows/ci.yml)
+
+The backend and agents jobs installed the engine from the network each time. `setup-python` now keeps pip's cache by the requirement files each job installs. The agents job also runs `./formmark run mcp --check`.
+
 ## ./formmark script · 0.19.0 (../formmark, ../formmark.bat)
 
 `script` goes to the engine's command line (`setup/cli script`, `:to_engine` on Windows) so FORMMARK_CALLER_DIR carries the person's folder for relative paths.

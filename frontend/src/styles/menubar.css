@@ -4,20 +4,24 @@
 .ui-menubar-btn:hover, .ui-menubar-btn.is-open, .ui-menubar-btn:focus-visible { outline: none; background: var(--bg-hover); color: var(--text-primary); }
 .is-menu-mnemonics .ui-menubar-btn::first-letter { text-decoration: underline; }
 
-.ui-pop { position: fixed; z-index: var(--z-menu); min-width: var(--menu-w); padding: var(--space-1); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-2); box-shadow: var(--shadow-md); }
+.ui-pop { position: fixed; z-index: var(--z-menu); min-width: var(--menu-w); padding: 6px; border: var(--line-w) solid var(--glass-line); border-radius: var(--radius-xl); background: var(--glass-bg); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
 .ui-pop[hidden] { display: none; }
 .ui-pop:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
-.ui-pop-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4); flex: none; width: 100%; height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-13); text-align: left; cursor: default; }
-.ui-pop-item:hover:not(:disabled), .ui-pop-item:focus-visible, .ui-pop-sub.is-open { outline: none; background: var(--accent-color-dim); }
-.ui-pop-item:disabled { color: var(--text-muted); }
+.ui-pop-item { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); flex: none; width: 100%; height: 30px; padding: 0 10px 0 var(--space-2); border: 0; border-radius: 7px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-13); text-align: left; cursor: default; }
+.ui-pop-item:hover:not(:disabled), .ui-pop-item:focus-visible { outline: none; background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.ui-pop-sub.is-open:not(:disabled) { background: var(--accent-color); color: var(--accent-contrast); }
+.ui-pop-sub.is-open .ui-pop-keys { color: currentColor; }
+.ui-pop-item:disabled { color: var(--text-muted); opacity: 0.55; }
+.ui-pop-check { display: inline-flex; width: var(--icon); visibility: hidden; }
+.ui-pop-item.is-checked .ui-pop-check { visibility: visible; }
 .ui-pop-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-pop-keys { display: inline-flex; color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.ui-pop-keys { display: inline-flex; margin-left: var(--space-4); color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 .ui-pop-sub .ui-pop-keys { margin-right: calc(var(--space-1) * -1); }
 .ui-pop-sep { flex: none; height: var(--line-w); margin: var(--space-1) var(--space-2); background: var(--line-1); }
 
 @property --menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
 .ui-pop-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --menu-more: 0; --menu-mask: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); -webkit-mask-image: var(--menu-mask); mask-image: var(--menu-mask); transition: --menu-more 160ms ease-out; }
-.ui-pop-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
+.ui-pop-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass-bg); color: var(--text-secondary); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
 .ui-pop-more svg { width: 12px; height: 8px; }
 .ui-pop.has-more > .ui-pop-list { --menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
 .ui-pop.has-more > .ui-pop-more { opacity: 1; transition-duration: 490ms; }

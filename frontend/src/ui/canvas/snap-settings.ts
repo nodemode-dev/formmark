@@ -51,6 +51,7 @@ commands.add({
   icon: 'toolSelect',
   group: 'View',
   keys: 'Mod+Shift+;',
+  checked: () => current.suggest,
   run: () => {
     const on = !current.suggest;
     setSnapSettings({ suggest: on });
@@ -63,6 +64,7 @@ commands.add({
   icon: 'toolMeasure',
   group: 'View',
   keys: 'Mod+Shift+M',
+  checked: () => current.measure,
   run: () => {
     const on = !current.measure;
     setSnapSettings({ measure: on });

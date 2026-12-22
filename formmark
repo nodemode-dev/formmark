@@ -19,7 +19,8 @@ usage: ./formmark [command] [options]
   freeze                freeze the engine (PyInstaller onedir) into src-tauri/engine
   desktop dev|build     run or bundle the desktop app; build passes --config <file> on to the bundler
   doctor                check the toolchain, installs and ports
-  mcp                   the engine's MCP server over stdio
+  run mcp [--check]     the engine's MCP server over stdio (mcp alone works too);
+                        --check says how many tools it offers and leaves
   cli [command] [args]  run a catalogue command from the command line
   script FILE.py [args] --project PATH.fmark [--output PATH] [--dry-run] [--json]
                         run a Python script on a project with no window, then save it
@@ -36,6 +37,7 @@ EOF
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd" = run ] && [ "${1:-}" = mcp ]; then cmd=mcp; shift; fi
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;
@@ -54,7 +56,7 @@ case "$cmd" in
       *) usage; exit 2 ;;
     esac ;;
   doctor) exec setup/doctor "$@" ;;
-  mcp) exec setup/mcp "$@" ;;
+  mcp|--mcp) exec setup/mcp "$@" ;;
   cli) exec setup/cli "$@" ;;
   script) exec setup/cli script "$@" ;;
   agents) exec setup/agents "$@" ;;

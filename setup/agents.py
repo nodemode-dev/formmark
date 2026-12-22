@@ -160,6 +160,13 @@ def dispatch_of(tools, commands):
     return out
 
 
+def packaged_launch():
+    folder = ((load_json("src-tauri/tauri.conf.json", []) or {}).get("bundle") or {}).get("resources") or {}
+    named = re.search(r"--name (\S+)", read_text("setup/freeze_backend") or "")
+    ready = re.search(r"^    engine_start\.prepare\(\)$", read_text(f"backend/{os.path.basename(ENGINE)}") or "", re.M)
+    return {"binary": named.group(1), "args": ["run", "mcp"]} if "engine" in folder and named and ready else None
+
+
 def build_manifest(tools, commands):
     names = [t["name"] for t in tools]
     read_only = [t["name"] for t in tools if (t.get("annotations") or {}).get("readOnlyHint") is True]
@@ -168,6 +175,9 @@ def build_manifest(tools, commands):
     dispatch = dispatch_of(tools, commands)
     if dispatch:
         mcp["dispatch"] = dispatch
+    launch = packaged_launch()
+    if launch:
+        mcp["launch"] = launch
     return {
         "format": "form-agent-manifest",
         "version": 1,
@@ -273,6 +283,8 @@ def check_generated(problems):
                 problems.append(f"{MANIFEST_REL}: the tool name {name!r} is not a manifest name")
         if len(set(mcp[key])) != len(mcp[key]):
             problems.append(f"{MANIFEST_REL}: mcp.{key} repeats a name")
+    if "launch" not in mcp:
+        problems.append(f"{MANIFEST_REL}: no launch line, since the packed engine or its run mcp words were not found")
     if not mcp["tools"]:
         problems.append("the MCP server offers no tool")
 

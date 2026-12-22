@@ -8,6 +8,7 @@ export interface WindowCommand {
   group: string;
   keys?: string;
   enabled?(): boolean;
+  checked?(): boolean;
   run(): void;
 }
 

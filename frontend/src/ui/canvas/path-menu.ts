@@ -118,7 +118,7 @@ class OpDialog extends Dialog {
     this.form.addEventListener('input', () => this.later());
     this.form.addEventListener('change', () => this.later());
     this.form.addEventListener('submit', (e) => { e.preventDefault(); void this.go(); });
-    this.form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); void this.go(); } });
+    this.form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement && !e.target.matches('.ui-dd-btn'))) { e.preventDefault(); void this.go(); } });
   }
 
   show(op: PathOp, base: Record<string, unknown>): void {

@@ -11,6 +11,7 @@ export class Dialog {
   readonly foot: HTMLElement;
   private readonly title: HTMLElement;
   private lastFocus: HTMLElement | null = null;
+  onClose: (() => void) | null = null;
 
   constructor(title: string, kind = '') {
     this.scrim = el(
@@ -52,6 +53,7 @@ export class Dialog {
     if (!this.isOpen) return;
     this.scrim.hidden = true;
     openCount = Math.max(0, openCount - 1);
+    this.onClose?.();
     this.lastFocus?.focus();
     this.lastFocus = null;
   }

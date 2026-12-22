@@ -28,6 +28,7 @@ try {
   } else if (localStorage.getItem('formmark.theme') === 'light') root.dataset.theme = 'light';
   else { root.dataset.look = 'form-dark'; root.dataset.oled = 'black'; }
 } catch (e) {}
+try { var sideW = parseInt(localStorage.getItem('formmark.sideWidth') || '', 10); if (sideW >= 180 && sideW <= 420) document.documentElement.style.setProperty('--side-w', sideW + 'px'); } catch (e) {}
 try { if (window.innerWidth <= 900 || localStorage.getItem('formmark.side') === 'rail') document.documentElement.dataset.side = 'rail'; } catch (e) {}
 if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) { document.documentElement.dataset.shell = 'mac'; document.documentElement.classList.add('has-native-menus'); }
 (function () {
@@ -64,6 +65,7 @@ if ('__TAURI_INTERNALS__' in window && /^Mac/.test(navigator.platform || '')) { 
   <link rel="stylesheet" href="/src/styles/assistant.css">
   <link rel="stylesheet" href="/src/styles/android.css">
   <link rel="stylesheet" href="/src/styles/controls.css">
+  <link rel="stylesheet" href="/src/styles/dropdown.css">
   <link rel="stylesheet" href="/src/styles/dialogs.css">
   <link rel="stylesheet" href="/src/styles/analysis.css">
   <link rel="stylesheet" href="/src/styles/stems.css">

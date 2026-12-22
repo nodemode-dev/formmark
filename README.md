@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.20.0" src="https://img.shields.io/badge/version-0.20.0-eef0f4?style=flat-square">
+  <img alt="version 0.21.0" src="https://img.shields.io/badge/version-0.21.0-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux, Android" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Android-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -135,7 +135,8 @@ Three demo projects open from Home as unsaved copies, and `assets/demo/web/index
 The window, the command line and the MCP server call the same command catalogue, so what you can click an agent can run.
 
 ```sh
-./formmark mcp                       # the MCP server on stdio
+./formmark run mcp                   # the MCP server on stdio (mcp alone works too)
+./formmark run mcp --check           # one line: the version and how many tools it offers
 ./formmark cli help                  # the command line over the same catalogue
 ./formmark cli batch steps.json      # many commands as one undo step
 ./formmark agents install [--dry-run]   # register the server with Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode

@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The window's own settings survive a new port · 0.21.0 (src/window_store.rs, src/main.rs, build.rs, capabilities/default.json)
+
+A web view keeps the page's storage per address, port included. The engine asks for its last port, but when another program holds it, the theme, the side panel's width and the other choices kept in the window were gone. `window_store.rs` is FormPath's: the page's storage is copied to `window-store.json` in the app's config folder a quarter of a second after a change, and put back by an initialization script before any page script runs. Only the engine's own address is served, a copy over 8 MB is refused, and no key is in it (the window key is in session storage, provider keys in the key store).
+
 ## VFJ files open from the desktop · 0.18.0 (src/open_paths.rs)
 
 `SUFFIXES` lists `vfj` beside the other source formats, so a VFJ file opened from the desktop or passed on the command line reaches the window the way a .glyphs file does. The engine imports it (`sourcefiles.import_vfj`).

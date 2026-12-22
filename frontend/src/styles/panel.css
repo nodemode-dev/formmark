@@ -21,6 +21,13 @@
 .ui-nav.is-on { border-color: var(--line-2); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--sheen); }
 .ui-nav.is-on > .ui-icon { color: var(--accent-ink); }
 .ui-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-side-seam { position: absolute; top: 0; right: -3px; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
+.ui-side-seam::after { content: ''; position: absolute; top: 0; right: 3px; bottom: 0; width: var(--line-w); background: transparent; transform-origin: right center; transition: background-color var(--transition-fast), transform var(--transition-fast); }
+.ui-side-seam:focus-visible { outline: none; }
+.ui-side-seam:hover::after, .ui-side-seam.is-dragging::after, .ui-side-seam:focus-visible::after { background: var(--accent-color); transform: scaleX(2); }
+:root[data-platform="android"] .ui-side-seam { display: none; }
+.ui-nav-agents { height: auto; min-height: 34px; padding-block: 6px; }
+.ui-nav-agents .ui-nav-label { white-space: normal; line-height: 1.35; }
 .ui-side-fold { position: absolute; top: 50%; left: 100%; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 56px; margin-top: -28px; padding: 0; border: var(--line-w) solid var(--line-2); border-left: 0; border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
 .ui-side-fold:hover { background: var(--surface-raised); color: var(--text-primary); }
 .ui-side-fold .ui-icon { transition: rotate 160ms ease; }
@@ -33,7 +40,7 @@
 :root[data-side="rail"] .ui-side-nav { align-items: center; }
 :root[data-side="rail"] .ui-nav { justify-content: center; width: 40px; height: 40px; padding: 0; }
 @media (max-width: 719px) {
-  .ui-side-fold { display: none; }
+  .ui-side-fold, .ui-side-seam { display: none; }
   :root[data-side="rail"] .ui-app { grid-template-columns: 0 minmax(0, 1fr) var(--ui-dock-w); }
 }
 

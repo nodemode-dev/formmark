@@ -2,6 +2,28 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Menus have a tick column, and lists are the window's own · 0.21.0 (src/ui/menubar.ts, src/ui/menu-fit.ts, src/ui/dropdown.ts, src/ui/font/kerning.ts, src/ui/commands.ts, src/styles/menubar.css, src/styles/dropdown.css, src/app.ts)
+
+The bar already had FormVis's keyboard, cap and submenus. Every row now has the 16 px tick column, so labels line up; a command says it is on with `checked` (Snap Suggestions, Quick Measurements, Follow Agents), and the card is the family's glass. `menu-fit.ts` holds the height cap and the placing at the pointer; the kerning pair's right-click menu uses it instead of a guess of 220 px, takes the arrow keys and gives the focus back. `PopupMenu.openAt`, which nothing called, is gone.
+
+`dropdown.ts` shows every `select` as the window's own list, those added later too, with a search field above 15 options. The `select` stays in the page and stays the truth, so no caller changed: a choice sets its value and fires `input` and `change`, and an observer follows options, `disabled` and `hidden` set in code. The button takes the select's classes; the five style rules that named `select` name the button too. In a form, Enter on a closed list is left to the form, so the Path dialog still applies with it. `--z-context` is a new layer above a dialog. `data-native` opts a select out.
+
+## The side panel's width, the Agents row and the gear · 0.21.0 (src/ui/side-seam.ts, src/ui/sidebar.ts, src/ui/topbar.ts, src/ui/icons.ts, src/styles/panel.css, src/styles/shell.css, index.html)
+
+The panel is beside every page, so it folds to icons as before instead of hiding, and now has FormDeck's seam: 180 to 420 px, folding below 120, double click or Enter for 232, arrows, Home and End. The width is `--side-w` on the root, set by the first script of index.html from `formmark.sideWidth`, so the first frame has it. Agents is a group of its own, and Preferences is the last row at the foot. The top bar had no Preferences button; it is the last one, with FormDeck's filled gear. The axis dialogs and Preferences' General, which borrowed the old gear, have sliders.
+
+## Preferences moves and keeps its rail · 0.21.0 (src/ui/prefs-frame.ts, src/ui/prefs.ts, src/ui/dialogs.ts, src/styles/prefs.css)
+
+Added: dragging by the head (`formmark.dialogSpots`, always reachable), one tab stop on the rail with Up, Down, Home and End, Tab kept inside, and below 900 px the icon rail with its wire instead of neither. Reopening shows the section the rail marks. `Dialog` has an `onClose`, which puts `aria-expanded` back on the gears.
+
+## The agent dock's tour shows once · 0.21.0 (src/dock-tour.ts, src/dock-adapter.ts)
+
+The shared dock keeps its "seen" in the page's storage, and closing the dock during the tour did not set it. The dock module is locked by its manifest, so `dock-tour.ts` closes both gaps from outside: `firstRun` answers from the engine's mark, and an observer on the tour's own node sets the mark whenever a tour ends (Done, Skip, Esc, the dock closed on it). An older window's own "seen" is carried over. Until the mark has been read the tour does not start. "Show Agent Dock Tour Again" clears both, and so does Reset All Preferences.
+
+## The splash has the family's colours · 0.21.0 (public/splash.html)
+
+FormVis's background, greys and font list, no font file, and a bar in the mark's colours. The time is still 2.6 seconds, in the page and in the shell.
+
 ## One answer per drag from the three stem and match sources · 0.20.0 (src/ui/canvas/snap-suggest.ts, src/ui/canvas/snap-drag.ts, src/ui/canvas/snap-match.ts, src/ui/canvas/tools.ts)
 
 Issue #25 landed three things that suggest a position while a point is dragged: the snap suggestions' `stem` kind (measured stem widths, upright and flat edges only), the standard stems added to that same kind, and Match Measurements (`snap-match.ts`, which also knows slanted stems). Combined, a drag could show two answers: a standard stem ring and label from the snap suggestions and, on the same axis, a green match guide that moved the point off it; or a measured stem and a match guide landing on the same value, where the match did not move the point, so `cede` was never called and both labels stayed. The order is now one: strong snaps (node, handle, metric line, guide), Shift and Tab or number steering first; then a standard stem; then a match; then the weaker snaps (grid, extreme, measured stem, other master, neighbour). A standard stem candidate carries `standard: true` from `prepareSnapWorld`. `SnapDrag.resolve` picks the first suggestion with a standard stem part over a nearer one unless that nearer one holds the same axis with a strong snap or Tab picked it (on the n, dragging the outer bottom point near the stem's width otherwise chose "right side of H" and the matcher then showed "= 60" in place of the standard stem). When the chosen suggestion has a standard stem part, `SnapDrag.holds` reports both axes held, so the matcher stays out of that drag frame entirely and the standard label is the only one (taking the other axis would have hidden the standard label through `cede`, since the snap host is one ring and one label). `Matcher.resolve` now reports the axes it took (`tookX`, `tookY`) instead of the axes whose value changed, so a match on an axis always hides the weaker snap's ring and label, even when both land on the same value.
