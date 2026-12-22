@@ -133,6 +133,7 @@ export function enhanceSelect(select: HTMLSelectElement): void {
   btn.addEventListener('click', () => { if (pop) shut(); else open(); });
   btn.addEventListener('keydown', (e) => {
     if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter' && !pop && btn.closest('form')) return;
     e.stopPropagation();
     if (e.key.startsWith('Arrow') && !pop) { e.preventDefault(); open(); }
   });
