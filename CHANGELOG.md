@@ -2,6 +2,32 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.22.0
+
+Quick transformations: flip the selection with one key, and turn, scale or slant it while a key is held. This finishes issue #28.
+
+For the person using it:
+
+- **Quick Mirror:** select a contour or points and press W to flip them left to right, or E to flip them top to bottom, about their own centre. The same key again flips them back.
+- **Turn, scale and slant:** hold T, S or L and drag anywhere on the canvas. The angle or percentage shows beside the pointer, Shift goes in steps (15 degrees, 5 percent, 5 degrees), Escape drops it, and each drag is one undo step.
+- **Path menu:** Flip Horizontal, Flip Vertical, Rotate 90 Degrees Left and Rotate 90 Degrees Right, also in Search Commands. With nothing selected they change the whole glyph, its components and anchors included.
+- **Match Moves:** when it is on, a flip, turn, scale or slant is done in every master whose points match, each about its own centre.
+- **Changed:** with something selected in the Select tool, E flips instead of taking the Ellipse tool. Shift+E, or E with nothing selected, is the Ellipse tool.
+
+### Fixed
+- The right side of the inspector is no longer cut off: the second field of each row and the buttons beside it fit the panel.
+- Flipping a contour chosen by its points or segments no longer fills in its counter.
+- Flip, Rotate, Scale and Skew in the inspector now also work on a glyph made of components. Before, nothing happened.
+- With Match Moves on, flipping a contour no longer bends it in the other masters.
+- Help, Keyboard Shortcuts shows the keys again. A long row pushed them out of sight.
+
+For developers:
+
+- New engine command `path.transform` (flip, scale, slant, rotate, by contours, points or the whole glyph, in every master with `all_masters`), with its MCP tool and command line entry. The engine lists 268 commands.
+- `glyph.transform` with one negative scale keeps the path direction.
+- New window modules: `ui/canvas/quick-transform.ts` (the keys, the held tool and the Path rows) and `ui/canvas/reshape.ts` (the same points as the engine's `doc/reshape.py`). A window command may have `canvasKey`, a key the canvas handles that menus show.
+- No new dependencies.
+
 ## 0.21.0
 
 The window works the way the other Form apps do, the agent dock's tour shows only once, and one command starts the MCP server.
