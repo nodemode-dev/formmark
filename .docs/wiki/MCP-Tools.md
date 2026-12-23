@@ -1,6 +1,6 @@
 # MCP tools
 
-FormMark's MCP server is `./formmark run mcp` on standard input and output, or the engine's `/mcp` route from a tab of the agent dock. It offers 274 tools, three prompts and five kinds of resource. The full list, with every parameter, is the command reference in the driving skill pack (`skills/formmark-driving/references/command-catalogue.md`), written by `./formmark agents sync` from the catalogue, so it is never out of date.
+FormMark's MCP server is `./formmark run mcp` on standard input and output, or the engine's `/mcp` route from a tab of the agent dock. It offers 275 tools, three prompts and five kinds of resource. The full list, with every parameter, is the command reference in the driving skill pack (`skills/formmark-driving/references/command-catalogue.md`), written by `./formmark agents sync` from the catalogue, so it is never out of date.
 
 ## The fixed tools
 

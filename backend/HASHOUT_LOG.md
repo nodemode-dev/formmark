@@ -2,6 +2,16 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## path.transform: flip, scale, slant and rotate what is chosen, in every master when asked · 0.22.0 (app/doc/reshape.py, app/cmd/commands/reshape.py, app/cmd/commands/transform.py)
+
+Issue #28. `glyph.transform` only takes a whole glyph and scales its width, so an agent could not flip one contour, and the window could not repeat a flip in other masters: Match Moves sends the moved points and the engine applies their offsets by index, which is wrong for a mirror (each master has its own centre, and a flipped contour is written back to front). `path.transform` takes the command instead of its result: contours, points or neither, and with `all_masters` each matching master works out its own box. With nothing chosen it carries components and anchors along, and a component with parts gets its parts worked out again from the new matrix.
+
+A mirror turns the path direction round, which fills counters. `reshape.turned` writes a mirrored contour back to front, keeps the first on-curve point first and copies every flag; `paths.reverse` was not used because its segment pens guess the smooth flags again. A contour counts as whole when all its on-curve points are chosen, whether or not the handles are, since handles follow their points. A contour that is only partly chosen, or open, keeps its order. `glyph.transform` with one negative scale had the same fault and uses `turned` too.
+
+Coordinates round half up to two decimals, as `round` in the window's `geometry.ts` does, so the window's own preview and the engine's result are the same points.
+
+A live stroke icon's contours are made from its centre lines, so the command changes the centre lines and redraws (`_restroke`); contour and point numbers mean the centre lines there, which is what the window shows.
+
 ## A key saved before the list of keys shows at once · 0.21.0 (app/key_index.py)
 
 `adopt()` ran only while `keys.json` was absent, so a key saved by an earlier version could read as missing for good when another key was used first. The first `summary()` of a run now adopts, and `adopt()` goes by the marker `.adopted` inside `keys.json`, merging the store's names under what the file already says. A keychain that refuses leaves no marker, so Preferences asks again. `key_views()` starts the store before it reads.

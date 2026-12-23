@@ -2,6 +2,28 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Quick transformations: W and E flip, T, S and L turn, scale and lean while held · 0.22.0 (src/ui/canvas/quick-transform.ts, src/ui/canvas/reshape.ts, src/ui/canvas/index.ts, src/ui/canvas/inspector.ts, src/ui/canvas/editor.ts, src/ui/canvas/match-moves.ts, src/ui/commands.ts, src/ui/menubar.ts, src/ui/command-palette.ts, src/ui/icons.ts, src/ui/shortcuts.ts)
+
+Issue #28. Flipping existed only as two buttons far down the inspector, below Live Booleans, with no menu row, no palette entry and no key, so the person who asked did not find it. The video shows W and E pressed over a selection: W did nothing and E took the Ellipse tool, which also hides the selection box.
+
+E is the one key with two meanings: with a selection in the Select tool it flips, with nothing selected, or with Shift, it is the Ellipse tool as before. Right after drawing a shape the shape's own tool is still active, so R then E still goes from rectangle to ellipse. The quick keys work only in the Select tool, only on a selection, and not while the mouse button is down; W with nothing selected says so instead of flipping the whole glyph by accident. The menu rows and the inspector do take the whole glyph when nothing is selected.
+
+T, S and L switch to a tool of their own (`quick`, not on the rail, which keeps Select lit through `Tool.rail`) for as long as they are held, the way Space borrows the hand. A drag may start anywhere, so scale measures from at least 40 px from the centre, or a drag that starts on the centre would blow the outline up. Letting the key go in the middle of a drag keeps the drag; Escape drops it; losing the window's focus ends it. Every other plain key waits while one is held, so a tool cannot change under the drag. Lean keeps the bottom edge of the box where it is, since letters stand on it.
+
+`reshape.ts` is the window's half of the engine's `path.transform` and gives the same points. It replaces the inspector's own transform, which had three faults: a contour chosen by its on-curve points only (as clicking its segments does) came out with its direction turned round, so a counter filled in; a glyph made of components did nothing at all when flipped with nothing selected; and with Match Moves on, the offsets of a flipped contour were applied by index in the other masters and bent them. Now `Editor.commit` takes what to do in every master, and `matchAll` says whether Match Moves is on, so the engine does the same turn in each master about its own centre. A glyph with nothing selected goes to the engine whole, with its components and anchors. The selection follows its points through a flip, so W twice is where it began.
+
+A command may have `canvasKey`: menus and the palette show it, nothing binds it. `keys` would have bound W for the whole window.
+
+Checked in Chrome under 4x CPU and slow network after a hard reload: W, E and the inspector's buttons add and remove no nodes and shift nothing; holding T swaps the selection box for its own group once.
+
+## The shortcuts sheet shows its keys · 0.22.0 (src/styles/canvas.css)
+
+The keys column did not wrap, and since the measuring rows of 0.18.0 the longest one was wider than the dialog, so the keys of most rows were pushed out of sight. The column takes 48 percent and wraps.
+
+## The inspector never grows wider than its column · 0.22.0 (src/styles/canvas.css)
+
+Seen in issue #28's video. Grid tracks written `1fr`, or left out, are never narrower than their content, so the New skin field (an input's own 206 px and its Add button) made every section 313 px wide in a 248 px inspector: the second field of each row and the right-hand buttons were cut off, in every glyph, whether or not it had skins. The four inspector grids (`.ui-insp`, `.ui-insp-section`, `.ui-insp-grid`, `.ui-insp-field`) have `minmax(0, 1fr)` tracks. A new section can put anything in them; a wide control shrinks or wraps instead of pushing the rest out.
+
 ## Menus have a tick column, and lists are the window's own · 0.21.0 (src/ui/menubar.ts, src/ui/menu-fit.ts, src/ui/dropdown.ts, src/ui/font/kerning.ts, src/ui/commands.ts, src/styles/menubar.css, src/styles/dropdown.css, src/app.ts)
 
 The bar already had FormVis's keyboard, cap and submenus. Every row now has the 16 px tick column, so labels line up; a command says it is on with `checked` (Snap Suggestions, Quick Measurements, Follow Agents), and the card is the family's glass. `menu-fit.ts` holds the height cap and the placing at the pointer; the kerning pair's right-click menu uses it instead of a guess of 220 px, takes the arrow keys and gives the focus back. `PopupMenu.openAt`, which nothing called, is gone.

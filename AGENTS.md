@@ -23,7 +23,7 @@ Author and committer: `nodemode-ai <mackin@nodemode.ai>` on every commit an agen
 
 Written by `./formmark agents sync` from the command catalogue; `./formmark agents check` fails when it differs.
 
-- 274 MCP tools: 7 fixed (`formmark_batch`, `formmark_execute`, `formmark_get_doc`, `formmark_list_commands`, `formmark_redo`, `formmark_status`, `formmark_undo`) and one `cmd_` tool for each of the 267 commands, with example arguments in each description.
+- 275 MCP tools: 7 fixed (`formmark_batch`, `formmark_execute`, `formmark_get_doc`, `formmark_list_commands`, `formmark_redo`, `formmark_status`, `formmark_undo`) and one `cmd_` tool for each of the 268 commands, with example arguments in each description.
 - Asked every time, with every argument shown, because they write files: `cmd_actions_export`, `cmd_build_font`, `cmd_build_iconfont`, `cmd_build_install`, `cmd_build_uninstall`, `cmd_export_batch`, `cmd_export_bdf`, `cmd_export_eot`, `cmd_export_glyphs`, `cmd_export_icons`, `cmd_export_profiles_delete`, `cmd_export_profiles_save`, `cmd_export_sfd`, `cmd_export_ufo`, `cmd_export_vfj`, `cmd_library_backup`, `cmd_library_export`, `cmd_library_restore`, `cmd_project_save`, `cmd_project_save_as`, `cmd_script_delete`, `cmd_script_run`, `cmd_script_save`.
 - Prompts: `make_icon_set` (make an icon set), `space_font` (space a font), `build_release` (build a release).
 - Resources: `formmark://icon/{name}.svg`, `formmark://glyph/{name}.svg`, `formmark://png/{size}/{name}.png`, `formmark://proof.html`, `formmark://library/{set}/{name}.svg`.

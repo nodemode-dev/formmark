@@ -39,6 +39,10 @@ Every key FormMark binds, from its command list (`frontend/src/ui/shortcuts.ts` 
 | --- | --- |
 | Nudge selected points by 1, 10 or 100 units | arrow keys, with `Shift`, or `Shift` and `Ctrl` |
 | Select every point | `Ctrl+A` |
+| Flip the selection left to right | `W` |
+| Flip the selection top to bottom | `E` with something selected (with nothing selected it is the Ellipse tool) |
+| Ellipse tool while something is selected | `Shift+E` |
+| Turn, scale or slant the selection | hold `T`, `S` or `L` and drag, with `Shift` for steps, `Escape` to cancel |
 | Delete selected points | `Delete` |
 | Smooth or corner point | double-click the point |
 | Add a point on a segment | `Alt`-click the segment |

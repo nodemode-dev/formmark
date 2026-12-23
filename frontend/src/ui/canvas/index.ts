@@ -23,6 +23,7 @@ import { mountInspector } from './inspector';
 import { mountMeasureHud } from './measure-hud';
 import { knifeTool } from './knife';
 import { mountPathMenu } from './path-menu';
+import { mountQuickTransform } from './quick-transform';
 import { mountRulers } from './rulers';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
 
@@ -69,7 +70,7 @@ function mount(main: HTMLElement): Editor {
 <span class="ui-editor-status" aria-live="polite"></span><button class="ui-btn" type="button" data-act="fit">Fit</button><span class="ui-editor-zoom"></span></div>`));
   const rail = q(ed.section, '.ui-rail');
   for (const t of TOOLS) rail.append(el(`<button class="ui-icon-btn ui-rail-btn" type="button" data-tool="${t.id}" title="${t.title} (${t.key})" aria-label="${t.title}" aria-pressed="false">${icon(t.icon)}</button>`));
-  const paintRail = (): void => rail.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => setAttr(b, 'aria-pressed', String(b.dataset.tool === ed.tool.id)));
+  const paintRail = (): void => rail.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => setAttr(b, 'aria-pressed', String(b.dataset.tool === (ed.tool.rail ?? ed.tool.id))));
   rail.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tool]'); if (b?.dataset.tool) { ed.useTool(b.dataset.tool); paintRail(); ed.canvas.focus({ preventScroll: true }); } });
   mountRulers(ed);
   mountContext(ed);
@@ -77,6 +78,7 @@ function mount(main: HTMLElement): Editor {
   mountDrawPanel(ed);
   mountTracePanel(ed);
   mountBooleanPanel(ed);
+  const quick = mountQuickTransform(ed, () => held, paintRail);
   mountPathMenu(ed);
   mountAnchorsPanel(ed);
   mountGlyphInfo(ed);
@@ -175,7 +177,7 @@ function mount(main: HTMLElement): Editor {
 
   const canvasKey = (e: KeyboardEvent): boolean => {
     if (!ed.isOpen || e.defaultPrevented || typing(e) || document.querySelector('.ui-scrim:not([hidden]), .ui-pop:not([hidden])')) return false;
-    if (ed.tool.key?.(e)) return true;
+    if (ed.tool.key?.(e) || quick.key(e)) return true;
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === ' ' && !spaceHand && !held) { spaceHand = ed.tool.id; ed.useTool('hand'); paintRail(); return true; }
     if (mod && (e.key === '=' || e.key === '+')) { ed.camera.zoomAt(1.25, ed.camera.width / 2, ed.camera.height / 2); ed.invalidate('view'); return true; }

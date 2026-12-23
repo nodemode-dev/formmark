@@ -14,6 +14,11 @@ Select a point on a contour to choose that contour. With nothing selected, most 
 | Union, Subtract, Intersect, Exclude | The selected contours against all the others. Subtract cuts the selected contours out of the others |
 | Round Corners, Ink Trap | The selected corner points (Round Corners takes every corner between straight lines when none is selected) |
 | Correct Path Direction, Remove Redundant Points, Slant | The whole glyph |
+| Flip Horizontal, Flip Vertical, Rotate 90 Degrees | The selected points with their handles, or the whole glyph with its components and anchors |
+
+## Flipping and rotating
+
+**Flip Horizontal** mirrors left to right, **Flip Vertical** top to bottom, and **Rotate 90 Degrees Left** and **Right** turn a quarter, each about the centre of the selection. On the canvas W and E flip, and T, S and L held while you drag turn, scale and slant: see [[Drawing]].
 
 ## Cleaning up
 

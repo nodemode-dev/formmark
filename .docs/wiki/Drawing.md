@@ -32,7 +32,26 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 
 - Arrows nudge the selected points by 1 unit, with Shift by 10, with Shift and Ctrl or Command by 100.
 - With two or more points selected, a box with eight grips appears. Drag a grip to scale from the opposite side; Alt scales from the centre, Shift keeps proportions.
-- The inspector's Selection fields move the selection to an exact X and Y, or size it to a W and H. Transform rotates, scales, skews and flips about the centre of the selection, or of the whole glyph when nothing is selected.
+- The inspector's Selection fields move the selection to an exact X and Y, or size it to a W and H. Transform rotates, scales, skews and flips about the centre of the selection, or of the whole glyph, with its components and anchors, when nothing is selected.
+
+## Quick transformations
+
+With the Select tool and something selected (double-click an outline to take the whole contour), one key changes the selection about its own centre:
+
+| Key | What it does |
+| --- | --- |
+| W | Flips it left to right (Quick Mirror). W again flips it back. |
+| E | Flips it top to bottom. With nothing selected E is the Ellipse tool; Shift+E is the Ellipse tool either way. |
+| T, held | Drag round the centre to turn it. Shift turns in steps of 15 degrees. |
+| S, held | Drag away from the centre to grow it, towards it to shrink it. Shift goes in steps of 5 percent. |
+| L, held | Drag left or right to slant it; the bottom edge stays where it is. Shift goes in steps of 5 degrees. |
+
+The angle or percentage shows beside the pointer while you drag. Let the mouse button go to keep it, or press Escape to drop it. Each flip or drag is one undo step.
+
+- A flipped contour keeps its path direction, so a counter stays open. When only some of a contour's points are selected, only those points move.
+- For the mirrored half of a symmetric letter, duplicate the contour (Ctrl or Command and D), press W and drag the copy into place.
+- The Path menu has Flip Horizontal, Flip Vertical, Rotate 90 Degrees Left and Rotate 90 Degrees Right. With nothing selected they change the whole glyph, components and anchors included. The advance width stays.
+- With Match Moves on, every master whose points match is changed the same way, each about its own centre, in the same undo step. Masters whose points differ are named and left alone.
 
 ## Snapping and guides
 

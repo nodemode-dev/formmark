@@ -122,12 +122,12 @@
 .ui-knife { stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
 
 .ui-inspector { min-width: 0; overflow-y: auto; border-left: var(--line-w) solid var(--line-1); background: var(--bg-secondary); }
-.ui-insp { display: grid; gap: 0; }
-.ui-insp-section { display: grid; gap: var(--space-2); padding: var(--space-3); border-bottom: var(--line-w) solid var(--line-1); }
+.ui-insp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.ui-insp-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border-bottom: var(--line-w) solid var(--line-1); }
 .ui-insp-head { margin: 0; color: var(--text-secondary); font-size: var(--fs-11); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; }
 .ui-insp-name { min-height: 1.4em; color: var(--text-primary); font-size: var(--fs-13); overflow-wrap: anywhere; }
-.ui-insp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); align-items: end; }
-.ui-insp-field { display: grid; gap: var(--space-hair); color: var(--text-muted); font-size: var(--fs-11); }
+.ui-insp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: end; }
+.ui-insp-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-hair); color: var(--text-muted); font-size: var(--fs-11); }
 .ui-insp-field .ui-input { height: var(--ctl-sm); min-width: 0; font-variant-numeric: tabular-nums; }
 .ui-insp-read { display: grid; gap: var(--space-hair); color: var(--text-muted); font-size: var(--fs-11); }
 .ui-insp-read b { color: var(--text-primary); font-weight: 400; font-size: var(--fs-12); min-height: 1.4em; font-variant-numeric: tabular-nums; }
@@ -151,8 +151,8 @@
 
 .ui-keys-table { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
 .ui-keys-table th { padding: var(--space-2) 0 var(--space-1); color: var(--text-secondary); font-weight: var(--fw-bold); text-align: left; }
-.ui-keys-table td { padding: var(--space-hair) 0; color: var(--text-primary); }
-.ui-keys-table td + td { color: var(--text-muted); font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.ui-keys-table td { padding: var(--space-hair) 0; color: var(--text-primary); vertical-align: top; }
+.ui-keys-table td + td { width: 48%; padding-left: var(--space-3); color: var(--text-muted); font-family: var(--font-mono); text-align: right; }
 
 .ui-tth-size { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; gap: var(--space-2); align-items: end; }
 .ui-tth-ppem { color: var(--text-primary); font-size: var(--fs-12); font-variant-numeric: tabular-nums; text-align: right; }

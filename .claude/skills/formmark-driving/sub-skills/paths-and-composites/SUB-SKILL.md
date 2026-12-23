@@ -1,6 +1,6 @@
 ---
 name: paths-and-composites
-description: Remove overlap, booleans and live (non-destructive) booleans, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
+description: Remove overlap, booleans and live (non-destructive) booleans, flipping, rotating, scaling and slanting chosen contours, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
 ---
 
 # Paths and composites
@@ -18,6 +18,17 @@ Path operations, components and anchors in a running FormMark. Every operation b
 | `contours` | Contour numbers like `0,2`; every contour when left out | remove_overlap, add_extremes, simplify, offset, stroke |
 | `contours` with `op` | The contours to combine with; the others are what they act on. `subtract` cuts the given contours out of the rest | boolean |
 | `points` | `contour:point` pairs of on-curve corners like `0:3,1:7`; every eligible corner when left out | round_corners, ink_trap (required) |
+| `contours`, `points` or neither | What to flip, scale, slant or rotate; neither means the whole glyph with its components and anchors | transform |
+
+## Flip, scale, slant and rotate
+
+`path.transform` changes the chosen contours or points about the middle of their own box: `{name: "A", flip: "horizontal", contours: "0"}` mirrors contour 0 left to right, `vertical` top to bottom, and `rotate` (degrees, counter-clockwise), `scale_x`, `scale_y` (percent) and `slant` (degrees) may be given with it or alone; they happen in the order flip, scale, slant, rotate.
+
+- A whole contour keeps its path direction when it is flipped, so no `path.correct_direction` is needed after it. Point numbers in a flipped contour run the other way from the same first point; read the glyph again before naming points.
+- `origin` moves the fixed point: `bottom` keeps the box's lower edge, `baseline` keeps y 0, `origin` uses 0, 0.
+- The masters of a variable font must be flipped alike or they stop interpolating: pass `all_masters: true`, and each master is flipped about its own centre in one undo step. Masters listed in `skipped` have other points and were not changed.
+- The advance width stays. To mirror a glyph with its width scaled, or to move it, use `glyph.transform`.
+- For the mirrored half of a symmetric shape, send the outline with the contour in it twice (`glyph.set_outline`), then flip the second one. `path.preview` does not cover `path.transform`; flipping again undoes a flip.
 
 ## The operations
 

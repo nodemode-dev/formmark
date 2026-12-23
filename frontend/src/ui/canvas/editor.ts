@@ -24,6 +24,7 @@ export interface BoolOp { op: string; operands: string[] }
 export interface LiveBooleans { stack: BoolOp[]; path: string; notes: string[]; compatible: boolean; contours: number[]; components: number[] }
 export interface Tool {
   id: string;
+  rail?: string;
   cursor: string;
   down(p: Pointer): void;
   move(p: Pointer, held: boolean): void;
@@ -114,6 +115,7 @@ export class Editor {
   hover = '';
   colourFill: (l: ColourLayer, i: number) => string = (l) => l.colour;
   matchCommit: ((g: GlyphState, before: Contour[], after: Contour[], points: string) => Promise<boolean>) | null = null;
+  matchAll: (() => boolean) | null = null;
   layerName = '';
   componentsOverride: string | null = null;
   private skinDraft: string | null = null;
@@ -478,7 +480,7 @@ export class Editor {
     attrs(img, { href: b.url, x: b.x, y: -(b.y + h), width: h * b.ratio, height: h, opacity: b.opacity, transform: 'scale(1 -1)' });
   }
 
-  async commit(contours: Contour[]): Promise<void> {
+  async commit(contours: Contour[], everywhere?: () => Promise<void>): Promise<void> {
     const g = this.glyph;
     if (!g) return;
     const before = g.contours;
@@ -489,6 +491,7 @@ export class Editor {
     try {
       if (g.layer) await api.run('glyph.set_local_master', { name: g.name, layer: g.layer, points, master: g.master });
       else if (g.stroke) await api.run('icon.set_source', { name: g.name, points, master: g.master });
+      else if (everywhere && this.matchAll?.()) await everywhere();
       else if (!(await this.matchCommit?.(g, before, contours, points))) await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master });
     } catch (err) {
       g.contours = before;
