@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 274 tools an agent sees, each with whether it only reads.
-- Commands: the 267 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 275 tools an agent sees, each with whether it only reads.
+- Commands: the 268 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -253,6 +253,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `cmd_path_simplify` | no | Merge neighbouring curves across smooth points where one curve stays within the tolerance of both. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"name": "A"} |
 | `cmd_path_slant` | no | Lean a glyph about the baseline by an angle, for an oblique; correct keeps horizontals and stems closer to upright weight. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"name": "A", "angle": 100} |
 | `cmd_path_stroke` | no | Turn contours (open ones too) into the outline of a stroke of the given width, with caps, joins, a miter limit and dashes. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"name": "A", "width": 100} |
+| `cmd_path_transform` | no | Flip (mirror), scale, slant and rotate the chosen contours or points about their own centre, in that order, as one undo step; with none chosen, the whole glyph with its components and anchors. A flipped contour keeps its path direction, so counters stay open. The advance width stays as it is; glyph.transform scales it too. Changes the project; one undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"name": "A"} |
 | `cmd_project_close` | no | Close the open project. One with unsaved changes is kept unless discard is true. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {} |
 | `cmd_project_demos` | yes | List the demo projects that come with FormMark: an icon set and two fonts, each with a name, a sentence and a picture made by FormMark. Only reads. Example arguments: {} |
 | `cmd_project_info` | yes | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. Only reads. Example arguments: {} |
@@ -525,6 +526,7 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `path.simplify` | Simplify | no | `name` (string), `tolerance` (number, optional), `contours` (string, optional), `master` (string, optional) | Merge neighbouring curves across smooth points where one curve stays within the tolerance of both. |
 | `path.slant` | Slant | no | `name` (string), `angle` (number), `correct` (boolean, optional), `master` (string, optional) | Lean a glyph about the baseline by an angle, for an oblique; correct keeps horizontals and stems closer to upright weight. |
 | `path.stroke` | Outline Stroke | no | `name` (string), `width` (number), `cap` (string, optional), `join` (string, optional), `miter` (number, optional), `dash` (string, optional), `keep_original` (boolean, optional), `contours` (string, optional), `master` (string, optional) | Turn contours (open ones too) into the outline of a stroke of the given width, with caps, joins, a miter limit and dashes. |
+| `path.transform` | Transform Contours | no | `name` (string), `flip` (string, optional), `scale_x` (number, optional), `scale_y` (number, optional), `slant` (number, optional), `rotate` (number, optional), `contours` (string, optional), `points` (string, optional), `origin` (string, optional), `all_masters` (boolean, optional), `master` (string, optional) | Flip (mirror), scale, slant and rotate the chosen contours or points about their own centre, in that order, as one undo step; with none chosen, the whole glyph with its components and anchors. A flipped contour keeps its path direction, so counters stay open. The advance width stays as it is; glyph.transform scales it too. |
 | `project.close` | Close Project | no | `discard` (boolean, optional) | Close the open project. One with unsaved changes is kept unless discard is true. |
 | `project.demos` | Demo Projects | yes | none | List the demo projects that come with FormMark: an icon set and two fonts, each with a name, a sentence and a picture made by FormMark. |
 | `project.info` | Project Summary | yes | none | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. |
