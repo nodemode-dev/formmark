@@ -1,6 +1,7 @@
 import copy
 
 from app.cmd.commands.glyph import MASTER, NAME, _have
+from app.cmd.commands.icon import _restroke
 from app.cmd.registry import CommandError, Param, command
 from app.doc import model, outline, reshape
 
@@ -36,8 +37,17 @@ def _shape(contours: list) -> list:
     return [[bool(p.get("type")) for p in c] for c in contours]
 
 
+def _stroke(glyph: dict) -> dict | None:
+    return (glyph.get("icon") or {}).get("stroke")
+
+
+def _lines(glyph: dict) -> list:
+    stroke = _stroke(glyph)
+    return stroke["source"] if stroke else glyph.get("contours", [])
+
+
 @command("path.transform", "Transform Contours",
-         "Flip (mirror), scale, slant and rotate the chosen contours or points about their own centre, in that order, as one undo step; with none chosen, the whole glyph with its components and anchors. A flipped contour keeps its path direction, so counters stay open. The advance width stays as it is; glyph.transform scales it too.",
+         "Flip (mirror), scale, slant and rotate the chosen contours or points about their own centre, in that order, as one undo step; with none chosen, the whole glyph with its components and anchors. A flipped contour keeps its path direction, so counters stay open; a live stroke icon is changed by its centre lines. The advance width stays as it is; glyph.transform scales it too.",
          params=(NAME, Param("flip", "string", "horizontal mirrors left to right, vertical top to bottom.", False, 10),
                  Param("scale_x", "number", "Horizontal scale in percent, like 90; 100 when left out.", False),
                  Param("scale_y", "number", "Vertical scale in percent; the horizontal scale when left out.", False),
@@ -65,7 +75,7 @@ def transform(doc, name: str, flip: str = "", scale_x: float = 100, scale_y: flo
     if not flip and scale_x == 100 and sy == 100 and not slant and not rotate:
         raise CommandError("Say what to do: flip, scale_x, scale_y, slant or rotate.")
     first = model.master_index(data, master or None)
-    base = data["masters"][first]["glyphs"][name].get("contours", [])
+    base = _lines(data["masters"][first]["glyphs"][name])
     picks = _numbers(contours, base) | _pairs(points, base)
     chosen = bool(contours.strip() or points.strip())
     if chosen and not picks:
@@ -74,7 +84,7 @@ def transform(doc, name: str, flip: str = "", scale_x: float = 100, scale_y: flo
     for i in [first] + [k for k in range(len(data["masters"])) if all_masters and k != first]:
         label, glyphs = data["masters"][i]["name"], data["masters"][i]["glyphs"]
         g = glyphs[name]
-        own = g.get("contours", [])
+        own, stroke = _lines(g), _stroke(g)
         if chosen:
             if i != first and _shape(own) != _shape(base):
                 skipped.append(label)
@@ -83,7 +93,7 @@ def transform(doc, name: str, flip: str = "", scale_x: float = 100, scale_y: flo
             box = reshape.box_of([own[c][k] for c, k in sorted(picks)])
         else:
             mine = {(c, k) for c, contour in enumerate(own) for k in range(len(contour))}
-            box = outline.bounds(g, glyphs)
+            box = reshape.box_of([p for contour in own for p in contour]) if stroke else outline.bounds(g, glyphs)
         if box is None:
             if i == first:
                 raise CommandError("%s has no outline in %s, so there is nothing to transform." % (name, label))
@@ -91,11 +101,15 @@ def transform(doc, name: str, flip: str = "", scale_x: float = 100, scale_y: flo
             continue
         m = reshape.matrix(box, flip, scale_x, sy, slant, rotate, origin)
         new = copy.deepcopy(g)
-        new["contours"], back = reshape.reshape(own, mine, m)
+        lines, back = reshape.reshape(own, mine, m)
+        if not stroke:
+            new["contours"] = lines
         if not chosen:
             new["components"] = reshape.components(g.get("components", []), m)
             new["anchors"] = reshape.anchors(g.get("anchors", []), m)
         doc.set(("masters", i, "glyphs", name), new)
+        if stroke:
+            _restroke(doc, i, name, {**copy.deepcopy(stroke), "source": lines})
         done.append(label)
         if i == first:
             count, turned = len(mine), back

@@ -10,6 +10,8 @@ A mirror turns the path direction round, which fills counters. `reshape.turned` 
 
 Coordinates round half up to two decimals, as `round` in the window's `geometry.ts` does, so the window's own preview and the engine's result are the same points.
 
+A live stroke icon's contours are made from its centre lines, so the command changes the centre lines and redraws (`_restroke`); contour and point numbers mean the centre lines there, which is what the window shows.
+
 ## A key saved before the list of keys shows at once · 0.21.0 (app/key_index.py)
 
 `adopt()` ran only while `keys.json` was absent, so a key saved by an earlier version could read as missing for good when another key was used first. The first `summary()` of a run now adopts, and `adopt()` goes by the marker `.adopted` inside `keys.json`, merging the store's names under what the file already says. A keychain that refuses leaves no marker, so Preferences asks again. `key_views()` starts the store before it reads.
