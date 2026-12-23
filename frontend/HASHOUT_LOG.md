@@ -2,6 +2,14 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Right-click does not open the browser's menu · 0.22.1 (src/ui/browser-menu.ts, src/main.ts, public/splash.html)
+
+The window is a web page, so a right-click outside the app's own menus opened the browser's: Back, Refresh, Save as, Print. `browser-menu.ts` is the family's shared file, the same bytes in every app. It listens on `document` in the bubble phase, so the kerning pair's menu runs first and works as before.
+
+The browser's menu stays only where text is typed. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are left out by name. The dock's terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and there is no browser menu. The splash loads none of the window's code, so its own script has one line for it.
+
+On the canvas a right-click does nothing, also while T, S or L is held: the tools take the left and middle button only.
+
 ## Quick transformations: W and E flip, T, S and L turn, scale and lean while held · 0.22.0 (src/ui/canvas/quick-transform.ts, src/ui/canvas/reshape.ts, src/ui/canvas/index.ts, src/ui/canvas/inspector.ts, src/ui/canvas/editor.ts, src/ui/canvas/match-moves.ts, src/ui/commands.ts, src/ui/menubar.ts, src/ui/command-palette.ts, src/ui/icons.ts, src/ui/shortcuts.ts)
 
 Issue #28. Flipping existed only as two buttons far down the inspector, below Live Booleans, with no menu row, no palette entry and no key, so the person who asked did not find it. The video shows W and E pressed over a selection: W did nothing and E took the Ellipse tool, which also hides the selection box.

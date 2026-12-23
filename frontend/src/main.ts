@@ -1,4 +1,5 @@
 import { bootScale } from './ui/ui-scale';
+import { hideBrowserMenu } from './ui/browser-menu';
 import { startApp } from './app';
 import './ui/themes';
 import './ui/interface-size';
@@ -47,5 +48,6 @@ import './ui/status';
 import './dock-adapter';
 import { claimKey } from './io/api';
 
+hideBrowserMenu();
 bootScale();
 void claimKey().finally(startApp);

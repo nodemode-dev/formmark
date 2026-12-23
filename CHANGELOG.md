@@ -2,6 +2,17 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.22.1
+
+A small fix release: right-click behaves like a desktop app's.
+
+### Fixed
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste, and the kerning pair's own right-click menu works as before.
+
+For developers:
+
+- `frontend/src/ui/browser-menu.ts` is the family's shared file, copied unchanged and called once in `frontend/src/main.ts`.
+
 ## 0.22.0
 
 Quick transformations: flip the selection with one key, and turn, scale or slant it while a key is held. This finishes issue #28.

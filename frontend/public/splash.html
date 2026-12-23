@@ -19,6 +19,7 @@
 <p>Starting FormMark</p>
 <div class="bar" role="progressbar" aria-label="Starting FormMark"><div class="fill"></div></div>
 <script>
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 window.formmarkSplashDone = function () {
   var fill = document.querySelector('.fill');
   fill.style.transform = getComputedStyle(fill).transform;
