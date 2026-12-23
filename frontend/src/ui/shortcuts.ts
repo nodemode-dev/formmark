@@ -9,6 +9,11 @@ const ALT = isMac ? 'Option' : 'Alt';
 const CANVAS: Array<[string, string]> = [
   ['Nudge selected points by 1, 10 or 100 units', 'Arrows, Shift, Shift and ' + MOD],
   ['Select every point', `${MOD} A`],
+  ['Flip the selection left to right', 'W'],
+  ['Flip the selection top to bottom', 'E (nothing selected: Ellipse tool)'],
+  ['Ellipse tool while something is selected', 'Shift E'],
+  ['Turn, scale or slant the selection', 'Hold T, S or L and drag'],
+  ['The same in steps: 15 degrees, 5 percent, 5 degrees', 'Hold Shift as well'],
   ['Delete selected points', 'Delete'],
   ['Smooth or corner point', 'Double-click the point'],
   ['Add a point on a segment', `${ALT} click the segment`],

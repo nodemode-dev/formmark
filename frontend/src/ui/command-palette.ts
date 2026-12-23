@@ -115,7 +115,7 @@ export class CommandPalette extends Dialog {
       const score = fuzzyScore(query, c.title) ?? fuzzyScore(query, `${c.title} ${c.group}`);
       if (score === null) continue;
       const key = `window:${c.id}`;
-      hits.push({ key, label: c.title, meta: [c.group, keyLabel(c.keys)].filter(Boolean).join(' · '), icon: c.icon, enabled: commands.enabled(c), why: c.summary, score: score - 1 + first(key), run: () => { commands.run(c.id); } });
+      hits.push({ key, label: c.title, meta: [c.group, keyLabel(c.keys ?? c.canvasKey)].filter(Boolean).join(' · '), icon: c.icon, enabled: commands.enabled(c), why: c.summary, score: score - 1 + first(key), run: () => { commands.run(c.id); } });
     }
     hits.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
     this.hits = hits.slice(0, SHOWN);

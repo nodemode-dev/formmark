@@ -26,7 +26,7 @@ export function rowOf(item: string): Row | null {
     return c ? { label: c.params.length ? `${c.title}...` : c.title, keys: '', why: c.summary, enabled: true, checked: false, run: () => invoke(c) } : null;
   }
   const c = commands.get(item.slice(7));
-  return c ? { label: c.title, keys: keyLabel(c.keys), why: c.summary, enabled: commands.enabled(c), checked: !!c.checked?.(), run: () => { commands.run(c.id); } } : null;
+  return c ? { label: c.title, keys: keyLabel(c.keys ?? c.canvasKey), why: c.summary, enabled: commands.enabled(c), checked: !!c.checked?.(), run: () => { commands.run(c.id); } } : null;
 }
 
 export class PopupMenu {

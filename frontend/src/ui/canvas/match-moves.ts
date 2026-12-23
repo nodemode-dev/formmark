@@ -67,6 +67,7 @@ function mount(): void {
   const ed = glyphEditor();
   if (!ed) return;
   ed.matchCommit = (g, before, after, points) => matchCommit(ed, g, before, after, points);
+  ed.matchAll = () => mode !== 'off' && masterCount() > 1;
   const bar = q(ed.section, '.ui-editor-bar-inner');
   button = el<HTMLButtonElement>(`<button class="ui-btn ui-match-btn" type="button" data-act="match-moves" aria-pressed="false">${ICON}<span class="ui-match-words">${ORDER.map((m) => `<span class="ui-match-word" data-mode="${m}">${WORDS[m]}</span>`).join('')}</span></button>`);
   bar.insertBefore(button, q(bar, '[data-act="fit"]'));

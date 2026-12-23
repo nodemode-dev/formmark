@@ -3,7 +3,8 @@ import { commands } from '../commands';
 import { el, q, setAttr, setClass, setHidden, setText, setTitle } from '../dom';
 import { noticeError } from '../notice';
 import type { Editor, NodeSize, ViewMode } from './editor';
-import { about, allPoints, boundsOf, type Mat, reverseContour, rotate, round, scale, selected, skew, transformPoints } from './geometry';
+import { about, allPoints, boundsOf, type Mat, round, scale, selected, transformPoints } from './geometry';
+import { transformSelection } from './reshape';
 
 const ROW = (label: string, name: string, extra = ''): string => `<label class="ui-insp-field"><span>${label}</span><input class="ui-input" name="${name}" inputmode="decimal" autocomplete="off" ${extra}></label>`;
 
@@ -15,7 +16,7 @@ const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-i
 <label class="ui-check" data-smooth><input type="checkbox" name="smooth">Smooth point</label></section>
 <section class="ui-insp-section" data-part="transform"><h3 class="ui-insp-head">Transform</h3>
 <div class="ui-insp-grid">${ROW('Rotate', 'rotate', 'value="15"')}<button class="ui-btn" type="button" data-do="rotate">Rotate</button>${ROW('Scale %', 'scale', 'value="110"')}<button class="ui-btn" type="button" data-do="scale">Scale</button>${ROW('Skew', 'skew', 'value="10"')}<button class="ui-btn" type="button" data-do="skew">Skew</button></div>
-<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="flipH">Flip horizontal</button><button class="ui-btn" type="button" data-do="flipV">Flip vertical</button><button class="ui-btn" type="button" data-do="delta" title="Scale, condense or slant in every master while keeping the stems">Keep stems...</button></div></section>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="flipH" title="Mirror left to right about the centre (W on the canvas)">Flip horizontal</button><button class="ui-btn" type="button" data-do="flipV" title="Mirror top to bottom about the centre (E on the canvas)">Flip vertical</button><button class="ui-btn" type="button" data-do="delta" title="Scale, condense or slant in every master while keeping the stems">Keep stems...</button></div></section>
 <section class="ui-insp-section" data-part="shapes"><h3 class="ui-insp-head">Shapes</h3>
 <div class="ui-insp-grid">${ROW('Corner', 'corner', 'value="0"')}${ROW('Sides', 'sides', 'value="6"')}${ROW('Star %', 'star', 'value="0"')}</div></section>
 <section class="ui-insp-section" data-part="view"><h3 class="ui-insp-head">View</h3>
@@ -70,19 +71,6 @@ export function mountInspector(ed: Editor): void {
     if (input('snap').checked !== ed.snapOn) input('snap').checked = ed.snapOn;
   };
   ed.onRender((what) => { if (what.has('glyph') || what.has('overlay') || what.has('metrics') || what.has('view')) paint(); });
-
-  const commitTransform = (m: Mat): void => {
-    const pts = ed.sel.size ? selected(ed.contours, ed.sel) : allPoints(ed.contours);
-    const b = boundsOf(pts);
-    if (!b) return;
-    let next = transformPoints(ed.contours, ed.sel, about(m, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2));
-    if (m[0] * m[3] - m[1] * m[2] < 0) {
-      const whole = new Set(next.map((_, ci) => ci).filter((ci) => !ed.sel.size || next[ci].every((_, i) => ed.sel.has(`${ci}:${i}`))));
-      next = next.map((c, ci) => (whole.has(ci) ? reverseContour(c) : c));
-      if (ed.sel.size) ed.sel = new Set(next.flatMap((c, ci) => (whole.has(ci) ? c.map((_, i) => `${ci}:${i}`) : [])).concat([...ed.sel].filter((k) => !whole.has(Number(k.split(':')[0])))));
-    }
-    void ed.commit(next);
-  };
 
   const onField = (n: string, fn: (v: number) => void): void => {
     const i = input(n);
@@ -149,11 +137,11 @@ export function mountInspector(ed: Editor): void {
     if (t.dataset.nodes) { ed.nodeSize = t.dataset.nodes as NodeSize; ed.saveView(); ed.invalidate('overlay'); paint(); return; }
     const v = (n: string): number => num(input(n).value) ?? 0;
     switch (t.dataset.do) {
-      case 'rotate': commitTransform(rotate(v('rotate'))); break;
-      case 'scale': commitTransform(scale(v('scale') / 100, v('scale') / 100)); break;
-      case 'skew': commitTransform(skew(v('skew'), 0)); break;
-      case 'flipH': commitTransform(scale(-1, 1)); break;
-      case 'flipV': commitTransform(scale(1, -1)); break;
+      case 'rotate': transformSelection(ed, { rotate: v('rotate') }); break;
+      case 'scale': transformSelection(ed, { scale_x: v('scale') }); break;
+      case 'skew': transformSelection(ed, { slant: v('skew') }); break;
+      case 'flipH': transformSelection(ed, { flip: 'horizontal' }); break;
+      case 'flipV': transformSelection(ed, { flip: 'vertical' }); break;
       case 'delta': commands.run('glyph.delta_transform_dialog'); break;
     }
   });

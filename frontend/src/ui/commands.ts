@@ -7,6 +7,7 @@ export interface WindowCommand {
   icon: string;
   group: string;
   keys?: string;
+  canvasKey?: string;
   enabled?(): boolean;
   checked?(): boolean;
   run(): void;
