@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The inspector never grows wider than its column · 0.22.0 (src/styles/canvas.css)
+
+Seen in issue #28's video. Grid tracks written `1fr`, or left out, are never narrower than their content, so the New skin field (an input's own 206 px and its Add button) made every section 313 px wide in a 248 px inspector: the second field of each row and the right-hand buttons were cut off, in every glyph, whether or not it had skins. The four inspector grids (`.ui-insp`, `.ui-insp-section`, `.ui-insp-grid`, `.ui-insp-field`) have `minmax(0, 1fr)` tracks. A new section can put anything in them; a wide control shrinks or wraps instead of pushing the rest out.
+
 ## Menus have a tick column, and lists are the window's own · 0.21.0 (src/ui/menubar.ts, src/ui/menu-fit.ts, src/ui/dropdown.ts, src/ui/font/kerning.ts, src/ui/commands.ts, src/styles/menubar.css, src/styles/dropdown.css, src/app.ts)
 
 The bar already had FormVis's keyboard, cap and submenus. Every row now has the 16 px tick column, so labels line up; a command says it is on with `checked` (Snap Suggestions, Quick Measurements, Follow Agents), and the card is the family's glass. `menu-fit.ts` holds the height cap and the placing at the pointer; the kerning pair's right-click menu uses it instead of a guess of 220 px, takes the arrow keys and gives the focus back. `PopupMenu.openAt`, which nothing called, is gone.
