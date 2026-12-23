@@ -20,7 +20,7 @@ Edit Glyph, Back to All Glyphs, Close Contour, Open Contour at Point, Reverse Co
 
 ## Path
 
-Apply Live Booleans, Release Live Booleans, Distribute Horizontally, Distribute Vertically. The outline operations (Remove Overlap, Combine Contours, Correct Path Direction, Add Extremes, Simplify, Offset Outline, Outline Stroke, Round Corners, Ink Trap, Slant, Knife and the rest) are described on [[Paths-and-Components]].
+Apply Live Booleans, Release Live Booleans, Flip Horizontal (`W` on the canvas), Flip Vertical (`E` on the canvas with something selected), Rotate 90 Degrees Left, Rotate 90 Degrees Right, Distribute Horizontally, Distribute Vertically. The outline operations (Remove Overlap, Combine Contours, Correct Path Direction, Add Extremes, Simplify, Offset Outline, Outline Stroke, Round Corners, Ink Trap, Slant, Knife and the rest) are described on [[Paths-and-Components]].
 
 ## Font
 

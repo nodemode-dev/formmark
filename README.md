@@ -106,7 +106,7 @@ FormMark opens on Home, with the pages in the sidebar: the Icon Library, Command
 | | |
 | --- | --- |
 | **Projects** | `.fmark` folders that hold UFO 3 masters and a designspace. Imports from UFO, designspace, Glyphs files and OTF, TTF, WOFF and WOFF2 fonts, and a glyph grid that adds glyphs by name or Unicode value. [Projects](.docs/wiki/Projects.md), [The project folder](.docs/wiki/Project-Folder.md) |
-| **Drawing** | Pen, curvature, rectangle, ellipse, polygon and star tools; smooth, tangent and G2 points; snap suggestions while dragging (grid, nodes, handles, extremes, stems, metrics, guides, other masters and related glyphs) that Tab cycles through; quick measurements on the canvas and the Measure tool; tracing over an image, and copy and paste as SVG. [Drawing](.docs/wiki/Drawing.md) |
+| **Drawing** | Pen, curvature, rectangle, ellipse, polygon and star tools; smooth, tangent and G2 points; snap suggestions while dragging (grid, nodes, handles, extremes, stems, metrics, guides, other masters and related glyphs) that Tab cycles through; quick measurements on the canvas and the Measure tool; quick transformations that flip the selection with one key and turn, scale or slant it while a key is held; tracing over an image, and copy and paste as SVG. [Drawing](.docs/wiki/Drawing.md) |
 | **Paths and components** | Remove overlap, union, subtract, intersect and exclude with curves kept, offset, outline stroke, rounded corners, ink traps, slant and a knife, with live previews; accented glyphs built from components and anchors. [Paths and components](.docs/wiki/Paths-and-Components.md) |
 | **Icon studio** | Icon sets with a shared grid, padding and stroke style, live stroke icons, Apple, Material and Play guide overlays, pixel previews, bitmap tracing in colour layers, palettes, linked variants and a consistency check. [Icon studio](.docs/wiki/Icon-Studio.md) |
 | **Library** | 38,971 open icons from ten sets, your own folders, icon fonts, sprites and projects beside them, instant search, smart sets, tags and stars, licences and credits, similar and duplicate finding, drag out as SVG, JSX or PNG, and daily backups. [Library](.docs/wiki/Library.md) |
@@ -170,7 +170,7 @@ Some of FormMark's engine is compiled code that is not built for Android yet: re
 - **Window:** vanilla TypeScript and Vite, no framework; colours, spacing and layers from one tokens file; 26 themes with FORM-DARK by default, an accent colour, and an interface size from 50% to 200%.
 - **Engine:** Python and FastAPI, bound to 127.0.0.1; every route that changes something needs the window's key. Fonts are built with ufo2ft and fontTools and shaped with HarfBuzz.
 - **Desktop:** a Tauri 2 shell that starts the frozen engine beside the window and ends it with the window. The Linux AppImage adds itself to the applications menu, which you can turn off in Preferences.
-- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself. 161 commands and 168 MCP tools.
+- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself. 268 commands and 275 MCP tools.
 
 ## What FormMark sends over the network
 
