@@ -3,7 +3,7 @@ import math
 
 from app.cmd.commands.glyph import MASTER, NAME, _have
 from app.cmd.registry import CommandError, Param, command
-from app.doc import model, outline
+from app.doc import model, outline, reshape
 
 ORIGINS = ("origin", "centre", "baseline")
 
@@ -56,6 +56,8 @@ def transform(doc, name: str, scale_x: float = 100, scale_y: float | None = None
     m = _mul((1, 0, 0, 1, ox + move_x, oy + move_y), _mul(linear, (1, 0, 0, 1, -ox, -oy)))
     new = copy.deepcopy(g)
     new["contours"] = [[{**p, "x": _n(_at(m, p["x"], p["y"])[0]), "y": _n(_at(m, p["x"], p["y"])[1])} for p in c] for c in g.get("contours", [])]
+    if scale_x * sy < 0:
+        new["contours"] = [reshape.turned(c) if reshape.closed(c) else c for c in new["contours"]]
     comps = []
     for c in g.get("components", []):
         t = list(c.get("transform") or outline.IDENTITY)
