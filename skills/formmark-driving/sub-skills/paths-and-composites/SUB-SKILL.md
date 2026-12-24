@@ -1,6 +1,6 @@
 ---
 name: paths-and-composites
-description: Remove overlap, booleans and live (non-destructive) booleans, flipping, rotating, scaling and slanting chosen contours, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
+description: Curve handles (add, remove, balance), sliding points, guides that carry points, checking and repairing outlines, remove overlap, booleans and live (non-destructive) booleans, flipping, rotating, scaling and slanting chosen contours, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife and previews, plus accented and composite glyphs from components and anchors, in a running FormMark. Use when changing outlines or building composites.
 ---
 
 # Paths and composites
@@ -29,6 +29,19 @@ Path operations, components and anchors in a running FormMark. Every operation b
 - The masters of a variable font must be flipped alike or they stop interpolating: pass `all_masters: true`, and each master is flipped about its own centre in one undo step. Masters listed in `skipped` have other points and were not changed.
 - The advance width stays. To mirror a glyph with its width scaled, or to move it, use `glyph.transform`.
 - For the mirrored half of a symmetric shape, send the outline with the contour in it twice (`glyph.set_outline`), then flip the second one. `path.preview` does not cover `path.transform`; flipping again undoes a flip.
+
+## Handles and points
+
+- `path.add_handles` gives the straight segments at `points` handles a third of the way along; the shape stays until a handle moves. `path.remove_handles` takes them away, and a segment left without any is a line. `path.balance` evens out the two handles of each curve at `points`, or of every curve.
+- `path.slide_point` moves one on-curve point along its outline and keeps the shape: `amount` 0 to 1 goes towards the next point, negative towards the one before.
+- `glyph.move_guide` moves a guideline and every point and handle on it, so a height or a stem edge changes in one step; `carry: false` moves the guide alone. A guideline with `magnet: true` in `glyph.set_guidelines` does the same when the person drags it on the canvas.
+- These need cubic curves: `path.to_cubic` converts TrueType curves exactly, in every master, for `names` or the whole font. Pass `all_masters: true` to the handle commands when the font has more than one master, or the glyph stops interpolating.
+
+## Checking outlines
+
+- `audit.font` counts the problems of each kind and names the glyphs; `audit.glyph` says where each one is and whether it can be repaired. `audit.fix` repairs them in `names` (every glyph when left out), all kinds or only those in `checks`, as one undo step. A repair that would leave as many problems as before is not made, so some stay: read `audit.glyph` again and look.
+- Report the counts and ask before repairing a whole font: slightly uneven handles or an edge just off a metric line can be meant. Leave out the kinds the person wants to keep.
+- Coordinates between units (`fraction`) are only looked at when `checks` names them.
 
 ## The operations
 

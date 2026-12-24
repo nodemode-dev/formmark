@@ -28,9 +28,17 @@ Step by step, with the labels FormMark shows. Part of the [[User-Manual]].
 
 ## Make a variable font
 
-1. Font > Axes and Masters... (`Alt+Ctrl+A`): add a Weight axis and a second master.
-2. Draw the second master; Check Compatibility shows glyphs that do not match, Fix Compatibility repairs what it can.
-3. Add instances, then File > Build Font... with the variable TTF ([[Variable-Fonts]]).
+1. Font > Axes and Masters... (`Alt+Ctrl+A`): write a style name such as Bold or Condensed and press Add variation, or add the family's other font file as a master.
+2. Press Match masters: every glyph gets the same points in all masters, and the ones that need drawing are named.
+3. Open a glyph and turn on Preview in the Masters panel. Correct the new master while the text below follows, with Match Moves for changes both masters need.
+4. Press Play all, and tick Go beyond the masters, to find glyphs that go wrong on the way.
+5. Make instances from the stops on the axes, then File > Build Font... with the variable TTF ([[Variable-Fonts]]).
+
+## Clean up the outlines of a font
+
+1. Font > Outline Audit... lists the problems by kind and by glyph.
+2. Untick the kinds you meant to draw that way, and press Fix ticked. Undo (`Ctrl+Z`) takes it all back.
+3. Click a glyph in the list to open it; the Outline check section rings what is left ([[Drawing]]).
 
 ## Build an icon font
 
