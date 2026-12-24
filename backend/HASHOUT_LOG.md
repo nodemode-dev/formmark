@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Variable fonts name the places on their axes · 0.23.0 (app/build/fonts.py, app/doc/variation.py, app/cmd/commands/variable.py)
+
+The Axes and Masters dialog showed STAT names that the built font did not have: a variable font's STAT listed its axes and nothing on them. The names shown were also wrong with two axes, since every instance's whole name was listed on each ("Condensed Bold" as a place on Width). `variation.axis_names` takes from each instance's name only the words that speak of the axis, falls back to the registered name of the value, and calls an axis's own default Normal (or Regular on Weight), which may be left out of a style name.
+
+`_name_axes` writes the table into the finished font with `buildStatTable`. Labels on the designspace axes would have done it during the build, but then fontTools also renames every instance from the labels, and the default one came out without a name. Regular links to Bold when both are there.
+
 ## Masters from a style name or a font file, matched point for point, and guides that hold points · 0.23.0 (app/doc/variation.py, app/doc/matching.py, app/doc/restem.py, app/doc/fmark.py, app/cmd/commands/variation.py, app/cmd/commands/glyph.py, app/cmd/commands/analysis.py)
 
 Issue #31, variable font editing. Adding a second master meant an axis, a location, a copy and redrawing every glyph, and a second font file could not be used at all because its points never matched.

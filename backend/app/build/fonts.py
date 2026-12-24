@@ -5,13 +5,14 @@ from pathlib import Path
 
 import ufo2ft
 from fontTools.designspaceLib import DesignSpaceDocument
+from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
 from app.build import colour, hinting, tthint
 from app.core import config
 from app.build import varc as varc_table
-from app.doc import booleans, features, fmark, interp, model, paths, tthints, varc
+from app.doc import booleans, features, fmark, interp, model, paths, tthints, varc, variation
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -197,6 +198,21 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
     return {"files": [str(f) for f in files], "notes": notes}
 
 
+def _name_axes(font: TTFont, project: dict) -> None:
+    named = {n["tag"]: n["values"] for n in variation.axis_names(project)}
+    if not any(named.values()):
+        return
+    axes = []
+    for k, a in enumerate(font["fvar"].axes):
+        bold = {v["value"] for v in named.get(a.axisTag, [])}
+        values = []
+        for v in named.get(a.axisTag, []):
+            linked = {"linkedValue": 700} if a.axisTag == "wght" and v["value"] == 400 and 700 in bold else {}
+            values.append({"value": v["value"], "name": v["name"], "flags": 2 if v["elidable"] else 0, **linked})
+        axes.append({"tag": a.axisTag, "name": font["name"].getDebugName(a.axisNameID) or a.axisTag, "ordering": k, "values": values})
+    buildStatTable(font, axes, elidedFallbackName=2, macNames=False)
+
+
 def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False,
                    keep_varc: bool = False) -> dict:
     if not project["axes"] or len(project["masters"]) < 2:
@@ -232,6 +248,7 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
             font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
         else:
             font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
+    _name_axes(font, project)
     if with_varc:
         kept = varc_table.add_table(font, project, keys, varc_table.candidates(project))
     path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))
