@@ -1,9 +1,9 @@
 import copy
 import json
 
-from app.cmd.commands.glyph import MASTER, NAME, OUTLINE_MAX, _have
+from app.cmd.commands.glyph import MASTER, NAME, OUTLINE_MAX, _guides, _have
 from app.cmd.registry import CommandError, Param, command
-from app.doc import compare, glyphsets, model, stems
+from app.doc import compare, glyphsets, model, stems, variation
 
 PATH = Param("path", "string", "The other font: a .fmark project, a .ufo, .designspace or .glyphs source, or a built .otf, .ttf, .woff or .woff2 file.", True, 4096)
 OTHER_MASTER = Param("other_master", "string", "The other font's master to compare with; the one with the same name, else its first, when left out.", False, 63)
@@ -103,9 +103,11 @@ def _num(v: float, whole: bool):
 @command("glyph.match_moves", "Match Moves",
          "Set a glyph's outline in one master and move the same points by the same amount in every other master whose outline matches point for point, as one undo step; scaled moves each point by the size of its contour in that master. Masters whose points differ are left as they are and named.",
          params=(NAME, Param("points", "string", "The moved contours as JSON, [[[x, y, type, smooth], ...], ...], with the same points as the master has now.", True, OUTLINE_MAX),
-                 MASTER, Param("scaled", "boolean", "true scales each move by the contour's size in the other master; the same move when left out.", False)),
+                 MASTER, Param("scaled", "boolean", "true scales each move by the contour's size in the other master; the same move when left out.", False),
+                 Param("sidebearings", "boolean", "true keeps each master's left and right sidebearings: the widths follow the outlines.", False),
+                 Param("guidelines", "string", "The named master's guidelines as JSON, set in the same undo step; they stay when left out.", False, 20000)),
          destructive=False, idempotent=False)
-def glyph_match_moves(doc, name: str, points: str, master: str = "", scaled: bool = False) -> dict:
+def glyph_match_moves(doc, name: str, points: str, master: str = "", scaled: bool = False, sidebearings: bool = False, guidelines: str = "") -> dict:
     data = doc.need()
     _have(doc, name)
     i = model.master_index(data, master or None)
@@ -120,7 +122,10 @@ def glyph_match_moves(doc, name: str, points: str, master: str = "", scaled: boo
     count = sum(1 for c in deltas for d in c if d != (0, 0))
     g = copy.deepcopy(data["masters"][i]["glyphs"][name])
     g["contours"] = moved
-    doc.set(("masters", i, "glyphs", name), g)
+    if guidelines:
+        g["guidelines"] = _guides(guidelines)
+    settle = lambda k, old, new: variation.keep_sidebearings(old, new, data["masters"][k]["glyphs"]) if sidebearings else new
+    doc.set(("masters", i, "glyphs", name), settle(i, data["masters"][i]["glyphs"][name], g))
     done, skipped = [], []
     for j, m in enumerate(data["masters"]):
         if j == i:
@@ -142,6 +147,6 @@ def glyph_match_moves(doc, name: str, points: str, master: str = "", scaled: boo
                     p["x"] = _num(p["x"] + dx * kx, whole)
                     p["y"] = _num(p["y"] + dy * ky, whole)
         if fresh != other:
-            doc.set(("masters", j, "glyphs", name), fresh)
+            doc.set(("masters", j, "glyphs", name), settle(j, other, fresh))
         done.append(m["name"])
     return {"name": name, "master": data["masters"][i]["name"], "points": count, "matched": done, "skipped": skipped, "scaled": scaled}

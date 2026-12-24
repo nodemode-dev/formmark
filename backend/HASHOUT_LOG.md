@@ -2,6 +2,17 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Masters from a style name or a font file, matched point for point, and guides that hold points · 0.23.0 (app/doc/variation.py, app/doc/matching.py, app/doc/restem.py, app/doc/fmark.py, app/cmd/commands/variation.py, app/cmd/commands/glyph.py, app/cmd/commands/analysis.py)
+
+Issue #31, variable font editing. Adding a second master meant an axis, a location, a copy and redrawing every glyph, and a second font file could not be used at all because its points never matched.
+
+- **A style name is a place.** `variation.places` reads the usual names (Condensed is Width 75, Bold is Weight 700, by the OpenType registry), so `master.add_variation` needs nothing else and adds the axis when it is missing. `master.import_font` reads the file's own style name.
+- **The sketch** (`restem.adjust`) scales the glyph, then moves every edge along its normal by half of what its stem has to change, so the points stay and the font interpolates at once. Upright and level edges move by their own amounts, weighted by the edge's direction. The offset of a corner is capped at three times the stem change or a needle-sharp join would shoot off, and the height is scaled back afterwards so a heavier master keeps its x-height. Components keep their base and move with the width. It is a drawing to correct: nothing evens out counters or joins.
+- **Matching** (`matching.match`) pairs the on-curve points of two contours like two spellings of a word, allowing gaps, by where they are in the glyph's box and which way the outline runs there. It tries every start on contours up to about 30 points and the six nearest above that. A point only one side has is added to the other at the same share of the way between its paired neighbours, so no shape changes, and a master matched later adds its points to the ones before it. A line becomes a curve with handles at its thirds where another master has a curve. Contours of another number, open contours and TrueType curves are left and named.
+- **Guides that hold points** carry `magnet` in the guideline. UFO has no field for it, so the glyph's lib lists their numbers under `ai.formmark.magnetGuides`. `glyph.move_guide` is the command an agent uses for the same move.
+- `glyph.set_outline` and `glyph.match_moves` take `sidebearings` and `guidelines` so an edit that also moves the width or a guide is one undo step. `match_handles` on `glyph.set_outline` gives the same points handles in the other masters: a point pulled out by hand would otherwise stop the font interpolating with the first pull.
+- `interp.model` sends the points, supports and weights once, so the window can work out any place itself; asking the engine for each frame was far too slow to play an axis.
+
 ## The outline check: fifteen findings, and repairs that never leave more behind · 0.23.0 (app/doc/audit.py, app/cmd/commands/audit.py)
 
 Issue #31 asks for live highlighting of odd points and curves with a fix. `CHECKS` holds each finding's title, what is wrong with it and whether it can be repaired; the window and the font-wide list take their words from it. Sizes are in thousandths of the em.
