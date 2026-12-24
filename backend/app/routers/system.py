@@ -3,6 +3,7 @@ import sys
 from fastapi import APIRouter, Body, HTTPException
 
 from app.core import config, guard, runtime, window_flags
+from app.services import window_store
 
 router = APIRouter(tags=["system"])
 CLAIMED = "The window key of this engine run was already given to a window. Use that window, or restart FormMark and open the address it prints."
@@ -24,6 +25,14 @@ def flags() -> dict:
 @router.put("/window/flags")
 def set_flags(body: dict = Body(...)) -> dict:
     return window_flags.write(body)
+
+
+@router.put("/window/store")
+def keep_store(entries: dict = Body(..., embed=True)) -> dict:
+    try:
+        return {"kept": window_store.write(config.data_dir(), entries)}
+    except ValueError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
 
 
 @router.get("/health")
