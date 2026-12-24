@@ -2,6 +2,17 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Handles: add, remove, balance, slide a point, and cubic curves for TrueType outlines · 0.23.0 (app/doc/handles.py, app/cmd/commands/handles.py)
+
+Issue #31. A point could be flagged smooth but had no handles to pull, so the window needed them and an agent needed the same. `doc/handles.py` works on spans, `(start, off-curve points, end)`, and everything else in 0.23.0 that edits curves is built on it: the outline check, redrawing and matching masters. `ui/canvas/handles.ts` is the window's half and gives the same points; keep the two alike.
+
+- `add` puts handles at thirds of the chord, which is the same shape. `remove` retracts a handle onto its point, and a curve whose last handle then lies on the chord becomes a line, so adding and removing goes round exactly.
+- `balance` moves both handles to the mean share of the way to the point where they would meet. A curve whose handles do not meet on one side (an S) has no such point and is left alone.
+- `slide` splits the segment ahead and fits one curve through the segment behind and the piece passed over, with the tangents held, 30 rounds of Newton steps. The outline stays within measuring accuracy on short slides and drifts by up to about 1.6 units on a whole quarter of a 600 unit ellipse.
+- `collapse` takes out a span by moving one end onto the other and keeps the neighbours' handles; `drop` takes out a point and fits one curve through both segments. For a leftover segment of a unit or two `collapse` is right: fitting a line and a curve as one gave handles six times too long.
+
+TrueType curves share off-curve points between segments, so none of this has a meaning there. The commands refuse and name `path.to_cubic`, which converts exactly in every master; builds turn cubic outlines into TrueType curves as before.
+
 ## Correct Path Direction leaves overlapping parts alone, and the order check stops guessing · 0.23.0 (app/doc/paths.py, app/doc/interp.py)
 
 Issue #31, found while checking outlines over a whole font. `correct_direction` counted how deep a contour lies by one probe point, so a part that only overlaps a larger one (the crossbar of an H drawn as three bars, the slash of a slashed letter) counted as a counter and was turned round, which cut a hole. A contour now counts as inside another when its first point and at least 95 percent of its points and midpoints are; the 5 percent is for contours that touch.
