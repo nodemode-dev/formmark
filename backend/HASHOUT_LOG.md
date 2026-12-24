@@ -2,6 +2,19 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The outline check: fifteen findings, and repairs that never leave more behind · 0.23.0 (app/doc/audit.py, app/cmd/commands/audit.py)
+
+Issue #31 asks for live highlighting of odd points and curves with a fix. `CHECKS` holds each finding's title, what is wrong with it and whether it can be repaired; the window and the font-wide list take their words from it. Sizes are in thousandths of the em.
+
+- `_best` tries a repair before it is made and counts the contour's findings before and after. A repair that does not lower the count is not made, unless the person asked for that one by its point. A new finding the repair brings up (a handle too long once it is level) is repaired along with it when that helps. Without this, a font-wide fix of an imported text font swapped 390 findings for 83 of other kinds; with it 10 are left, and no outline moves more than 3 units.
+- Repairs in `STRUCTURAL` add or take away a point, so they are made in every master whose points match, in the same undo step. The others change one master.
+- "Handle too long" and "uneven" need the curve to turn by 20 degrees: in a nearly straight curve the two handles meet far away or nowhere, and the share says nothing.
+- "Edge just off a metric line" looks only at edges with ink on the right side (above the baseline, below the x-height) of a contour at least 200 units tall, or the bar of a macron near the cap height was moved and got thicker.
+- "Contour runs the wrong way" compares with the font's own convention (`way`: most of the outer contours), since TrueType sources run the other way round and would be flagged glyph after glyph.
+- Coordinates between units (`QUIET`) are listed in the glyph but counted in the font only when asked, and never repaired by Fix all: a font drawn on fractions is right as it is, and builds round anyway.
+
+Skins' centre lines are skipped. A live stroke icon is checked by its centre lines, without the open contour and direction findings.
+
 ## Strokes fit steadier, and a stroke can redraw part of an outline · 0.23.0 (app/doc/fitcurve.py, app/doc/redraw.py, app/cmd/commands/draw.py, app/cmd/commands/redraw.py)
 
 Issue #31, the pencil. The fitter measures a corner by how far the line turns over `reach` (four tolerances) on each side. At a normal zoom that is as long as a small bend, so a smooth wave came out as three straight lines, and hand jitter on a straight line gave extremes and dozens of points. `fit_polyline(hand=True)`, used by `path.fit_points`, `path.draw` and `path.redraw` only, does three things more: a corner has to keep 62 percent of its turn when measured from half as far (a corner keeps nearly all of it, an arc exactly half), the line is smoothed four times between corners, and no extreme is placed in a run that is straight within the tolerance. Tracing and the brush keep the old behaviour, since their points come from pixels or a computed edge, not a hand.
