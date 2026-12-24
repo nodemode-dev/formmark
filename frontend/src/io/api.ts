@@ -25,6 +25,8 @@ export class ApiError extends Error {
 
 const TOKEN_STORE = 'formmark-token';
 const TIMEOUT_MS = 30000;
+const LONG_MS = 900000;
+const LONG = /^(build|export|project|library|master|interp|audit|script|actions)\./;
 let cachedToken = '';
 
 function keptToken(): string {
@@ -117,13 +119,23 @@ export async function call<T>(method: string, path: string, body?: unknown, wait
   return await res.json() as T;
 }
 
+let standing: (revision: number) => void = () => undefined;
+export function onStanding(fn: (revision: number) => void): void { standing = fn; }
+
+async function told(reply: Promise<unknown>): Promise<unknown> {
+  const said = await reply;
+  const revision = (said as { revision?: unknown } | null)?.revision;
+  if (typeof revision === 'number') standing(revision);
+  return said;
+}
+
 export const api = {
   health: (): Promise<Health> => call('GET', '/api/health'),
   commands: (): Promise<unknown> => call('GET', '/api/commands'),
   doc: (): Promise<ProjectDoc> => call('GET', '/api/doc'),
   previews: (names: string[], master = ''): Promise<{ revision: number; glyphs: Record<string, GlyphPreview> }> =>
     call('GET', `/api/doc/glyphs?names=${encodeURIComponent(names.join(','))}${master ? `&master=${encodeURIComponent(master)}` : ''}`),
-  run: (name: string, params: Record<string, unknown> = {}): Promise<unknown> => call('POST', '/api/commands/run', { name, params }),
-  undo: (): Promise<unknown> => call('POST', '/api/undo'),
-  redo: (): Promise<unknown> => call('POST', '/api/redo'),
+  run: (name: string, params: Record<string, unknown> = {}): Promise<unknown> => told(call('POST', '/api/commands/run', { name, params }, LONG.test(name) ? LONG_MS : TIMEOUT_MS)),
+  undo: (): Promise<unknown> => told(call('POST', '/api/undo')),
+  redo: (): Promise<unknown> => told(call('POST', '/api/redo')),
 };

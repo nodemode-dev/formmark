@@ -1,4 +1,4 @@
-import { api, type GlyphPreview, type GlyphSummary, type ProjectDoc } from '../io/api';
+import { api, onStanding, type GlyphPreview, type GlyphSummary, type ProjectDoc } from '../io/api';
 import { live, type DocEvent } from '../io/live';
 
 export type ChangeKind = 'all' | 'glyphs' | 'meta' | 'previews' | 'type';
@@ -7,6 +7,7 @@ export interface ProjectChange { doc: ProjectDoc; kind: ChangeKind; names: Set<s
 const GLYPH_PATH = /^masters\/\d+\/glyphs\/(.+)$/;
 const TYPE_PATH = /^(masters\/\d+\/kerning(\/.*)?|groups(\/.*)?|features|fea)$/;
 const BATCH = 200;
+const EXPECT_MS = 250;
 const EMPTY: ProjectDoc = { open: false, revision: -1 };
 
 export class ProjectStore {
@@ -49,6 +50,9 @@ export class ProjectStore {
 
   start(): void {
     live.onDoc((e) => this.event(e));
+    onStanding((revision) => {
+      window.setTimeout(() => { if (this.current.revision < revision) void this.load(); }, EXPECT_MS);
+    });
     live.onState((s) => { if (s === 'open') void this.load(); });
     void this.load();
   }
