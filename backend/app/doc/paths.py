@@ -59,6 +59,54 @@ def remove_overlap(contours):
         raise ModelError("The outline could not be cleaned: %s" % exc) from None
 
 
+def _places(path) -> set:
+    return {(round(x, 2), round(y, 2)) for x, y in path.points}
+
+
+def _spelled_out(path, corners: set) -> list:
+    collect = outline.Collect()
+    pen = SegmentToPointPen(collect)
+    for verb, pts in path:
+        if verb == pathops.PathVerb.MOVE:
+            pen.moveTo(pts[0])
+        elif verb == pathops.PathVerb.LINE:
+            pen.lineTo(pts[0])
+        elif verb == pathops.PathVerb.QUAD:
+            pen.qCurveTo(*pts)
+        elif verb == pathops.PathVerb.CUBIC:
+            pen.curveTo(*pts)
+    pen.closePath()
+    c = _round(collect.contours[0]) if collect.contours else []
+    out = []
+    for i, p in enumerate(c):
+        a, b = c[i - 1], c[(i + 1) % len(c)]
+        implied = (p.get("type") == "qcurve" and not a.get("type") and not b.get("type") and (p["x"], p["y"]) not in corners
+                   and abs(a["x"] + b["x"] - 2 * p["x"]) < 0.02 and abs(a["y"] + b["y"] - 2 * p["y"]) < 0.02)
+        if not implied:
+            out.append(p)
+    return out
+
+
+def merge_overlaps(contours):
+    _need("Removing overlaps")
+    own = [(c, p, _places(p)) for c, p in ((c, to_skia([c])) for c in _closed(contours))]
+    corners = {(round(p["x"], 2), round(p["y"], 2)) for c in contours for p in c if p.get("type")}
+    try:
+        merged = pathops.simplify(to_skia(contours), fix_winding=True, keep_starting_points=True, clockwise=False)
+    except pathops.PathOpsError as exc:
+        raise ModelError("The outline could not be cleaned: %s" % exc) from None
+    out = []
+    for part in merged.contours:
+        places = _places(part)
+        for c, p, had in own:
+            if places <= had and abs(p.area - part.area) < 0.5:
+                out.append(c if p.clockwise == part.clockwise else reverse(c))
+                break
+        else:
+            out.append(_spelled_out(part, corners))
+    return [c for c in out if c]
+
+
 def boolean(a, b, op: str):
     if op not in OPS:
         raise ModelError("The operation is union, subtract, intersect or exclude.")

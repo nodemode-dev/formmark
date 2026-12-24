@@ -115,7 +115,7 @@ def draw(glyph: dict, glyphs: dict, pen, depth: int = 0) -> None:
 
 
 def has_quadratic(glyph: dict) -> bool:
-    return any(p.get("type") == "qcurve" for c in glyph.get("contours", []) for p in c)
+    return any(p.get("type") == "qcurve" for c in glyph.get("contours", []) for p in c) or any(c and not any(p.get("type") for p in c) for c in glyph.get("contours", []))
 
 
 def to_cubic(glyph: dict) -> dict:

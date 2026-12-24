@@ -190,7 +190,7 @@ def match(many: list, names: list) -> tuple:
         if len(g.get("contours", [])) != len(ref.get("contours", [])):
             why.append("%s has %d contours, %s has %d" % (names[m], len(g.get("contours", [])), names[0], len(ref.get("contours", []))))
             continue
-        if any(p.get("type") == "qcurve" for x in (g, ref) for c in x["contours"] for p in c):
+        if outline.has_quadratic(g) or outline.has_quadratic(ref):
             why.append("%s has TrueType curves" % names[m])
             continue
         g["contours"] = [copy.deepcopy(g["contours"][j]) for j in interp._order(ref, g)]

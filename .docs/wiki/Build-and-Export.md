@@ -14,7 +14,7 @@ File, Build Font (Ctrl+B, Command+B on a Mac) opens with a check of the project 
 
 **Colour layers** adds COLR v0 or v1 with CPAL from your colour layers.
 
-Before building, FormMark checks the family name, metrics, duplicate code points and missing components (these stop a build) and open contours, overlaps and empty mapped glyphs (these are fixed in the build). The finished files are listed; **Install for testing** installs an OTF or TTF for your account so other apps can use it, and the command `build.uninstall` removes FormMark's test fonts.
+Before building, FormMark checks the family name, metrics, duplicate code points and missing components (these stop a build) and open contours, overlaps and empty mapped glyphs (these are fixed in the build). Contours with TrueType curves that overlap nothing keep every point. The finished files are listed; **Install for testing** installs an OTF or TTF for your account so other apps can use it, and the command `build.uninstall` removes FormMark's test fonts.
 
 ## Building an icon font
 

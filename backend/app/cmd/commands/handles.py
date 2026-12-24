@@ -20,7 +20,7 @@ def _put(doc, i: int, name: str, contours: list) -> None:
 
 
 def _cubic_only(contours: list) -> None:
-    if any(p.get("type") == "qcurve" for c in contours for p in c):
+    if outline.has_quadratic({"contours": contours}):
         raise CommandError("This glyph has TrueType curves, whose handles are shared between points; convert it first with Convert to Cubic Curves (path.to_cubic).")
 
 

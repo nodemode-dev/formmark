@@ -2,6 +2,17 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## TrueType curves build and preview, with their points kept · 0.23.1 (app/build/overlaps.py, app/build/fonts.py, app/build/tthint.py, app/doc/paths.py, app/doc/outline.py)
+
+The hinting preview failed on any glyph with TrueType curves, and so did every OTF and TTF built from such a font: ufo2ft removes overlaps with booleanOperations, which knows cubic curves only. ufo2ft can use skia-pathops for the whole font instead, but that changes cubic fonts that build well today, and it drops an on-curve point that lies midway between its two handles. The bottom of an o is such a point, and hand hints name it.
+
+- `overlaps.pre_processor` swaps ufo2ft's filter for `MergeOverlaps`, glyph by glyph: a cubic glyph goes the way it always did (every table of five cubic fonts came out the same as before), a glyph with TrueType curves goes to `paths.merge_overlaps`.
+- `merge_overlaps` lets Skia do the merging and then compares each contour it returns with the ones that went in. A contour that brings no new point and has the same area was left alone, so the original goes into the font with all its points, turned round when it ran the wrong way. Only contours that really changed are taken from Skia, written with every on-curve point; those TrueType leaves out (midway, and not drawn in the source) are left out again.
+- Skia can refuse an outline. The build then keeps that glyph's contours as drawn and the note names it, where one odd glyph used to stop the font.
+- A contour may have no on-curve point at all, a circle for example (Erica One, Italiana and Poiret One have them). `outline.has_quadratic` did not count it as TrueType curves; it does now, and the handle tools and Match Masters ask it instead of looking for `qcurve` themselves.
+
+Variable fonts were not affected, since they keep their overlaps.
+
 ## A generated feature gives each letter one replacement · 0.23.1 (app/doc/features.py)
 
 Work Sans, Arsenal SC, Big Shoulders and Boldonse would not build after an import: "Already defined substitution for I". FormMark does not read a font's own features; it writes them from the glyph names, and two names claimed one letter. The capital of both i and dotless i is I, so `i.sc` and `dotlessi.sc` both became its small cap in `c2sc`, and `caron.alt` and `caron.salt` both became the stylistic alternate of `caron`.
@@ -10,7 +21,7 @@ Work Sans, Arsenal SC, Big Shoulders and Boldonse would not build after an impor
 - In `c2sc` a glyph named `.c2sc` wins, then the small cap of the letter that is the capital's own lowercase (`upper.lower()` gives it back). The rest, such as `dotlessi.sc` in a font without `i.sc`, or the long s, is used only when nothing else claims the capital.
 - `f_i` wins over `f_i.liga`, and of two icons with the same ligature word the first in the set does.
 
-Checked against the eight fonts of the 52 at hand that failed: the rule that stays is the one the font itself has, every time. The features of the other 44 are the same text as before.
+Checked against the eight fonts of the 54 at hand that failed: the rule that stays is the one the font itself has, every time. The features of the other 46 are the same text as before.
 
 ## Variable fonts name the places on their axes · 0.23.0 (app/build/fonts.py, app/doc/variation.py, app/cmd/commands/variable.py)
 
