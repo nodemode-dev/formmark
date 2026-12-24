@@ -2,6 +2,20 @@
 
 Living record of decisions and removed context for the Android app, newest first. Read before editing.
 
+## Files leave the app through Android's own sheets, and a project is one file · 0.24.0 (MainActivity.kt, Files.kt, Engine.kt, FormmarkApp.kt, AndroidManifest.xml, res/values/strings.xml)
+
+The Files app cannot look into `/data/`, so everything that was only written there was lost to the person: Save and Save As, batch export, every source export run from the File menu, Save as File, the action set and library exports. The cause is not a missing permission. **MANAGE_EXTERNAL_STORAGE is not declared and must not be added:** the system's sheets give access to exactly the file or folder the person chose, need no permission, and Google Play allows All files access only to file managers, backup programs and the like, which FormMark is not. READ and WRITE_EXTERNAL_STORAGE do nothing from Android 13 on.
+
+- **A project on Android is one `.fmark` file**, the packed form of the project folder (see the backend log). A folder saved through `ACTION_OPEN_DOCUMENT_TREE` would be hundreds of small documents, each a call to the provider, and a cloud folder would take minutes. The engine keeps working in a folder in the app; `Files.link` remembers which document that folder belongs to, with the document's time and size, so Save writes to the same file again without asking and `fresh` notices when another device changed it.
+- `pickSave`, `pickOpen` and `pickFolder` answer JSON with `id` (the document's URI), `name`, `path` (the copy in the app) and `project` (the working folder for it). They take persistable grants. `write` refuses an `id` that was neither granted in this run nor persisted, so the page cannot name a document of its own, and answers `lost` when the document is gone; the window then asks for a new place. A document that was made a moment ago and could not be filled is deleted, so no empty file stays behind.
+- `copyTree` makes subfolders. The old copy took only the files at the top, so Export Icons, whose files all sit in `svg/`, `png/` and the like, saved nothing and said nothing. It answers how many files of how many went, and the window only claims what it was told.
+- `Outbox` holds what is on its way out and `Inbox` what came in; both are emptied when the process starts, since by then every copy has reached its place or was given up.
+- `sniff` reads the first bytes when a document has no useful name or type, because many providers call a `.fmark` or `.otf` `application/octet-stream`. For the same reason the VIEW filter for `.fmark` goes by the path's ending with any type.
+- The page gets `form-resume` in `onResume`, and `onPause` and `onResume` go to the WebView, which is what lets the live link ask at once whether it is still alive.
+- The download listener says that the page has nothing to download here. It had none, so a link that slipped through did nothing at all.
+
+Not touched: `SecretKey.kt`, `Termux.kt`, `EngineProvider.kt`.
+
 ## The app starts, and a build that would not is stopped · 0.23.2 (../backend/requirements_android.txt, ../setup/android_check.py, ../setup/build_android, ../setup/notices_android.py)
 
 Issue #32: "libjpeg_chaquopy.so needed by _imaging.so is missing". No released FormMark for Android could start. The packages are installed with `--no-deps`, and Chaquopy ships the native libraries a wheel needs as wheels of their own, named in that wheel's requirements, which `--no-deps` does not read. Pillow needs `chaquopy-libjpeg`; cffi, which cryptography imports, needs `chaquopy-libffi`, and that was the next failure behind the reported one. Both are in the list now.

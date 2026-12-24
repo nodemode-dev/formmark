@@ -1,77 +1,143 @@
 import { onShellMounted } from '../app';
 import { api } from '../io/api';
+import { answer, ask, bridge, onAndroid, onDeviceTrouble, outbox, type Picked } from '../io/device';
 import { live } from '../io/live';
 import { notice, noticeError } from './notice';
 import { projectStore } from './project-store';
 import { runCommand } from './run';
 
-export interface AndroidBridge {
-  save(token: string, path: string, name: string, mime: string): void;
-  saveFolder(token: string, path: string): void;
-  share(token: string, path: string, name: string, mime: string): void;
-  home(token: string): void;
-  termuxProbe(token: string): void;
-  termuxAllow(token: string): void;
-  termuxStart(token: string, id: string): void;
-}
+export { ask, bridge, onAndroid, systemPlaces } from '../io/device';
 
-interface Shared { path: string; name: string; svg?: string }
-type Holder = { FormmarkAndroid?: AndroidBridge; __formmarkAndroidDone?: (token: string, said: string) => void; __FORM_PLATFORM__?: { os?: string; form?: string }; formmarkOpenFiles?: (items: Shared[]) => void };
+interface Shared extends Picked { svg?: string }
+type Holder = { __FORM_PLATFORM__?: { os?: string; form?: string }; formmarkOpenFiles?: (items: Shared[]) => void };
 
 const holder = window as unknown as Holder;
-const waiting = new Map<string, (said: string) => void>();
-let serial = 0;
+const PROJECT = /\.fmark$/i;
+const FOLDER = /\.(ufo|glyphspackage|xcassets|appiconset|imageset)$/i;
 
 const MIME: Record<string, string> = {
   otf: 'font/otf', ttf: 'font/ttf', woff: 'font/woff', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg',
   ico: 'image/vnd.microsoft.icon', icns: 'image/icns', pdf: 'application/pdf', zip: 'application/zip', css: 'text/css', html: 'text/html', json: 'application/json',
 };
 
-export const onAndroid = (): boolean => document.documentElement.dataset.platform === 'android';
-
-export function bridge(): AndroidBridge | null {
-  return onAndroid() ? holder.FormmarkAndroid ?? null : null;
-}
-
-holder.__formmarkAndroidDone = (token: string, said: string): void => {
-  const fn = waiting.get(token);
-  waiting.delete(token);
-  fn?.(said);
-};
-
-export function ask(start: (token: string) => void): Promise<string> {
-  serial += 1;
-  const token = `fm-${serial}-${Date.now()}`;
-  return new Promise((done) => {
-    waiting.set(token, done);
-    start(token);
-  });
-}
-
 const mimeOf = (path: string): string => MIME[path.toLowerCase().replace(/^.*\./, '')] ?? 'application/octet-stream';
-const nameOf = (path: string): string => path.replace(/^.*[\\/]/, '');
+export const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+export const placeText = (path: string): string => (onAndroid() ? '' : path);
+
+export function setPath(input: HTMLInputElement, path: string): void {
+  input.dataset.path = path;
+  input.value = onAndroid() ? nameOf(path) : path;
+}
+
+export function chooseOnly(input: HTMLInputElement, hint: string): void {
+  if (!onAndroid()) return;
+  input.readOnly = true;
+  input.placeholder = hint;
+}
+
+export const pathOf = (input: HTMLInputElement): string => (onAndroid() && input.value.trim() ? input.dataset.path ?? '' : input.value.trim());
 
 export async function saveToDevice(path: string): Promise<void> {
   const b = bridge();
   if (!b) return;
+  if (FOLDER.test(path)) { await saveFolderToDevice(path); return; }
   const said = await ask((t) => b.save(t, path, nameOf(path), mimeOf(path)));
   if (said) notice(`Saved ${said} to this device.`, 'ok');
 }
 
+async function packed(name: string): Promise<string> {
+  const reply = await api.run('project.pack', { path: await outbox(name) }) as { result: { path: string } };
+  return reply.result.path;
+}
+
+async function writeProject(id: string, name: string): Promise<string> {
+  const b = bridge();
+  if (!b) return '';
+  const file = await packed(name);
+  return (await answer<{ name?: string }>((t) => b.write(t, id, file)))?.name ?? '';
+}
+
+export async function saveProjectAs(): Promise<boolean> {
+  const b = bridge();
+  const doc = projectStore.doc;
+  if (!b || !doc.open) return false;
+  const place = await answer<Picked>((t) => b.pickSave(t, `${doc.name ?? 'Untitled'}.fmark`, 'application/octet-stream'));
+  if (!place) return false;
+  try {
+    const name = await writeProject(place.id, place.name);
+    if (!name) { notice('The project could not be saved there. Choose another place.', 'error'); return false; }
+    await api.run('project.save_as', { path: place.project });
+    await ask((t) => b.link(t, place.id, place.project));
+    notice(`Saved ${name} to this device.`, 'ok');
+    return true;
+  } catch (err) {
+    noticeError(err);
+    return false;
+  }
+}
+
+export async function saveProject(): Promise<boolean> {
+  const b = bridge();
+  const path = projectStore.doc.path;
+  if (!b) return false;
+  const kept = path ? await answer<{ id: string; name: string }>((t) => b.linked(t, path)) : null;
+  if (!path || !kept) return saveProjectAs();
+  try {
+    const name = await writeProject(kept.id, kept.name);
+    if (!name) {
+      notice(`${kept.name} is no longer where it was saved. Choose a new place.`, 'info');
+      return await saveProjectAs();
+    }
+    await api.run('project.save');
+    await ask((t) => b.link(t, kept.id, path));
+    notice(`Saved ${name}.`, 'ok');
+    return true;
+  } catch (err) {
+    noticeError(err);
+    return false;
+  }
+}
+
+export async function saveProjectCopy(): Promise<void> {
+  try {
+    await saveToDevice(await packed(`${projectStore.doc.name ?? 'Untitled'}.fmark`));
+  } catch (err) {
+    noticeError(err);
+  }
+}
+
+export async function openPicked(from: Picked, options: { cubic?: boolean; discard?: boolean } = {}): Promise<boolean> {
+  const b = bridge();
+  const project = PROJECT.test(from.name);
+  if (!(await runCommand('project.open', { path: from.path, discard: options.discard === true, ...(project ? {} : { cubic: options.cubic === true }) }))) return false;
+  if (b && project && (await runCommand('project.save_as', { path: from.project })) && from.id) await ask((t) => b.link(t, from.id, from.project));
+  return true;
+}
+
+export async function openKept(path: string, discard = false): Promise<boolean> {
+  const b = bridge();
+  const newer = b ? await answer<Picked>((t) => b.fresh(t, path)) : null;
+  return newer ? openPicked(newer, { discard }) : runCommand('project.open', { path, discard });
+}
+
 export async function shareFromDevice(path: string): Promise<void> {
   const b = bridge();
+  if (FOLDER.test(path)) { notice('A folder cannot be shared. Save it instead.', 'info'); return; }
   if (b) await ask((t) => b.share(t, path, nameOf(path), mimeOf(path)));
 }
 
 export async function saveFolderToDevice(folder: string): Promise<void> {
   const b = bridge();
   if (!b) return;
-  const said = await ask((t) => b.saveFolder(t, folder));
-  if (said) notice(`Saved ${said} file${said === '1' ? '' : 's'} to the folder you chose.`, 'ok');
+  const got = await answer<{ files: number; of: number; name: string }>((t) => b.saveFolder(t, folder));
+  if (!got) return;
+  if (got.files === got.of && got.of) notice(`Saved ${got.of} file${got.of === 1 ? '' : 's'} in ${got.name}.`, 'ok');
+  else notice(got.files ? `Only ${got.files} of ${got.of} files could be saved in ${got.name}.` : 'The files could not be saved there. Choose another folder.', 'error');
 }
 
 async function openShared(items: Shared[]): Promise<void> {
-  const fonts = items.filter((i) => /\.(otf|ttf|woff2?)$/i.test(i.name));
+  const fonts = items.filter((i) => /\.(otf|ttf|woff2?|fmark)$/i.test(i.name));
   const svgs = items.filter((i) => /\.svg$/i.test(i.name) && i.svg);
   if (svgs.length) {
     if (!(projectStore.doc.open && projectStore.doc.kind === 'icons')) notice('Open or make an icon set first, then share the SVG with FormMark again.', 'info');
@@ -85,7 +151,7 @@ async function openShared(items: Shared[]): Promise<void> {
     }
   }
   const font = fonts[fonts.length - 1];
-  if (font) await runCommand('project.open', { path: font.path });
+  if (font) await openPicked(font);
 }
 
 function paintForm(): void {
@@ -95,6 +161,7 @@ function paintForm(): void {
 }
 
 if (onAndroid()) {
+  onDeviceTrouble((text) => notice(text, 'error'));
   window.addEventListener('form-platform', paintForm);
   onShellMounted(() => {
     const queue: Shared[][] = [];

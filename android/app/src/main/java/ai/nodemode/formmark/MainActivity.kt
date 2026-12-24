@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
+import android.util.Log
 import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
@@ -84,10 +86,68 @@ class MainActivity : AppCompatActivity() {
             return@registerForActivityResult
         }
         io.execute {
-            val count = Files.copyFolderOut(this, folder, tree)
-            runOnUiThread { done(token, if (count > 0) count.toString() else "") }
+            val got = Files.copyTree(this, folder, tree)
+            val answer = JSONObject().put("files", got.done).put("of", got.of).put("name", got.name).toString()
+            runOnUiThread { done(token, answer) }
         }
     }
+
+    private var making: String? = null
+    private val granted = mutableSetOf<String>()
+
+    private val maker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val token = making ?: return@registerForActivityResult
+        making = null
+        val uri = result.data?.data
+        if (result.resultCode != RESULT_OK || uri == null) {
+            done(token, "")
+            return@registerForActivityResult
+        }
+        granted.add(uri.toString())
+        io.execute {
+            val name = Files.displayName(this, uri).orEmpty()
+            val answer = JSONObject().put("id", uri.toString()).put("name", name).put("project", Files.projectFor(this, uri.toString(), name)).toString()
+            runOnUiThread { done(token, answer) }
+        }
+    }
+
+    private var opening: Pair<String, Set<String>>? = null
+
+    private val opener = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val (token, endings) = opening ?: return@registerForActivityResult
+        opening = null
+        val uri = result.data?.data
+        if (result.resultCode != RESULT_OK || uri == null) {
+            done(token, "")
+            return@registerForActivityResult
+        }
+        granted.add(uri.toString())
+        io.execute {
+            val answer = brought(uri, Files.bringIn(this, uri, contentResolver.getType(uri), endings)).toString()
+            runOnUiThread { done(token, answer) }
+        }
+    }
+
+    private var openingFolder: String? = null
+
+    private val folderOpener = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        val token = openingFolder ?: return@registerForActivityResult
+        openingFolder = null
+        if (tree == null) {
+            done(token, "")
+            return@registerForActivityResult
+        }
+        io.execute {
+            val folder = Files.bringTree(this, tree)
+            val answer = if (folder == null) JSONObject().put("error", getString(R.string.folder_failed))
+            else JSONObject().put("path", folder.path).put("name", folder.name).put("id", "").put("project", Files.projectFor(this, "", folder.name))
+            runOnUiThread { done(token, answer.toString()) }
+        }
+    }
+
+    private fun brought(uri: Uri, file: File?): JSONObject =
+        if (file == null) JSONObject().put("error", getString(R.string.pick_failed))
+        else JSONObject().put("path", file.path).put("name", file.name).put("id", uri.toString()).put("project", Files.projectFor(this, uri.toString(), file.name))
 
     private val saver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val (token, file) = saving ?: return@registerForActivityResult
@@ -100,7 +160,10 @@ class MainActivity : AppCompatActivity() {
         io.execute {
             val ok = Files.copyOut(this, file, uri)
             val label = if (ok) Files.displayName(this, uri) ?: file.name else ""
-            runOnUiThread { done(token, label) }
+            runOnUiThread {
+                if (!ok) Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
+                done(token, label)
+            }
         }
     }
 
@@ -124,8 +187,9 @@ class MainActivity : AppCompatActivity() {
             say(getString(R.string.webview_old))
             return
         }
-        (application as FormmarkApp).engine.whenReady { result ->
-            result.onSuccess { open(it) }.onFailure {
+        val engine = (application as FormmarkApp).engine
+        engine.whenReady { result ->
+            result.onSuccess { address -> engine.windowScript { kept -> if (!isDestroyed) open(address, kept) } }.onFailure {
                 say(if (it is SecretKeyError) it.message.orEmpty() else getString(R.string.engine_failed, it.message ?: it.javaClass.simpleName))
             }
         }
@@ -145,10 +209,17 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(devices, null)
         reform()
+        web?.onResume()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('form-resume'));", null)
     }
 
     override fun onStop() {
         (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(devices)
+        web?.onPause()
         super.onStop()
     }
 
@@ -214,7 +285,7 @@ class MainActivity : AppCompatActivity() {
         io.execute {
             val file = Files.bringIn(this, uri, type ?: contentResolver.getType(uri))
             val item = file?.let { found ->
-                JSONObject().put("path", found.path).put("name", found.name).apply {
+                brought(uri, found).apply {
                     if (found.extension.equals("svg", ignoreCase = true)) put("svg", runCatching { found.readText() }.getOrDefault(""))
                 }
             }
@@ -234,7 +305,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun open(address: Engine.Address) {
+    private fun open(address: Engine.Address, kept: String) {
         origin = address.origin
         val view = WebView(this)
         web = view
@@ -256,6 +327,11 @@ class MainActivity : AppCompatActivity() {
         WebViewCompat.addDocumentStartJavaScript(view, "window.__FORMMARK_TOKEN = ${JSONObject.quote(address.key)};", setOf(address.origin))
         form = formFactor()
         platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(address.origin))
+        if (kept.isNotEmpty()) WebViewCompat.addDocumentStartJavaScript(view, kept, setOf(address.origin))
+        view.setDownloadListener { _, _, _, mime, _ ->
+            Log.w("FormMark", "a download nobody handles: $mime")
+            Toast.makeText(this, R.string.download_unhandled, Toast.LENGTH_LONG).show()
+        }
         view.addJavascriptInterface(Bridge(), "FormmarkAndroid")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -384,6 +460,101 @@ class MainActivity : AppCompatActivity() {
                 placing = null
                 done(token, "")
             }
+        }
+
+        @JavascriptInterface
+        fun pickSave(token: String, name: String, mime: String) = onOurs(token) {
+            making?.let { done(it, "") }
+            making = token
+            val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(mime.ifBlank { "application/octet-stream" })
+                .putExtra(Intent.EXTRA_TITLE, name)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            try {
+                maker.launch(ask)
+            } catch (_: ActivityNotFoundException) {
+                making = null
+                done(token, "")
+            }
+        }
+
+        @JavascriptInterface
+        fun pickOpen(token: String, endings: String) = onOurs(token) {
+            opening?.let { done(it.first, "") }
+            opening = token to endings.split(',').map { it.trim().lowercase() }.filter { it in Files.PICKED }.toSet()
+            val ask = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            try {
+                opener.launch(ask)
+            } catch (_: ActivityNotFoundException) {
+                opening = null
+                done(token, "")
+            }
+        }
+
+        @JavascriptInterface
+        fun pickFolder(token: String) = onOurs(token) {
+            openingFolder?.let { done(it, "") }
+            openingFolder = token
+            try {
+                folderOpener.launch(null)
+            } catch (_: ActivityNotFoundException) {
+                openingFolder = null
+                done(token, "")
+            }
+        }
+
+        @JavascriptInterface
+        fun write(token: String, id: String, path: String) = onPage(token, path) { file ->
+            val here = this@MainActivity
+            val uri = Uri.parse(id)
+            val mayWrite = id in granted || contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+            if (uri.scheme != "content" || !mayWrite) {
+                done(token, JSONObject().put("lost", true).toString())
+                return@onPage
+            }
+            io.execute {
+                val answer = if (Files.copyOut(here, file, uri)) JSONObject().put("name", Files.displayName(here, uri) ?: file.name) else {
+                    if (id in granted && Files.stamp(here, uri).endsWith(":0")) runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+                    JSONObject().put("lost", true)
+                }
+                runOnUiThread { done(token, answer.toString()) }
+            }
+        }
+
+        @JavascriptInterface
+        fun link(token: String, id: String, project: String) = onOurs(token) {
+            io.execute {
+                val ok = Files.link(this@MainActivity, project, Uri.parse(id))
+                runOnUiThread { done(token, if (ok) "yes" else "") }
+            }
+        }
+
+        @JavascriptInterface
+        fun linked(token: String, project: String) = onOurs(token) {
+            done(token, Files.linked(this@MainActivity, project)?.toString().orEmpty())
+        }
+
+        @JavascriptInterface
+        fun fresh(token: String, project: String) = onOurs(token) {
+            val here = this@MainActivity
+            val kept = Files.linked(here, project)
+            if (kept == null) {
+                done(token, "")
+                return@onOurs
+            }
+            io.execute {
+                val uri = Uri.parse(kept.optString("id"))
+                val now = Files.stamp(here, uri)
+                val file = if (now.isEmpty() || now == kept.optString("stamp")) null else Files.bringIn(here, uri, null, setOf("fmark"))
+                val answer = if (file == null) "" else JSONObject().put("path", file.path).put("name", file.name).put("id", uri.toString()).put("project", project).toString()
+                runOnUiThread { done(token, answer) }
+            }
+        }
+
+        @JavascriptInterface
+        fun outbox(token: String) = onOurs(token) {
+            done(token, Files.outbox(this@MainActivity).path)
         }
 
         @JavascriptInterface

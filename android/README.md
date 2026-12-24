@@ -23,11 +23,16 @@ Signing: the family's release key when `FORMAI_ANDROID_KEYSTORE` (a path), `FORM
 
 | File | What it does |
 | --- | --- |
-| `app/src/main/java/ai/nodemode/formmark/MainActivity.kt` | The WebView on the engine's address, the window key and `window.__FORM_PLATFORM__` injected at document start, fonts and SVGs opened or shared from other apps (`content:` only, copied with a size cap), the file chooser, saving a file or a whole build folder to the device, sharing, and the Termux bridge's calls |
+| `app/src/main/java/ai/nodemode/formmark/MainActivity.kt` | The WebView on the engine's address, the window key and `window.__FORM_PLATFORM__` injected at document start, fonts and SVGs opened or shared from other apps (`content:` only, copied with a size cap), Android's save, open and folder sheets, sharing, and the Termux bridge's calls |
 | `Engine.kt` | Unwraps the key store's data key, starts `backend/formmark_android.py` under Chaquopy, publishes the engine to `EngineProvider`, watches it and clears the provider when it stops |
-| `Files.kt` | The app's folders, the inbox for shared files, and copying out |
+| `Files.kt` | The app's folders, copying files and folders in and out, and which document each saved project belongs to |
+| `FormmarkApp.kt` | Holds the engine; empties the inbox and the outbox when the app starts |
 | `SecretKey.kt`, `Termux.kt`, `EngineProvider.kt` | The Form family's shared files, copied unchanged except the package line |
 | `AndroidManifest.xml` | VIEW and SEND for OTF, TTF, WOFF, WOFF2 and SVG, Termux's run-command permission, the engine provider with no permission of its own |
+
+## Files and permissions
+
+The app's folder under `/data/` is closed to the Files app, so every save goes through one of Android's sheets: a file through the save sheet, a set of files through the folder picker. No storage permission is declared, and All files access (`MANAGE_EXTERNAL_STORAGE`) is not needed. A project is saved as one packed `.fmark` file, which FormMark on a computer opens too. The full list is in the wiki's Android page.
 
 ## What Android does not have
 

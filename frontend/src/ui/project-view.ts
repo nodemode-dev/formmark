@@ -1,5 +1,6 @@
 import { onShellMounted } from '../app';
 import type { GlyphSummary, ProjectDoc } from '../io/api';
+import { nameOf, onAndroid, placeText } from './android';
 import { commands } from './commands';
 import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from './dom';
 import { icon } from './icons';
@@ -139,7 +140,7 @@ onShellMounted(({ hosts }) => {
     patchList(recent, list, {
       key: (p) => p,
       create: () => el(`<li class="ui-recent-row" role="button" tabindex="0"><span class="ui-recent-art">${icon('glyph')}</span><span class="ui-recent-name"></span><span class="ui-recent-path"></span></li>`),
-      update: (node, p) => { setText(q(node, '.ui-recent-name'), p.split(/[\\/]/).filter(Boolean).pop() ?? p); setText(q(node, '.ui-recent-path'), p); },
+      update: (node, p) => { setText(q(node, '.ui-recent-name'), p.split(/[\\/]/).filter(Boolean).pop() ?? p); setText(q(node, '.ui-recent-path'), placeText(p)); },
     });
     setHidden(recentHead, !list.length);
     setHidden(recent, !list.length);
@@ -151,8 +152,8 @@ onShellMounted(({ hosts }) => {
     const n = doc.glyphCount ?? 0;
     setText(count, n === 1 ? '1 glyph' : `${n} glyphs`);
     setHidden(dirty, !doc.dirty);
-    setText(path, doc.path ?? 'Not saved yet');
-    setTitle(path, doc.path ?? '');
+    setText(path, doc.path ? (onAndroid() ? nameOf(doc.path) : doc.path) : 'Not saved yet');
+    setTitle(path, placeText(doc.path ?? ''));
   };
 
   projectStore.onChange(({ doc, kind: what, names }) => {

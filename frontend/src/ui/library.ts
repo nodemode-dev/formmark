@@ -1,5 +1,8 @@
 import { onShellMounted } from '../app';
 import { api } from '../io/api';
+import { outbox } from '../io/device';
+import { host } from '../io/host';
+import { saveFolderToDevice, systemPlaces } from './android';
 import { glyphEditor } from './canvas';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
@@ -14,6 +17,7 @@ interface Sets { groups: string[]; sets: LibSet[]; smart: Array<{ id: string; na
 
 const SIZES = [24, 32, 48, 64];
 const BACKGROUNDS: Array<[string, string]> = [['dark', 'Dark'], ['panel', 'Panel'], ['light', 'Light'], ['white', 'White'], ['accent', 'Accent'], ['check', 'Checker']];
+const DEVICE_ACTS = new Set(['folder', 'font', 'sprite', 'export', 'backup']);
 const PAGE = 200;
 const GAP = 8;
 const LABEL = 30;
@@ -439,13 +443,14 @@ class Library {
     const act = t.closest<HTMLElement>('[data-lib]')?.dataset.lib;
     if (act === 'close') this.close();
     else if (act === 'smart') smartDialog.show(this.query);
+    else if (systemPlaces() && act && DEVICE_ACTS.has(act)) void this.onDevice(act);
     else if (act === 'folder') ask('Import an icon folder', 'The folder\'s path on this computer', (path) => this.importing('library.import_folder', { path }));
     else if (act === 'font') ask('Import an icon font', 'The font file\'s path (OTF, TTF, WOFF or WOFF2)', (path) => this.importing('library.import_font', { path }));
     else if (act === 'sprite') ask('Import a sprite', 'The SVG sprite or PNG sheet\'s path (for a PNG, add a space and the cell size)', (text) => { const [path, cell] = text.split(/\s+(?=\d+$)/); return this.importing('library.import_sprite', { path, cell: cell ? Number(cell) : 0 }); });
     else if (act === 'project') void this.importing('library.add_project', {});
     else if (act === 'restore') void restoreDialog.show();
     else if (act === 'export') {
-      const query = [this.scope.smart ? this.sets?.smart.find((s) => s.id === this.scope.smart)?.query ?? '' : '', this.query, this.scope.starred ? 'starred:yes' : ''].filter(Boolean).join(' ');
+      const query = this.exportQuery();
       if (!this.scope.set && !query) { notice('Choose a set, a smart set or a search to export.', 'info'); return; }
       ask('Export icons as SVG files', `A folder on this computer for the ${this.total.toLocaleString()} icons shown`, async (folder) => {
         try {
@@ -454,7 +459,33 @@ class Library {
         } catch (err) { noticeError(err); }
       });
     }
-    else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(`Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
+    else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(systemPlaces() ? 'Library backed up. Restore a backup lists it.' : `Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
+  }
+
+  private async onDevice(act: string): Promise<void> {
+    if (act === 'folder') { const path = await host.pickFolder('Icon folder'); if (path) await this.importing('library.import_folder', { path }); return; }
+    if (act === 'font') { const path = await host.pickImage(['otf', 'ttf', 'woff', 'woff2']); if (path) await this.importing('library.import_font', { path }); return; }
+    if (act === 'sprite') {
+      const path = await host.pickImage(['svg', 'png']);
+      if (path && /\.png$/i.test(path)) ask('Import a sprite', 'The size of one icon in the picture, in pixels', (cell) => this.importing('library.import_sprite', { path, cell: Number(cell) || 0 }));
+      else if (path) await this.importing('library.import_sprite', { path, cell: 0 });
+      return;
+    }
+    if (act === 'backup') {
+      try { await api.run('library.backup', {}); notice('Library backed up inside FormMark. Restore lists every backup.', 'ok'); } catch (err) { noticeError(err); }
+      return;
+    }
+    const query = this.exportQuery();
+    if (!this.scope.set && !query) { notice('Choose a set, a smart set or a search to export.', 'info'); return; }
+    try {
+      const folder = await outbox(`Icons ${this.scope.set ?? query}`.slice(0, 80));
+      await api.run('library.export', { folder, set: this.scope.set ?? '', query, size: this.size });
+      await saveFolderToDevice(folder);
+    } catch (err) { noticeError(err); }
+  }
+
+  private exportQuery(): string {
+    return [this.scope.smart ? this.sets?.smart.find((s) => s.id === this.scope.smart)?.query ?? '' : '', this.query, this.scope.starred ? 'starred:yes' : ''].filter(Boolean).join(' ');
   }
 
   async importing(name: string, params: Record<string, unknown>): Promise<void> {

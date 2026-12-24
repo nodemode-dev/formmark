@@ -1,9 +1,13 @@
-import { host, inDesktop } from '../io/host';
+import { catalogue } from '../io/catalogue';
+import { pickFile, pickFolderIn, type Picked } from '../io/device';
+import { canAsk, host, inDesktop } from '../io/host';
+import { nameOf, onAndroid, openKept, openPicked, placeText, saveProject, saveProjectAs, saveProjectCopy } from './android';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setAttr, setDisabled, setHidden, setText } from './dom';
+import { notice } from './notice';
 import { projectStore } from './project-store';
-import { runCommand } from './run';
+import { invoke, runCommand } from './run';
 
 const MASK = '<span class="ui-field-note" data-discard hidden></span>';
 
@@ -87,13 +91,15 @@ class OpenDialog {
   private readonly go: HTMLButtonElement;
 
   constructor() {
-    const browse = inDesktop()
+    const browse = canAsk()
       ? '<div class="ui-form-row ui-form-tight"><button class="ui-btn" type="button" data-pick="folder">Choose folder...</button><button class="ui-btn" type="button" data-pick="file">Choose file...</button></div>'
       : '';
     this.dialog.body.append(el(
       `<div class="ui-form">` +
-      `<label class="ui-field">Path<input class="ui-input" name="path" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Projects/My Icons.fmark"></label>` + browse +
-      `<span class="ui-field-note">A .fmark project opens as it is. A UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 is imported as a new project, not saved until you save it.</span>` +
+      `<label class="ui-field"${onAndroid() ? ' hidden' : ''}>Path<input class="ui-input" name="path" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Projects/My Icons.fmark"></label>` + browse +
+      `<span class="ui-field-note">${onAndroid()
+        ? 'A .fmark file opens, and Save writes back to it. A .fmark folder from a computer, a UFO folder, VFJ, OTF, TTF, WOFF or WOFF2 opens as a new project, and Save asks where to put it.'
+        : 'A .fmark project folder opens as it is. A packed .fmark file, UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 is imported as a new project, not saved until you save it.'}</span>` +
       `<label class="ui-check"><input type="checkbox" name="cubic">Turn TrueType outlines into cubic curves</label>` +
       `<span class="ui-settings-head" data-recent-head>Recent</span><ol class="ui-recent" aria-label="Recent projects"></ol>` + MASK + `</div>`));
     const body = this.dialog.body;
@@ -105,6 +111,7 @@ class OpenDialog {
     this.go = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Open</button>');
     const cancel = el<HTMLButtonElement>('<button class="ui-btn" type="button">Cancel</button>');
     this.dialog.foot.append(cancel, this.go);
+    setHidden(this.go, onAndroid());
     cancel.addEventListener('click', () => this.dialog.close());
     this.go.addEventListener('click', () => void this.submit(this.path.value));
     this.path.addEventListener('input', () => setDisabled(this.go, !this.path.value.trim()));
@@ -112,7 +119,8 @@ class OpenDialog {
     body.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => void this.pick(b.dataset.pick === 'folder')));
     this.recent.addEventListener('click', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('.ui-recent-row');
-      if (row?.dataset.key) void this.submit(row.dataset.key);
+      if (!row?.dataset.key) return;
+      if (onAndroid()) void this.settle(openKept(row.dataset.key, true)); else void this.submit(row.dataset.key);
     });
   }
 
@@ -121,17 +129,27 @@ class OpenDialog {
     patchList(this.recent, recent, {
       key: (p) => p,
       create: () => el('<li class="ui-recent-row" role="button" tabindex="0"><span class="ui-recent-name"></span><span class="ui-recent-path"></span></li>'),
-      update: (node, p) => { setText(q(node, '.ui-recent-name'), baseName(p)); setText(q(node, '.ui-recent-path'), p); },
+      update: (node, p) => { setText(q(node, '.ui-recent-name'), nameOf(p)); setText(q(node, '.ui-recent-path'), placeText(p)); },
     });
     setHidden(this.recentHead, !recent.length);
     setHidden(this.recent, !recent.length);
     setDisabled(this.go, !this.path.value.trim());
     const dirty = discardLine(this.warn);
     setText(this.go, dirty ? 'Discard and Open' : 'Open');
-    this.dialog.open(this.path);
+    this.dialog.open(onAndroid() ? undefined : this.path);
+  }
+
+  private async settle(opening: Promise<boolean>): Promise<void> {
+    if (await opening) this.dialog.close();
+  }
+
+  private async pickOnDevice(folder: boolean): Promise<void> {
+    const got: Picked | null = folder ? await pickFolderIn() : await pickFile(['fmark', 'vfj', 'otf', 'ttf', 'woff', 'woff2']);
+    if (got) await this.settle(openPicked(got, { cubic: this.cubic.checked, discard: true }));
   }
 
   private async pick(folder: boolean): Promise<void> {
+    if (onAndroid()) { await this.pickOnDevice(folder); return; }
     const got = folder ? await host.pickProject() : await host.pickFont();
     if (typeof got === 'string' && got) { this.path.value = got; setDisabled(this.go, false); }
   }
@@ -188,19 +206,22 @@ class SaveAsDialog {
   }
 }
 
-function baseName(path: string): string {
-  const parts = path.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? path;
-}
-
 let newer: NewProjectDialog | null = null;
 let opener: OpenDialog | null = null;
 let saver: SaveAsDialog | null = null;
 
 export const openNew = (kind: 'icons' | 'font'): void => { newer ??= new NewProjectDialog(); newer.open(kind); };
 export const openOpen = (): void => { opener ??= new OpenDialog(); opener.open(); };
-export const openSaveAs = (): void => { saver ??= new SaveAsDialog(); saver.open(); };
-export const openRecent = (path: string): void => { void runCommand('project.open', { path, discard: false }); };
+export const openSaveAs = (): void => { if (onAndroid()) { void saveProjectAs(); return; } saver ??= new SaveAsDialog(); saver.open(); };
+export const openRecent = (path: string): void => { void (onAndroid() ? openKept(path) : runCommand('project.open', { path, discard: false })); };
+
+async function savePacked(): Promise<void> {
+  if (onAndroid()) { await saveProjectCopy(); return; }
+  const path = inDesktop() ? await host.pickPacked(projectStore.doc.name ?? 'Untitled') : null;
+  if (path) { if (await runCommand('project.pack', { path })) notice(`Saved a packed copy, ${nameOf(path)}.`, 'ok'); return; }
+  const cmd = inDesktop() ? undefined : catalogue.find('project.pack');
+  if (cmd) invoke(cmd);
+}
 
 const isOpen = (): boolean => projectStore.doc.open;
 
@@ -210,13 +231,14 @@ commands.add(
   { id: 'file.open', title: 'Open or Import', summary: 'Open a .fmark project, or import a UFO, designspace, Glyphs file or font file.', icon: 'open', group: 'File', keys: 'Mod+O', run: openOpen },
   {
     id: 'file.save', title: 'Save', summary: 'Save the open project; a project never saved asks where.', icon: 'save', group: 'File', keys: 'Mod+S', enabled: isOpen,
-    run: () => { if (projectStore.doc.path) void runCommand('project.save'); else openSaveAs(); },
+    run: () => { if (onAndroid()) void saveProject(); else if (projectStore.doc.path) void runCommand('project.save'); else openSaveAs(); },
   },
-  { id: 'file.save_as', title: 'Save As', summary: 'Save the open project as a new .fmark folder.', icon: 'save', group: 'File', keys: 'Mod+Shift+S', enabled: isOpen, run: openSaveAs },
+  { id: 'file.save_as', title: 'Save As', summary: onAndroid() ? 'Save the open project as a new .fmark file in a place you choose.' : 'Save the open project as a new .fmark folder.', icon: 'save', group: 'File', keys: 'Mod+Shift+S', enabled: isOpen, run: openSaveAs },
+  { id: 'file.save_packed', title: 'Save Packed Copy...', summary: 'Save a copy of the open project as one .fmark file, to send or to open on another computer, tablet or phone.', icon: 'save', group: 'File', enabled: isOpen, run: () => { void savePacked(); } },
   { id: 'file.revert', title: 'Revert to Saved', summary: 'Throw away unsaved changes and reopen the last save.', icon: 'undo', group: 'File', enabled: () => isOpen() && !!projectStore.doc.path && !!projectStore.doc.dirty, run: () => { void runCommand('project.revert'); } },
   { id: 'file.close', title: 'Close Project', summary: 'Close the open project. Unsaved changes keep it open.', icon: 'close', group: 'File', enabled: isOpen, run: () => { void runCommand('project.close'); } },
 );
 
-export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.close', 'project.revert',
+export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.pack', 'project.close', 'project.revert',
   'actions.save', 'actions.preview', 'actions.record', 'actions.commands', 'export.batch', 'export.batch_status', 'export.batch_cancel', 'export.profiles_save',
   'audit.glyph', 'audit.font', 'audit.fix', 'interp.match', 'interp.model', 'instance.from_axes', 'master.add_variation', 'master.adjust', 'master.import_font', 'glyph.move_guide']);

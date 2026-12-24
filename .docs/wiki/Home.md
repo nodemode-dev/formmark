@@ -14,7 +14,7 @@ These pages are a way in. They grow as each version lands; today FormMark makes,
 | TrueType hinting by hand, variable components, skins, scripting, actions, batch export, live booleans (v0.19.0) | Working, **in testing**; known issues in the CHANGELOG (no hints in variable TTFs, pen pressure tried only with simulated events) |
 | The Assistant and model providers, OpenCode and Ollama in the dock (v0.17.0) | Working, **in testing** |
 | Desktop app | Built by formcompiler; no run on macOS or Windows recorded in this wiki |
-| Android app (v0.17.0) | **Experimental**: no device check recorded; overlap removal, booleans, stroke outlining and CFF hinting are not available; projects cannot be saved to the device yet |
+| Android app (v0.17.0) | **Experimental**: no device check recorded; overlap removal, booleans, stroke outlining and CFF hinting are not available |
 | iPad | **Not built** |
 | Tests | `backend/tests` (window authority and MCP), run in CI; no window tests |
 

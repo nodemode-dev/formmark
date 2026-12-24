@@ -1,7 +1,9 @@
 import { onShellMounted } from '../app';
 import { api } from '../io/api';
+import { outbox } from '../io/device';
 import { host, inDesktop } from '../io/host';
 import { live } from '../io/live';
+import { placeText, saveToDevice, systemPlaces } from './android';
 import { glyphEditor } from './canvas/index';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
@@ -328,8 +330,9 @@ class ScriptingView {
       const r = await api.run('script.list', {}) as { result: { folder: string; scripts: Saved[] } };
       this.saved = r.result.scripts;
       const folder = q(this.root, '[data-sv="folder"]');
-      setText(folder, this.saved.length ? `In ${r.result.folder}` : `None yet. Save puts scripts in ${r.result.folder}`);
-      setTitle(folder, r.result.folder);
+      const where = placeText(r.result.folder) || 'FormMark';
+      setText(folder, this.saved.length ? `In ${where}` : `None yet. Save puts scripts in ${where}`);
+      setTitle(folder, where);
       this.paintSaved();
     } catch (err) { noticeError(err); }
   }
@@ -416,7 +419,15 @@ class ScriptingView {
     } catch (err) { noticeError(err); return false; }
   }
 
+  private async exportOnDevice(): Promise<void> {
+    try {
+      const r = await api.run('script.save', { path: await outbox(/\.py$/i.test(this.name) ? this.name : `${this.name}.py`), source: this.text.value }) as { result: { path: string } };
+      await saveToDevice(r.result.path);
+    } catch (err) { noticeError(err); }
+  }
+
   private exportFile(): void {
+    if (systemPlaces()) { void this.exportOnDevice(); return; }
     const where = inDesktop() ? this.name : `~/${this.name}`;
     this.names.open('Save as File', 'Path of the .py file', where, 'An absolute path, or one starting with ~ for your home folder. A file of that name is replaced.', true, async (path) => {
       try {

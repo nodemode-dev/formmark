@@ -1,11 +1,14 @@
 import { api } from '../io/api';
-import { host, inDesktop } from '../io/host';
+import { outbox } from '../io/device';
+import { canAsk, host, inDesktop } from '../io/host';
 import { live } from '../io/live';
+import { nameOf, onAndroid, systemPlaces } from './android';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setAttr, setDisabled, setHidden, setText } from './dom';
 import { notice, noticeError } from './notice';
 import { projectStore } from './project-store';
+import { showReady } from './ready-files';
 
 interface Profile {
   name: string; outputs: string[]; hinting: string; download: boolean; colour: string; svg: boolean; naming: string; folder: string;
@@ -48,6 +51,7 @@ const BODY = `<div class="ui-batch">
 <label class="ui-check"><input type="checkbox" name="bproject" checked><span data-projectname>The open project</span></label>
 <label class="ui-field">And these files<textarea class="ui-input" name="bfiles" rows="3" spellcheck="false" placeholder="One .fmark, .ufo, .designspace, .glyphs or other source per line"></textarea></label>
 <div class="ui-act-tools" data-desktop hidden><button class="ui-btn" type="button" data-b="add-files">Add Files...</button><button class="ui-btn" type="button" data-b="add-project">Add Project Folder...</button></div>
+<p class="ui-note" data-added aria-live="polite"></p>
 </div>
 <div class="ui-batch-progress"><progress max="1" value="0" aria-label="Batch progress"></progress><span class="ui-batch-stage" aria-live="polite"></span></div>
 <div class="ui-batch-results" role="list" aria-label="Results"><p class="ui-note ui-act-empty" data-empty="results">Results appear here, one line per file and profile.</p></div>
@@ -89,8 +93,9 @@ class BatchDialog extends Dialog {
       const row = (e.target as HTMLElement).closest<HTMLElement>('.ui-batch-row');
       if (row && (e as KeyboardEvent).key === 'Enter') { this.shown = Number(row.dataset.row); this.paintFiles(); }
     });
-    setHidden(q(this.body, '[data-desktop]'), !inDesktop());
+    setHidden(q(this.body, '[data-desktop]'), !canAsk());
     setHidden(q(this.body, '[data-b="pick-folder"]'), !inDesktop());
+    if (onAndroid()) for (const name of ['pfolder', 'bfiles']) q(this.body, `[name="${name}"]`).closest('label')?.setAttribute('hidden', '');
     live.on('batch', (m) => this.event(m));
   }
 
@@ -193,7 +198,9 @@ class BatchDialog extends Dialog {
   private addPaths(paths: string[]): void {
     const area = q<HTMLTextAreaElement>(this.body, '[name="bfiles"]');
     const now = area.value.split('\n').map((l) => l.trim()).filter(Boolean);
-    area.value = [...now, ...paths.filter((p) => !now.includes(p))].join('\n');
+    const all = [...now, ...paths.filter((p) => !now.includes(p))];
+    area.value = all.join('\n');
+    if (onAndroid()) setText(q(this.body, '[data-added]'), all.map(nameOf).join(', '));
   }
 
   private async run(): Promise<void> {
@@ -202,7 +209,8 @@ class BatchDialog extends Dialog {
     if (!project && !files) { setText(q(this.body, '.ui-batch-stage'), 'Tick the open project or give files to export.'); return; }
     this.runBtn.disabled = true;
     try {
-      const r = await api.run('export.batch', { profiles: [...this.ticked].join(', '), files, project }) as { result: Job };
+      this.outFolder = systemPlaces() ? await outbox('FormMark export') : '';
+      const r = await api.run('export.batch', { profiles: [...this.ticked].join(', '), files, project, ...(this.outFolder ? { folder: `${this.outFolder}/{profile}/{family}` } : {}) }) as { result: Job };
       this.shown = -1;
       this.take(r.result);
     } catch (err) { setText(q(this.body, '.ui-batch-stage'), err instanceof Error ? err.message : 'The batch did not start.'); noticeError(err); }
@@ -246,9 +254,11 @@ class BatchDialog extends Dialog {
       const done = job.rows.filter((r) => r.status === 'done').length;
       const files = job.rows.reduce((n, r) => n + r.files.length, 0);
       notice(job.cancelled ? `Batch export cancelled: ${done} of ${job.rows.length} finished, ${files} files written.` : `Batch export finished: ${done} of ${job.rows.length} done, ${files} files written.`, job.cancelled || done < job.rows.length ? 'info' : 'ok');
+      if (this.outFolder && files) showReady('Batch Export', { folder: this.outFolder, files: job.rows.flatMap((r) => r.files.map((f) => f.path)) });
     }
   }
 
+  private outFolder = '';
   private reported = '';
 
   private paintProgress(): void {
@@ -283,7 +293,7 @@ class BatchDialog extends Dialog {
     const row = (this.job.rows ?? [])[this.shown];
     const lines: Array<{ key: string; text: string; bad: boolean }> = [];
     if (row) {
-      lines.push({ key: 'folder', text: `${row.source} · ${row.profile} · ${row.folder || 'no folder yet'}`, bad: false });
+      lines.push({ key: 'folder', text: [row.source, row.profile, onAndroid() ? '' : row.folder || 'no folder yet'].filter(Boolean).join(' · '), bad: false });
       for (const f of row.files) lines.push({ key: `f:${f.path}`, text: `${f.name}  ${f.ok ? 'opens' : 'does not open'}${f.note ? `, ${f.note}` : ''}`, bad: !f.ok });
       row.errors.forEach((e, k) => lines.push({ key: `e:${k}`, text: e, bad: true }));
       row.notes.slice(0, 12).forEach((e, k) => lines.push({ key: `n:${k}`, text: e, bad: false }));
