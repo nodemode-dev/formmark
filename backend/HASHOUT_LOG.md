@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Strokes fit steadier, and a stroke can redraw part of an outline · 0.23.0 (app/doc/fitcurve.py, app/doc/redraw.py, app/cmd/commands/draw.py, app/cmd/commands/redraw.py)
+
+Issue #31, the pencil. The fitter measures a corner by how far the line turns over `reach` (four tolerances) on each side. At a normal zoom that is as long as a small bend, so a smooth wave came out as three straight lines, and hand jitter on a straight line gave extremes and dozens of points. `fit_polyline(hand=True)`, used by `path.fit_points`, `path.draw` and `path.redraw` only, does three things more: a corner has to keep 62 percent of its turn when measured from half as far (a corner keeps nearly all of it, an arc exactly half), the line is smoothed four times between corners, and no extreme is placed in a run that is straight within the tolerance. Tracing and the brush keep the old behaviour, since their points come from pixels or a computed edge, not a hand.
+
+`redraw` takes the outline and a stroke. Both ends on one contour: the two places are marked, the stroke replaces whichever of the two ways round it lies nearer to on average, and the rest keeps its exact points. One end at the end of an open contour: it is carried on. Both at open ends: closed or joined. The new points at the seams become smooth when the turn is under 35 degrees. The start point is put back where it was, or every other master would count from another point. It answers None when the stroke touches nothing, and the caller draws a new contour.
+
 ## Handles: add, remove, balance, slide a point, and cubic curves for TrueType outlines · 0.23.0 (app/doc/handles.py, app/cmd/commands/handles.py)
 
 Issue #31. A point could be flagged smooth but had no handles to pull, so the window needed them and an agent needed the same. `doc/handles.py` works on spans, `(start, off-curve points, end)`, and everything else in 0.23.0 that edits curves is built on it: the outline check, redrawing and matching masters. `ui/canvas/handles.ts` is the window's half and gives the same points; keep the two alike.

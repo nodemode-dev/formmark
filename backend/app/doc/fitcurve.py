@@ -4,6 +4,8 @@ from app.doc import outline
 
 EPS = 1e-9
 REPARAM = 6
+HAND_PASSES = 4
+HELD = 0.62
 
 
 def _sub(a, b):
@@ -589,7 +591,35 @@ def _extreme_anchors(dense, closed, k, corner_at, dev):
     return taken
 
 
-def fit_polyline(points, closed=False, tolerance=2.0, corner_deg=60.0, lines=True, reach=None, step=None, smooth=0, start_at_extreme=True, split_extremes=False):
+def _held_corners(pts, closed, picked, k):
+    if not picked or k < 4:
+        return picked
+    near = turning(pts, closed, k // 2)
+    far = turning(pts, closed, k)
+    n = len(pts)
+    out = []
+    for i in picked:
+        around = [(i + j) % n if closed else i + j for j in range(-(k // 2), k // 2 + 1)]
+        if max(near[j] for j in around if 0 <= j < n) >= HELD * far[i]:
+            out.append(i)
+    return out
+
+
+def _off_lines(pts, closed, picked, fixed, tol):
+    n = len(pts)
+    ends = sorted(picked) if closed else [0, *sorted(c for c in picked if 0 < c < n - 1), n - 1]
+    if len(ends) < 2:
+        return fixed
+    out = dict(fixed)
+    for a, b in zip(ends, ends[1:] + (ends[:1] if closed else [])):
+        inside = range(a, b + 1) if b > a else [*range(a, n), *range(0, b + 1)]
+        if _straight([pts[i] for i in inside], tol):
+            for i in inside:
+                out.pop(i, None)
+    return out
+
+
+def fit_polyline(points, closed=False, tolerance=2.0, corner_deg=60.0, lines=True, reach=None, step=None, smooth=0, start_at_extreme=True, split_extremes=False, hand=False):
     pts = dedupe(points, closed)
     if len(pts) < 2:
         return []
@@ -604,9 +634,14 @@ def fit_polyline(points, closed=False, tolerance=2.0, corner_deg=60.0, lines=Tru
         return []
     k = max(2, int(round(reach / step)))
     cs = corners(dense, closed, k, corner_deg)
+    if hand:
+        cs = _held_corners(dense, closed, cs, k)
+        smooth = max(smooth, HAND_PASSES)
     dense = smooth_runs(dense, closed, cs, smooth)
     n = len(dense)
-    fixed = _extreme_anchors(dense, closed, k, cs, tol * 0.75) if split_extremes else {}
+    fixed = _extreme_anchors(dense, closed, k, cs, tol * (1.5 if hand else 0.75)) if split_extremes else {}
+    if hand and fixed:
+        fixed = _off_lines(dense, closed, cs, fixed, tol)
     marks = sorted(set(cs) | set(fixed))
     if closed:
         if not marks:

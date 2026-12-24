@@ -406,7 +406,7 @@ def _xy(given):
 def _fit(points, closed, tolerance, corner, lines, extremes, kind):
     tol = max(0.05, float(tolerance or 2.0))
     c = fitcurve.fit_polyline(_xy(points), closed=bool(closed), tolerance=tol, corner_deg=max(5.0, min(175.0, float(corner))), lines=lines, smooth=1,
-                                split_extremes=bool(extremes))
+                                split_extremes=bool(extremes), hand=True)
     if not c:
         return []
     return fitcurve.finish([c], kind, extremes, tol)
