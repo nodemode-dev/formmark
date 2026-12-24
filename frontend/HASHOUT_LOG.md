@@ -2,6 +2,18 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Axes play while you draw: a map, a preview strip and the interpolation worked out in the window · 0.23.0 (src/ui/canvas/live-model.ts, src/ui/canvas/variation-state.ts, src/ui/canvas/variation-map.ts, src/ui/canvas/variation-strip.ts, src/ui/canvas/axes-panel.ts, src/styles/variation.css, index.html)
+
+Issue #31. The dashed interpolation asked the engine for each place, one request per step of the slider, and knew nothing of a point still being dragged. `live-model.ts` does the sum itself: `interp.model` sends each glyph's points in every master with the variation model's supports and weights, and the window only multiplies and adds. `weight` follows `fontTools.varLib.models.supportScalar` with extrapolation, so the window and a built font agree, beyond the masters too. `withOutline` puts the outline under the pointer in place of the stored master, so the preview follows a drag before anything is saved. Glyphs with live booleans, skins or variable components cannot be added up from points; the model marks them, and the strip asks `interp.previews` once the axis rests.
+
+`Variation` is the one place that knows where on the axes the window is; the sliders, the map and the strip listen to it. Playing goes back and forth on a cosine in 2.6 seconds, each axis 13 percent slower than the one before so two axes do not only trace a diagonal. The strip keeps its widest view while an axis plays, or the text would breathe with its own width.
+
+The map reads masters from the project's summary, not from the live model, which is empty until a glyph is previewed. Its height changes only with the number of axes. Play and Stop share a button of one width, and the note under the panel is two lines tall and scrolls, so nothing below moves.
+
+The panel stopped every key on its way up, so Ctrl and Z did nothing after a press on Play. Now only its text fields do, and a mouse press on a switch or a slider gives the focus back to the canvas, since shortcuts wait while an input has it.
+
+Checked in Chrome at 4x CPU and 150 ms latency after a hard reload: opening the strip, playing, stopping, Steps and Go beyond the masters shift nothing, and playing changes attributes and one line of text, no nodes. With both axes of a three-master, 1,320 glyph font playing, fifteen letters in the strip and a point being dragged, headless Chrome on two cores drew about 55 frames a second.
+
 ## Right-click does not open the browser's menu · 0.22.1 (src/ui/browser-menu.ts, src/main.ts, public/splash.html)
 
 The window is a web page, so a right-click outside the app's own menus opened the browser's: Back, Refresh, Save as, Print. `browser-menu.ts` is the family's shared file, the same bytes in every app. It listens on `document` in the bubble phase, so the kerning pair's menu runs first and works as before.
