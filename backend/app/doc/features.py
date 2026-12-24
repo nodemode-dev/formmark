@@ -42,13 +42,15 @@ def _cmap(glyphs: dict, order: list) -> dict:
 
 
 def _with_suffix(order: list, have: set, suffixes: tuple) -> list:
-    pairs = []
+    best: dict = {}
     for n in order:
-        for s in suffixes:
+        for rank, s in enumerate(suffixes):
             if n.endswith(s) and n[: -len(s)] in have:
-                pairs.append((n[: -len(s)], n))
+                base = n[: -len(s)]
+                if base not in best or rank < best[base][0]:
+                    best[base] = (rank, n)
                 break
-    return pairs
+    return [(base, n) for base, (_, n) in best.items()]
 
 
 def _single(tag: str, pairs: list, names: dict) -> tuple:
@@ -84,7 +86,7 @@ def _ligatures(order: list, have: set) -> dict:
     liga, dlig = [], []
     for n in order:
         base, _, suffix = n.partition(".")
-        if "_" not in base or suffix not in ("", "liga", "dlig"):
+        if "_" not in base or suffix not in ("", "liga", "dlig") or suffix == "liga" and base in have:
             continue
         parts = base.split("_")
         if len(parts) < 2 or not all(p in have for p in parts):
@@ -114,13 +116,14 @@ def icon_letters(project: dict, master_index: int = 0) -> dict:
 
 
 def _icon_liga(project: dict, glyphs: dict, have: set, cmap: dict) -> dict:
-    items = []
+    items, taken = [], set()
     for n in project["glyphOrder"]:
         if n in cmap.values() and len(n) == 1:
             continue
         text = icon_ligature_text(n, glyphs[n])
-        if len(text) < 2:
+        if len(text) < 2 or text in taken:
             continue
+        taken.add(text)
         items.append(([cmap.get(ord(ch)) or charsets.nice_name(ord(ch)) for ch in text], n))
     if not items:
         return {}
@@ -145,14 +148,16 @@ def _small_caps(order: list, have: set, glyphs: dict, cmap: dict, names: dict) -
     sc = _with_suffix(order, have, (".sc", ".smcp"))
     if sc:
         out["smcp"] = _single("smcp", sc, names)
-    c2 = _with_suffix(order, have, (".c2sc",))
+    c2 = dict(_with_suffix(order, have, (".c2sc",)))
+    loose = {}
     for base, small in sc:
         for u in glyphs[base].get("unicodes", []):
             upper = chr(u).upper()
             if len(upper) == 1 and ord(upper) != u and ord(upper) in cmap:
-                c2.append((cmap[ord(upper)], small))
+                (c2 if upper.lower() == chr(u) else loose).setdefault(cmap[ord(upper)], small)
+    c2 = {**loose, **c2}
     if c2:
-        out["c2sc"] = _single("c2sc", sorted(set(c2)), names)
+        out["c2sc"] = _single("c2sc", sorted(c2.items()), names)
     return out
 
 

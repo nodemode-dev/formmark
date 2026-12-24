@@ -2,6 +2,16 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A generated feature gives each letter one replacement · 0.23.1 (app/doc/features.py)
+
+Work Sans, Arsenal SC, Big Shoulders and Boldonse would not build after an import: "Already defined substitution for I". FormMark does not read a font's own features; it writes them from the glyph names, and two names claimed one letter. The capital of both i and dotless i is I, so `i.sc` and `dotlessi.sc` both became its small cap in `c2sc`, and `caron.alt` and `caron.salt` both became the stylistic alternate of `caron`.
+
+- Where a feature reads several endings, the one listed first in `SUFFIXES` wins, whatever the glyph order, since it is the one named after the feature.
+- In `c2sc` a glyph named `.c2sc` wins, then the small cap of the letter that is the capital's own lowercase (`upper.lower()` gives it back). The rest, such as `dotlessi.sc` in a font without `i.sc`, or the long s, is used only when nothing else claims the capital.
+- `f_i` wins over `f_i.liga`, and of two icons with the same ligature word the first in the set does.
+
+Checked against the eight fonts of the 52 at hand that failed: the rule that stays is the one the font itself has, every time. The features of the other 44 are the same text as before.
+
 ## Variable fonts name the places on their axes · 0.23.0 (app/build/fonts.py, app/doc/variation.py, app/cmd/commands/variable.py)
 
 The Axes and Masters dialog showed STAT names that the built font did not have: a variable font's STAT listed its axes and nothing on them. The names shown were also wrong with two axes, since every instance's whole name was listed on each ("Condensed Bold" as a place on Width). `variation.axis_names` takes from each instance's name only the words that speak of the axis, falls back to the registered name of the value, and calls an axis's own default Normal (or Regular on Weight), which may be left out of a style name.
