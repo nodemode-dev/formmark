@@ -305,7 +305,7 @@ export function mountMeasureHud(ed: Editor): void {
   };
 
   const dragView = (): boolean => {
-    if (!drag || !held || !ed.draft || !ed.glyph || ed.tool.id !== 'select') return false;
+    if (!drag || !held || !ed.draft || !ed.glyph || ed.grab || ed.tool.id !== 'select') return false;
     if (!alt && !(hold && dragShown)) return false;
     const p0 = point(drag.ref, drag.base), p1 = point(drag.ref, ed.draft);
     if (!p0 || !p1 || !sameShape(drag.base, ed.draft)) return false;
@@ -458,7 +458,7 @@ export function mountMeasureHud(ed: Editor): void {
     const f = ed.camera.toFont(sx, sy);
     at = { x: f.x, y: f.y, sx, sy };
     alt = e.altKey;
-    if (held && alt && drag && on) altUsed = true;
+    if (held && alt && drag && (on || ed.grab)) altUsed = true;
     shift = e.shiftKey;
     if (held && rule) { rule.raw = { x: f.x, y: f.y }; aimRule(); }
     hoverAt();
@@ -476,7 +476,7 @@ export function mountMeasureHud(ed: Editor): void {
   }, true);
   window.addEventListener('keyup', (e) => {
     if (e.key === 'Shift' && shift) { shift = false; if (held && rule) { aimRule(); schedule(); } return; }
-    if (e.key !== 'Alt' || !ed.isOpen) return;
+    if ((e.key !== 'Alt' && !e.code.startsWith('Alt')) || !ed.isOpen) return;
     alt = false;
     if (!hold) clearPins();
     schedule();

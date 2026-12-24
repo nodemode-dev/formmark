@@ -59,6 +59,8 @@ The list beside the editor shows what FormMark makes from your glyph set and kee
 | ss01 to ss20 | `.ss01` to `.ss20` glyphs, with names you give them |
 | init, medi, fina, isol | Arabic forms named with those suffixes, or encoded as presentation forms |
 
+A feature gives each letter one replacement. When two glyphs claim the same letter, the closer name is used: I becomes `i.sc` rather than `dotlessi.sc`, and `caron` becomes `caron.salt` rather than `caron.alt`. Lock the feature to choose the other one.
+
 Uncheck a feature to stop generating it. **Lock** copies its code into your code, where you can edit it; from then on it is yours. A feature you write yourself is never generated. **Languages** adds language systems such as `latn TRK` beside the scripts FormMark finds in the font.
 
 ## Features in the preview

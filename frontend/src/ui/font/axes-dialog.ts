@@ -1,4 +1,5 @@
 import { api } from '../../io/api';
+import { host, inDesktop } from '../../io/host';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
 import { el, escapeHtml, patchList, q, setText } from '../dom';
@@ -22,13 +23,20 @@ const BODY = `<div class="ui-axes-dialog">
 <input class="ui-input" name="acustom" placeholder="GRAD" maxlength="4" hidden><input class="ui-input ui-ax-num" name="amin" value="100" aria-label="Minimum"><input class="ui-input ui-ax-num" name="adef" value="400" aria-label="Default"><input class="ui-input ui-ax-num" name="amax" value="900" aria-label="Maximum"><button class="ui-btn" type="button" data-do="add-axis">Add axis</button></div>
 <div class="ui-ax-map" hidden><p class="ui-insp-note">Drag a point up or down to map a user value to a design value; double-click the line to add a point.</p><svg class="ui-ax-curve" width="${BOX}" height="${BOX}" viewBox="0 0 ${BOX} ${BOX}"><path class="ui-ax-diag"></path><path class="ui-ax-line"></path><g class="ui-ax-pts"></g></svg>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="map-save">Save mapping</button><button class="ui-btn" type="button" data-do="map-clear">Clear mapping</button></div></div></section>
-<section><h3 class="ui-insp-head">Masters</h3><div class="ui-ax-list" data-list="masters"></div>
+<section><h3 class="ui-insp-head">Masters</h3>
+<div class="ui-ax-add"><input class="ui-input" name="vname" list="ax-styles" placeholder="Condensed, Bold, Light Expanded" aria-label="Style name"><datalist id="ax-styles"><option value="Thin"><option value="Light"><option value="Bold"><option value="Black"><option value="Condensed"><option value="Expanded"><option value="Bold Condensed"><option value="Oblique"></datalist>
+<label class="ui-check" title="Change the width and the stems towards the name, with the same points, as a first sketch to correct"><input type="checkbox" name="vshape" checked>Sketch it</label><button class="ui-btn" type="button" data-do="add-variation" title="The name says which axis it is on and where; the axis is added when the font does not have it">Add variation</button></div>
+<div class="ui-ax-add"><input class="ui-input" name="vpath" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Fonts/MyFont-Bold.otf, a font file of the same family" aria-label="Font file">${inDesktop() ? '<button class="ui-btn" type="button" data-do="browse-master">Browse...</button>' : ''}<button class="ui-btn" type="button" data-do="import-master" title="Its style name says where it sits; glyphs are taken by name">Add as master</button></div>
+<div class="ui-ax-list" data-list="masters"></div>
 <div class="ui-ax-add"><input class="ui-input" name="mname" placeholder="Bold"><input class="ui-input" name="mloc" placeholder="Weight=700"><select class="ui-input" name="msource" aria-label="Start from"></select><button class="ui-btn" type="button" data-do="add-master">Add master</button><button class="ui-btn" type="button" data-do="extrapolate" title="Make a master beyond the others from their interpolation">Extrapolate</button></div></section>
+<section><h3 class="ui-insp-head">Change width and weight</h3><div class="ui-ax-add"><select class="ui-input" name="jmaster" aria-label="Master to change"></select><label class="ui-ax-pct">Width %<input class="ui-input ui-ax-num" name="jwidth" inputmode="decimal" value="100"></label><label class="ui-ax-pct">Stems %<input class="ui-input ui-ax-num" name="jstems" inputmode="decimal" value="100"></label><label class="ui-ax-pct">Bars %<input class="ui-input ui-ax-num" name="jbars" inputmode="decimal" value="100"></label><button class="ui-btn" type="button" data-do="adjust" title="Every glyph of this master, keeping its points so it still interpolates">Change master</button></div>
+<p class="ui-insp-note" data-ax="adjusted" aria-live="polite">Stems keep their thickness at 100 percent while the width changes.</p></section>
 <section><h3 class="ui-insp-head">Instances</h3><div class="ui-ax-list" data-list="instances"></div>
+<div class="ui-ax-add"><input class="ui-input ui-ax-stops" name="istops" aria-label="Stops on the axes" placeholder="Weight: Light=300, Bold=700; Width: Condensed=75, Normal=100"><button class="ui-btn" type="button" data-do="from-axes" title="One instance for every combination of these stops; with none written, the usual names within each axis">Make from stops</button></div>
 <div class="ui-ax-add"><input class="ui-input" name="iname" placeholder="SemiBold"><input class="ui-input" name="iloc" placeholder="Weight=600"><button class="ui-btn" type="button" data-do="add-instance">Add instance</button></div><p class="ui-insp-note" data-ax="stat"></p></section>
 <section><h3 class="ui-insp-head">Alternate and intermediate layers</h3><div class="ui-ax-list" data-list="layers"></div>
 <div class="ui-ax-add"><input class="ui-input" name="lglyph" placeholder="dollar"><input class="ui-input" name="lfrom" placeholder="Switch at, like Weight=600"><button class="ui-btn" type="button" data-do="add-alt">Add alternate</button><button class="ui-btn" type="button" data-do="add-mid">Add intermediate</button></div></section>
-<section><h3 class="ui-insp-head">Compatibility</h3><div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="check">Check</button><button class="ui-btn" type="button" data-do="fix">Fix order, starts and directions</button></div>
+<section><h3 class="ui-insp-head">Compatibility</h3><div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="check">Check</button><button class="ui-btn" type="button" data-do="fix">Fix order, starts and directions</button><button class="ui-btn" type="button" data-do="match" title="Also add the points one master lacks, where they lie on its outline, and handles where another master has a curve">Match masters</button></div>
 <p class="ui-note" data-ax="summary" aria-live="polite"></p><div class="ui-ax-report"></div></section></div>`;
 
 class AxesDialog extends Dialog {
@@ -46,7 +54,7 @@ class AxesDialog extends Dialog {
     projectStore.onChange(({ kind }) => { if (!this.scrim.hidden && (kind === 'all' || kind === 'meta')) void this.load(); });
   }
 
-  show(): void { this.open(); void this.load(); }
+  show(): void { void this.load().then(() => this.open()); }
 
   private async run(name: string, params: Record<string, unknown>): Promise<unknown> {
     try { return await api.run(name, params); } catch (err) { noticeError(err); return null; }
@@ -88,6 +96,13 @@ class AxesDialog extends Dialog {
       src.dataset.key = key;
       src.replaceChildren(...[...d.masters.map((m) => [m.name, `Copy ${m.name}`]), ['instance', 'Interpolate here']].map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
     }
+    const adjust = q<HTMLSelectElement>(this.body, '[name="jmaster"]');
+    if (adjust.dataset.key !== key) {
+      adjust.dataset.key = key;
+      const was = adjust.value;
+      adjust.replaceChildren(...d.masters.map((m) => { const o = document.createElement('option'); o.value = o.textContent = m.name; return o; }));
+      adjust.value = d.masters.some((m) => m.name === was) ? was : d.masters[d.masters.length - 1].name;
+    }
     setText(q(this.body, '[data-ax="stat"]'), d.stat.length ? `STAT: ${d.stat.map((s) => `${s.axis} ${s.values.map((v) => `${v.name} ${v.value}`).join(', ') || 'no named values'}`).join('; ')}` : '');
     if (this.mapAxis) this.paintMap(d.axes.find((a) => a.name === this.mapAxis!.name) ?? null);
   }
@@ -108,6 +123,31 @@ class AxesDialog extends Dialog {
     if (act === 'map-save' && this.mapAxis) await this.run('axis.set_map', { name: this.mapAxis.name, map: this.points.map(([u, d]) => `${Math.round(u * 100) / 100}:${Math.round(d * 100) / 100}`).join(', ') });
     if (act === 'map-clear' && this.mapAxis) { await this.run('axis.set_map', { name: this.mapAxis.name, map: '' }); this.paintMap(null); }
     if (act === 'add-master') await this.run('master.add', { name: this.field('mname'), location: this.field('mloc'), source: this.field('msource') });
+    if (act === 'add-variation') {
+      const r = await this.run('master.add_variation', { name: this.field('vname'), shape: q<HTMLInputElement>(this.body, '[name="vshape"]').checked }) as { result: { master: string } } | null;
+      if (r) { q<HTMLInputElement>(this.body, '[name="vname"]').value = ''; projectStore.setMaster(r.result.master); }
+    }
+    if (act === 'browse-master') {
+      const got = await host.pickFont();
+      if (typeof got === 'string' && got) q<HTMLInputElement>(this.body, '[name="vpath"]').value = got;
+      return;
+    }
+    if (act === 'import-master') {
+      const path = this.field('vpath');
+      if (!path) { setText(q(this.body, '[data-ax="summary"]'), 'Write the path of the font file first.'); q<HTMLInputElement>(this.body, '[name="vpath"]').focus(); return; }
+      const r = await this.run('master.import_font', { path }) as { result: { master: string; glyphs: number; missing: string[]; incompatible: number } } | null;
+      if (r) setText(q(this.body, '[data-ax="summary"]'), `Added ${r.result.master} with ${r.result.glyphs} glyphs${r.result.missing.length ? `; ${r.result.missing.length} are not in that file` : ''}. ${r.result.incompatible ? `${r.result.incompatible} do not interpolate yet: press Match masters.` : 'All of them interpolate.'}`);
+    }
+    if (act === 'adjust') {
+      const num = (n: string): number => Number(this.field(n).replace(',', '.'));
+      const r = await this.run('master.adjust', { name: this.field('jmaster'), width: num('jwidth'), stems: num('jstems'), bars: num('jbars') }) as { result: { glyphs: number; stem: number; from: { stem: number } } } | null;
+      if (r) { setText(q(this.body, '[data-ax="adjusted"]'), `Changed ${r.result.glyphs} glyphs; the usual stem went from ${r.result.from.stem} to ${r.result.stem}.`); for (const n of ['jwidth', 'jstems', 'jbars']) q<HTMLInputElement>(this.body, `[name="${n}"]`).value = '100'; }
+    }
+    if (act === 'from-axes') await this.run('instance.from_axes', { stops: this.field('istops') });
+    if (act === 'match') {
+      const r = await this.run('interp.match', {}) as { result: { matched: unknown[]; left: Array<{ glyph: string; why: string }>; check: Report } } | null;
+      if (r) { this.report(r.result.check); setText(q(this.body, '[data-ax="summary"]'), `Matched ${r.result.matched.length} glyphs. ${r.result.left.length ? `Not matched: ${r.result.left.slice(0, 6).map((x) => `${x.glyph} (${x.why})`).join(', ')}.` : 'Every glyph interpolates.'}`); }
+    }
     if (act === 'extrapolate') await this.run('master.extrapolate', { name: this.field('mname'), location: this.field('mloc') });
     if (act === 'remove-master' && row) await this.run('master.remove', { name: row.dataset.master });
     if (act === 'add-instance') await this.run('instance.add', { name: this.field('iname'), location: this.field('iloc') });

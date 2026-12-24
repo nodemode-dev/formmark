@@ -1,9 +1,10 @@
 import { attrs, type Editor, type Guide, type Pointer, svg, type Tool } from './editor';
 import {
   boundsOf, type Contour, copyContours, ellipseContour, hitPoint, hitSegment, insertPoint, isClosed, isOn, key, moveHandle,
-  movePoints, nextIndex, pathD, pointsIn, polygonContour, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
+  nextIndex, pathD, pointsIn, polygonContour, rectContour, reverseContour, round, selected, smoothThrough, transformPoints, unkey, withHandles,
 } from './geometry';
 import { addDrawn } from './draw-tools';
+import { setSmooth } from './handles';
 import { snapPoint } from './snap';
 import { componentMatrix, placed, SnapDrag, SUGGEST_PX } from './snap-drag';
 import { Matcher } from './snap-match';
@@ -107,6 +108,8 @@ export function selectTool(ed: Editor): Tool {
     id: 'select',
     cursor: 'default',
     down(p) {
+      ed.grab = ed.grabs.find((g) => g.down(p)) ?? null;
+      if (ed.grab) { mode = 'none'; return; }
       start = p; now = p; moved = false; boxClick = null; base = copyContours(ed.contours);
       const grip = boxHandles(ed).find((h) => Math.abs(h.sx - p.sx) <= BOX_HANDLE + 2 && Math.abs(h.sy - p.sy) <= BOX_HANDLE + 2);
       const box = selectionBox(ed);
@@ -115,9 +118,9 @@ export function selectTool(ed: Editor): Tool {
       if (hit) {
         const k = key(hit);
         if (p.clicks === 2 && isOn(ed.contours[hit.c][hit.i])) {
-          const next = copyContours(ed.contours);
-          next[hit.c][hit.i].smooth = !next[hit.c][hit.i].smooth;
-          void ed.commit(next);
+          const made = setSmooth(ed.contours, [hit], !ed.contours[hit.c][hit.i].smooth);
+          ed.sel = new Set(made.at.map(key));
+          void ed.commit(made.contours);
           mode = 'none';
           return;
         }
@@ -173,9 +176,11 @@ export function selectTool(ed: Editor): Tool {
       mode = 'marquee';
     },
     move(p, held) {
+      if (ed.grab) { if (held) { ed.grab.move(p); return; } ed.grab.cancel(); ed.grab = null; }
+      const over = held ? '' : ed.grabs.reduce((c, g) => g.hover?.(p) || c, '');
       if (!held && mode === 'none') {
         const b = selectionBox(ed);
-        const cursor = b && insideBox(ed, b, p) ? 'move' : 'default';
+        const cursor = over || (b && insideBox(ed, b, p) ? 'move' : 'default');
         if (ed.canvas.style.cursor !== cursor) ed.canvas.style.cursor = cursor;
       }
       if (!held || !start) return;
@@ -194,7 +199,7 @@ export function selectTool(ed: Editor): Tool {
         const m = match.resolve({ x: rx - anchor.x, y: ry - anchor.y }, { x: dx, y: dy }, lockX || pin.x, lockY || pin.y, ed.snapOn && !p.mod);
         if (sd.active) sd.cede(m.tookX, m.tookY);
         dx = m.dx; dy = m.dy;
-        ed.draft = movePoints(base, ed.sel, dx, dy);
+        ed.draft = ed.moveWith(base, ed.sel, dx, dy);
         ed.hoverLine = target;
         ed.invalidate('glyph', 'overlay');
       } else if (mode === 'handle' && grabbed) {
@@ -252,6 +257,7 @@ export function selectTool(ed: Editor): Tool {
       ed.tool.paint?.(ed.layers.tool);
     },
     up(p) {
+      if (ed.grab) { const g = ed.grab; ed.grab = null; g.up(p); return; }
       const was = mode;
       mode = 'none';
       ed.hoverLine = { lineX: null, lineY: null };
@@ -284,8 +290,9 @@ export function selectTool(ed: Editor): Tool {
       ed.invalidate('overlay');
       ed.tool.paint?.(ed.layers.tool);
     },
-    cancel() { if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } if (comp) ed.preview(null); sd.end(); match.end(); boxClick = null; comp = null; ref = null; mode = 'none'; start = null; now = null; },
+    cancel() { ed.grab?.cancel(); ed.grab = null; if (ed.draft) { ed.draft = null; ed.invalidate('glyph', 'overlay'); } if (comp) ed.preview(null); sd.end(); match.end(); boxClick = null; comp = null; ref = null; mode = 'none'; start = null; now = null; },
     key(e) {
+      if (ed.grab) { if (e.key !== 'Escape') return false; ed.grab.cancel(); ed.grab = null; return true; }
       if (!sd.active || !start || !now) return false;
       if (e.key === 'Control' || e.key === 'Meta') { now = { ...now, mod: true }; ed.tool.move(now, true); return false; }
       if (!sd.key(e)) return false;
@@ -520,7 +527,7 @@ export function deleteSelection(ed: Editor, deletePoints: (cs: Contour[], sel: S
 
 export function nudge(ed: Editor, dx: number, dy: number): void {
   if (!ed.sel.size) return;
-  void ed.commit(movePoints(ed.contours, ed.sel, dx, dy));
+  void ed.commit(ed.moveWith(ed.contours, ed.sel, dx, dy));
 }
 
 export function selectedContours(ed: Editor): number[] {

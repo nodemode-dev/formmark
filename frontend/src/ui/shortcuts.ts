@@ -16,11 +16,15 @@ const CANVAS: Array<[string, string]> = [
   ['The same in steps: 15 degrees, 5 percent, 5 degrees', 'Hold Shift as well'],
   ['Delete selected points', 'Delete'],
   ['Smooth or corner point', 'Double-click the point'],
+  ['Pull handles out of a point', `Hold ${ALT} and drag the point; Shift keeps 45 degree steps`],
+  ['Slide a point along its outline, keeping the shape', `Hold ${ALT} and Shift, then drag the point`],
+  ['Move both handles of a selected curve together', 'Drag its dashed Tunni line; Shift evens them out'],
+  ['Balance the handles of a selected curve', 'Double-click its Tunni line'],
   ['Add a point on a segment', `${ALT} click the segment`],
   ['Move without snapping', `Hold ${MOD} while dragging`],
   ['Next or previous snap suggestion', 'Tab, Shift Tab while dragging'],
   ['Snap to one kind only: grid, nodes, handles, extremes, stems, metrics, guides, other masters, neighbours', '1 to 9 while dragging, 0 for all'],
-  ['Measure the drag: offset, stem and sidebearing change', `Hold ${ALT} while dragging`],
+  ['Measure the drag: offset, stem and sidebearing change', `Press ${ALT} once the drag has started`],
   ['Measure between two points', `Point at one, then the other; hold ${ALT} to measure from the first`],
   ['Thickness under the pointer, or the angle of the segment under it', `Measure tool (M), or hold ${ALT} in any tool`],
   ['Measure line at 0, 45 or 90 degrees or the italic angle', 'Measure tool, hold Shift while dragging'],
@@ -35,6 +39,9 @@ const CANVAS: Array<[string, string]> = [
   ['Duplicate contours', `${MOD} D`],
   ['Copy, cut and paste as SVG', `${MOD} C, ${MOD} X, ${MOD} V`],
   ['New guide', 'Drag from a ruler; drag it off the canvas to remove'],
+  ['Make a guide hold the points on it, or let them go', 'Double-click the guide'],
+  ['Move a guide without the points it holds', `Hold ${MOD} and drag the guide`],
+  ['Redraw part of an outline', `Pencil tool (N), from the outline back to it; ${MOD} draws a new contour`],
 ];
 
 const LIBRARY: Array<[string, string]> = [

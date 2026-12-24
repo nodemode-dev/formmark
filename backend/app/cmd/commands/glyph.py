@@ -274,6 +274,25 @@ def set_width(doc, name: str, width: int, master: str = "") -> dict:
     return {"name": name, "width": width, "master": data["masters"][i]["name"]}
 
 
+def _guides(text: str) -> list:
+    try:
+        given = json.loads(text)
+    except ValueError:
+        raise CommandError("guidelines is not valid JSON.") from None
+    if not isinstance(given, list) or len(given) > 200:
+        raise CommandError("guidelines is a list of at most 200.")
+    clean = []
+    for gl in given:
+        if not isinstance(gl, dict):
+            raise CommandError("Each guideline is an object {x, y, angle, name}.")
+        try:
+            clean.append({"x": outline._num(gl.get("x", 0)), "y": outline._num(gl.get("y", 0)), "angle": outline._num(gl.get("angle", 0)) % 360,
+                          "name": str(gl.get("name") or "")[:63], **({"magnet": True} if gl.get("magnet") is True else {})})
+        except (TypeError, ValueError):
+            raise CommandError("A guideline's x, y and angle are numbers.") from None
+    return clean
+
+
 @command(
     "glyph.set_outline", "Set Glyph Outline",
     "Replace a glyph's contours in one master, from SVG path data (svg_path) or from a JSON list of contours (points), each a list of [x, y, type, smooth] where type is move, line, curve, qcurve or null for an off-curve point. Components are kept unless keep_components is false.",
@@ -284,12 +303,15 @@ def set_width(doc, name: str, width: int, master: str = "") -> dict:
         Param("y_down", "boolean", "For svg_path: true (the default) reads y growing downward, as SVG does, and flips it about top.", False),
         Param("top", "number", "For svg_path with y_down: the font height that SVG's y 0 lands on; the ascender when left out.", False),
         Param("keep_components", "boolean", "false removes the glyph's components too; they are kept when left out.", False),
+        Param("sidebearings", "boolean", "true keeps the glyph's left and right sidebearings: the width follows the new outline.", False),
+        Param("guidelines", "string", "The glyph's guidelines as JSON, as in glyph.set_guidelines, set in the same undo step; they stay when left out.", False, 20000),
+        Param("match_handles", "string", "Points of the old outline that gained curve handles, as contour:point pairs like 0:3: the same points get handles in every other master whose points matched, so the glyph still interpolates.", False, OUTLINE_MAX),
         MASTER,
     ),
     destructive=False, idempotent=True,
 )
 def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bool = True, top: float | None = None,
-                keep_components: bool = True, master: str = "") -> dict:
+                keep_components: bool = True, sidebearings: bool = False, guidelines: str = "", match_handles: str = "", master: str = "") -> dict:
     data = doc.need()
     _have(doc, name)
     if bool(svg_path) == bool(points):
@@ -312,8 +334,35 @@ def set_outline(doc, name: str, svg_path: str = "", points: str = "", y_down: bo
     g["contours"] = contours
     if not keep_components:
         g["components"] = []
+    if guidelines:
+        g["guidelines"] = _guides(guidelines)
+    if sidebearings:
+        from app.doc import variation
+
+        glyphs = data["masters"][i]["glyphs"]
+        g = variation.keep_sidebearings(glyphs[name], g, glyphs)
+    others = _with_handles(data, i, name, contours, match_handles) if match_handles else {}
     doc.set(("masters", i, "glyphs", name), g)
-    return {"name": name, "master": data["masters"][i]["name"], "contours": len(contours), "points": sum(len(c) for c in contours)}
+    for k, fresh in others.items():
+        doc.set(("masters", k, "glyphs", name), {**copy.deepcopy(data["masters"][k]["glyphs"][name]), "contours": fresh})
+    return {"name": name, "master": data["masters"][i]["name"], "contours": len(contours), "points": sum(len(c) for c in contours), "width": g.get("width", 0),
+            **({"masters": [data["masters"][k]["name"] for k in others]} if match_handles else {})}
+
+
+def _with_handles(data: dict, i: int, name: str, contours: list, picks: str) -> dict:
+    from app.cmd.commands.reshape import _pairs, _shape
+    from app.doc import handles
+
+    was = data["masters"][i]["glyphs"][name]["contours"]
+    chosen = _pairs(picks, was)
+    out = {}
+    for k, m in enumerate(data["masters"]):
+        own = m["glyphs"][name]["contours"]
+        if k != i and _shape(own) == _shape(was):
+            fresh = handles.add(own, chosen)[0]
+            if _shape(fresh) == _shape(contours):
+                out[k] = fresh
+    return out
 
 
 @command(
@@ -375,28 +424,14 @@ def decompose(doc, name: str, all_masters: bool = False, master: str = "") -> di
 
 @command(
     "glyph.set_guidelines", "Set Glyph Guidelines",
-    "Replace a glyph's guidelines in one master, from a JSON list of {x, y, angle, name}: angle 0 is horizontal through y, 90 vertical through x.",
+    "Replace a glyph's guidelines in one master, from a JSON list of {x, y, angle, name}: angle 0 is horizontal through y, 90 vertical through x. magnet true makes the points that lie on a guide move with it on the canvas.",
     params=(NAME, Param("guidelines", "string", "The guidelines as JSON, [] to remove them all.", True, 20000), MASTER),
     destructive=False, idempotent=True,
 )
 def set_guidelines(doc, name: str, guidelines: str, master: str = "") -> dict:
     data = doc.need()
     _have(doc, name)
-    try:
-        given = json.loads(guidelines)
-    except ValueError:
-        raise CommandError("guidelines is not valid JSON.") from None
-    if not isinstance(given, list) or len(given) > 200:
-        raise CommandError("guidelines is a list of at most 200.")
-    clean = []
-    for gl in given:
-        if not isinstance(gl, dict):
-            raise CommandError("Each guideline is an object {x, y, angle, name}.")
-        try:
-            clean.append({"x": outline._num(gl.get("x", 0)), "y": outline._num(gl.get("y", 0)), "angle": outline._num(gl.get("angle", 0)) % 360,
-                          "name": str(gl.get("name") or "")[:63]})
-        except (TypeError, ValueError):
-            raise CommandError("A guideline's x, y and angle are numbers.") from None
+    clean = _guides(guidelines)
     i = model.master_index(data, master or None)
     g = copy.deepcopy(data["masters"][i]["glyphs"][name])
     g["guidelines"] = clean

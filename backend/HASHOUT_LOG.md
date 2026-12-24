@@ -2,6 +2,80 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## TrueType curves build and preview, with their points kept · 0.23.1 (app/build/overlaps.py, app/build/fonts.py, app/build/tthint.py, app/doc/paths.py, app/doc/outline.py)
+
+The hinting preview failed on any glyph with TrueType curves, and so did every OTF and TTF built from such a font: ufo2ft removes overlaps with booleanOperations, which knows cubic curves only. ufo2ft can use skia-pathops for the whole font instead, but that changes cubic fonts that build well today, and it drops an on-curve point that lies midway between its two handles. The bottom of an o is such a point, and hand hints name it.
+
+- `overlaps.pre_processor` swaps ufo2ft's filter for `MergeOverlaps`, glyph by glyph: a cubic glyph goes the way it always did (every table of five cubic fonts came out the same as before), a glyph with TrueType curves goes to `paths.merge_overlaps`.
+- `merge_overlaps` lets Skia do the merging and then compares each contour it returns with the ones that went in. A contour that brings no new point and has the same area was left alone, so the original goes into the font with all its points, turned round when it ran the wrong way. Only contours that really changed are taken from Skia, written with every on-curve point; those TrueType leaves out (midway, and not drawn in the source) are left out again.
+- Skia can refuse an outline. The build then keeps that glyph's contours as drawn and the note names it, where one odd glyph used to stop the font.
+- A contour may have no on-curve point at all, a circle for example (Erica One, Italiana and Poiret One have them). `outline.has_quadratic` did not count it as TrueType curves; it does now, and the handle tools and Match Masters ask it instead of looking for `qcurve` themselves.
+
+Variable fonts were not affected, since they keep their overlaps.
+
+## A generated feature gives each letter one replacement · 0.23.1 (app/doc/features.py)
+
+Work Sans, Arsenal SC, Big Shoulders and Boldonse would not build after an import: "Already defined substitution for I". FormMark does not read a font's own features; it writes them from the glyph names, and two names claimed one letter. The capital of both i and dotless i is I, so `i.sc` and `dotlessi.sc` both became its small cap in `c2sc`, and `caron.alt` and `caron.salt` both became the stylistic alternate of `caron`.
+
+- Where a feature reads several endings, the one listed first in `SUFFIXES` wins, whatever the glyph order, since it is the one named after the feature.
+- In `c2sc` a glyph named `.c2sc` wins, then the small cap of the letter that is the capital's own lowercase (`upper.lower()` gives it back). The rest, such as `dotlessi.sc` in a font without `i.sc`, or the long s, is used only when nothing else claims the capital.
+- `f_i` wins over `f_i.liga`, and of two icons with the same ligature word the first in the set does.
+
+Checked against the eight fonts of the 54 at hand that failed: the rule that stays is the one the font itself has, every time. The features of the other 46 are the same text as before.
+
+## Variable fonts name the places on their axes · 0.23.0 (app/build/fonts.py, app/doc/variation.py, app/cmd/commands/variable.py)
+
+The Axes and Masters dialog showed STAT names that the built font did not have: a variable font's STAT listed its axes and nothing on them. The names shown were also wrong with two axes, since every instance's whole name was listed on each ("Condensed Bold" as a place on Width). `variation.axis_names` takes from each instance's name only the words that speak of the axis, falls back to the registered name of the value, and calls an axis's own default Normal (or Regular on Weight), which may be left out of a style name.
+
+`_name_axes` writes the table into the finished font with `buildStatTable`. Labels on the designspace axes would have done it during the build, but then fontTools also renames every instance from the labels, and the default one came out without a name. Regular links to Bold when both are there.
+
+## Masters from a style name or a font file, matched point for point, and guides that hold points · 0.23.0 (app/doc/variation.py, app/doc/matching.py, app/doc/restem.py, app/doc/fmark.py, app/cmd/commands/variation.py, app/cmd/commands/glyph.py, app/cmd/commands/analysis.py)
+
+Issue #31, variable font editing. Adding a second master meant an axis, a location, a copy and redrawing every glyph, and a second font file could not be used at all because its points never matched.
+
+- **A style name is a place.** `variation.places` reads the usual names (Condensed is Width 75, Bold is Weight 700, by the OpenType registry), so `master.add_variation` needs nothing else and adds the axis when it is missing. `master.import_font` reads the file's own style name.
+- **The sketch** (`restem.adjust`) scales the glyph, then moves every edge along its normal by half of what its stem has to change, so the points stay and the font interpolates at once. Upright and level edges move by their own amounts, weighted by the edge's direction. The offset of a corner is capped at three times the stem change or a needle-sharp join would shoot off, and the height is scaled back afterwards so a heavier master keeps its x-height. Components keep their base and move with the width. It is a drawing to correct: nothing evens out counters or joins.
+- **Matching** (`matching.match`) pairs the on-curve points of two contours like two spellings of a word, allowing gaps, by where they are in the glyph's box and which way the outline runs there. It tries every start on contours up to about 30 points and the six nearest above that. A point only one side has is added to the other at the same share of the way between its paired neighbours, so no shape changes, and a master matched later adds its points to the ones before it. A line becomes a curve with handles at its thirds where another master has a curve. Contours of another number, open contours and TrueType curves are left and named.
+- **Guides that hold points** carry `magnet` in the guideline. UFO has no field for it, so the glyph's lib lists their numbers under `ai.formmark.magnetGuides`. `glyph.move_guide` is the command an agent uses for the same move.
+- `glyph.set_outline` and `glyph.match_moves` take `sidebearings` and `guidelines` so an edit that also moves the width or a guide is one undo step. `match_handles` on `glyph.set_outline` gives the same points handles in the other masters: a point pulled out by hand would otherwise stop the font interpolating with the first pull.
+- `interp.model` sends the points, supports and weights once, so the window can work out any place itself; asking the engine for each frame was far too slow to play an axis.
+
+## The outline check: fifteen findings, and repairs that never leave more behind · 0.23.0 (app/doc/audit.py, app/cmd/commands/audit.py)
+
+Issue #31 asks for live highlighting of odd points and curves with a fix. `CHECKS` holds each finding's title, what is wrong with it and whether it can be repaired; the window and the font-wide list take their words from it. Sizes are in thousandths of the em.
+
+- `_best` tries a repair before it is made and counts the contour's findings before and after. A repair that does not lower the count is not made, unless the person asked for that one by its point. A new finding the repair brings up (a handle too long once it is level) is repaired along with it when that helps. Without this, a font-wide fix of an imported text font swapped 390 findings for 83 of other kinds; with it 10 are left, and no outline moves more than 3 units.
+- Repairs in `STRUCTURAL` add or take away a point, so they are made in every master whose points match, in the same undo step. The others change one master.
+- "Handle too long" and "uneven" need the curve to turn by 20 degrees: in a nearly straight curve the two handles meet far away or nowhere, and the share says nothing.
+- "Edge just off a metric line" looks only at edges with ink on the right side (above the baseline, below the x-height) of a contour at least 200 units tall, or the bar of a macron near the cap height was moved and got thicker.
+- "Contour runs the wrong way" compares with the font's own convention (`way`: most of the outer contours), since TrueType sources run the other way round and would be flagged glyph after glyph.
+- Coordinates between units (`QUIET`) are listed in the glyph but counted in the font only when asked, and never repaired by Fix all: a font drawn on fractions is right as it is, and builds round anyway.
+
+Skins' centre lines are skipped. A live stroke icon is checked by its centre lines, without the open contour and direction findings.
+
+## Strokes fit steadier, and a stroke can redraw part of an outline · 0.23.0 (app/doc/fitcurve.py, app/doc/redraw.py, app/cmd/commands/draw.py, app/cmd/commands/redraw.py)
+
+Issue #31, the pencil. The fitter measures a corner by how far the line turns over `reach` (four tolerances) on each side. At a normal zoom that is as long as a small bend, so a smooth wave came out as three straight lines, and hand jitter on a straight line gave extremes and dozens of points. `fit_polyline(hand=True)`, used by `path.fit_points`, `path.draw` and `path.redraw` only, does three things more: a corner has to keep 62 percent of its turn when measured from half as far (a corner keeps nearly all of it, an arc exactly half), the line is smoothed four times between corners, and no extreme is placed in a run that is straight within the tolerance. Tracing and the brush keep the old behaviour, since their points come from pixels or a computed edge, not a hand.
+
+`redraw` takes the outline and a stroke. Both ends on one contour: the two places are marked, the stroke replaces whichever of the two ways round it lies nearer to on average, and the rest keeps its exact points. One end at the end of an open contour: it is carried on. Both at open ends: closed or joined. The new points at the seams become smooth when the turn is under 35 degrees. The start point is put back where it was, or every other master would count from another point. It answers None when the stroke touches nothing, and the caller draws a new contour.
+
+## Handles: add, remove, balance, slide a point, and cubic curves for TrueType outlines · 0.23.0 (app/doc/handles.py, app/cmd/commands/handles.py)
+
+Issue #31. A point could be flagged smooth but had no handles to pull, so the window needed them and an agent needed the same. `doc/handles.py` works on spans, `(start, off-curve points, end)`, and everything else in 0.23.0 that edits curves is built on it: the outline check, redrawing and matching masters. `ui/canvas/handles.ts` is the window's half and gives the same points; keep the two alike.
+
+- `add` puts handles at thirds of the chord, which is the same shape. `remove` retracts a handle onto its point, and a curve whose last handle then lies on the chord becomes a line, so adding and removing goes round exactly.
+- `balance` moves both handles to the mean share of the way to the point where they would meet. A curve whose handles do not meet on one side (an S) has no such point and is left alone.
+- `slide` splits the segment ahead and fits one curve through the segment behind and the piece passed over, with the tangents held, 30 rounds of Newton steps. The outline stays within measuring accuracy on short slides and drifts by up to about 1.6 units on a whole quarter of a 600 unit ellipse.
+- `collapse` takes out a span by moving one end onto the other and keeps the neighbours' handles; `drop` takes out a point and fits one curve through both segments. For a leftover segment of a unit or two `collapse` is right: fitting a line and a curve as one gave handles six times too long.
+
+TrueType curves share off-curve points between segments, so none of this has a meaning there. The commands refuse and name `path.to_cubic`, which converts exactly in every master; builds turn cubic outlines into TrueType curves as before.
+
+## Correct Path Direction leaves overlapping parts alone, and the order check stops guessing · 0.23.0 (app/doc/paths.py, app/doc/interp.py)
+
+Issue #31, found while checking outlines over a whole font. `correct_direction` counted how deep a contour lies by one probe point, so a part that only overlaps a larger one (the crossbar of an H drawn as three bars, the slash of a slashed letter) counted as a counter and was turned round, which cut a hole. A contour now counts as inside another when its first point and at least 95 percent of its points and midpoints are; the 5 percent is for contours that touch.
+
+`_order` paired contours of two masters by centre alone. Two concentric contours (the bowl and counter of an o), or mirrored ones, have centres so close that weight decided the order, and `interp.check` reported "contours are in another order" where there was nothing to fix. It compares box sizes too, and between candidates within 0.02 of each other it takes the one whose points lie nearest, its own number first.
+
 ## path.transform: flip, scale, slant and rotate what is chosen, in every master when asked · 0.22.0 (app/doc/reshape.py, app/cmd/commands/reshape.py, app/cmd/commands/transform.py)
 
 Issue #28. `glyph.transform` only takes a whole glyph and scales its width, so an agent could not flip one contour, and the window could not repeat a flip in other masters: Match Moves sends the moved points and the engine applies their offsets by index, which is wrong for a mirror (each master has its own centre, and a flipped contour is written back to front). `path.transform` takes the command instead of its result: contours, points or neither, and with `all_masters` each matching master works out its own box. With nothing chosen it carries components and anchors along, and a component with parts gets its parts worked out again from the new matrix.

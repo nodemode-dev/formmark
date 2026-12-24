@@ -4,7 +4,7 @@ description: "Use when asked to work in FormMark through its MCP server (./formm
 license: Apache-2.0
 metadata:
   product: FormMark
-  pack-version: "0.14.0"
+  pack-version: "0.15.0"
   audience: operating agent
 ---
 
@@ -18,13 +18,13 @@ FormMark keeps one open project in its engine, an icon set or a font, saved as a
 | --- | --- |
 | Registering the server, the first call, the person's approval, results and refusals | `sub-skills/connect-and-status/SUB-SKILL.md` |
 | Making, opening and saving projects, adding and outlining glyphs, font info, running a command by name, undo and redo | `sub-skills/projects-and-glyphs/SUB-SKILL.md` |
-| Remove overlap, booleans and live booleans, flipping, rotating, scaling or slanting chosen contours or points, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife, previews; accented and composite glyphs, components and anchors | `sub-skills/paths-and-composites/SUB-SKILL.md` |
+| Curve handles, sliding points, checking and repairing outlines, remove overlap, booleans and live booleans, flipping, rotating, scaling or slanting chosen contours or points, path direction, extremes, simplify, offset, stroke, rounded corners, ink traps, slant, the knife, previews; accented and composite glyphs, components and anchors | `sub-skills/paths-and-composites/SUB-SKILL.md` |
 | Drawing with the pencil, brush and polygon tools, fitting curves to points, harmonizing smooth points, background images, tracing a glyph or a folder of images | `sub-skills/drawing-and-tracing/SUB-SKILL.md` |
 | An icon set's grid and style, live stroke icons, importing SVG, tracing images, text to outlines, colour layers and palettes, variants, the set check, icon SVG resources | `sub-skills/icon-sets/SUB-SKILL.md` |
 | Finding icons in the library, placing them in the open set, copying them as SVG or JSX, licences and credit, organizing the library when asked | `sub-skills/icon-library/SUB-SKILL.md` |
 | A font's info and vertical metrics, the glyph table, character sets and missing glyphs, sidebearings, tabular figures, metrics keys, the preview font | `sub-skills/font-basics/SUB-SKILL.md` |
 | Kerning groups, pairs, exceptions and locks, spacing and kerning proposals, OpenType feature code and generated features, icon ligatures | `sub-skills/kerning-and-features/SUB-SKILL.md` |
-| Axes and mappings, masters, named instances, interpolation and compatibility, delta transforms that keep stems (small caps, condensed, slanted), alternate and intermediate layers, icon weight and optical size axes | `sub-skills/variable-fonts/SUB-SKILL.md` |
+| Axes and mappings, masters (from a style name or another font file), matching masters, named instances, interpolation and compatibility, delta transforms that keep stems (small caps, condensed, slanted), alternate and intermediate layers, icon weight and optical size axes | `sub-skills/variable-fonts/SUB-SKILL.md` |
 | FormMark's TrueType hinting: zones and stem widths, manual hints per glyph, the autohinter, the pixel preview, building hinted TTFs | `sub-skills/truetype-hinting/SUB-SKILL.md` |
 | Glyph axes and glyph layers, variable components, skins on skeleton paths, VARC builds and what source exports carry of them | `sub-skills/variable-components-and-skins/SUB-SKILL.md` |
 | Building OTF, TTF, variable and web fonts, hinting, colour tables, icon fonts with CSS and cheatsheets, exporting icon files, app icons and code, presets, the export basket, installing test fonts | `sub-skills/build-and-export/SUB-SKILL.md` |

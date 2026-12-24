@@ -5,13 +5,14 @@ from pathlib import Path
 
 import ufo2ft
 from fontTools.designspaceLib import DesignSpaceDocument
+from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
 
-from app.build import colour, hinting, tthint
+from app.build import colour, hinting, overlaps, tthint
 from app.core import config
 from app.build import varc as varc_table
-from app.doc import booleans, features, fmark, interp, model, paths, tthints, varc
+from app.doc import booleans, features, fmark, interp, model, paths, tthints, varc, variation
 
 UFO2FT_TAGS = ("kern", "mark", "mkmk")
 
@@ -167,7 +168,6 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
 
 def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False, hinter: str = "") -> dict:
     files, notes = [], _limits(fmt)
-    overlaps = paths.available()
     tt = hinter or ("ttfautohint" if hint else "none")
     for style, source, i in static_sources(project):
         if progress:
@@ -175,14 +175,18 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
         ufo = ufo_for(source, i, style)
         writers = _writers(source)
         path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
+        kept: list = []
+        options = {"removeOverlaps": paths.available(), "preProcessorClass": overlaps.pre_processor(fmt, kept), "featureWriters": writers}
         if fmt == "otf":
-            font = ufo2ft.compileOTF(ufo, removeOverlaps=overlaps, optimizeCFF=_cff_level(), featureWriters=writers)
+            font = ufo2ft.compileOTF(ufo, optimizeCFF=_cff_level(), **options)
         elif tt == "formmark":
             report: dict = {}
-            font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers, postProcessorClass=tthint.post_processor(source, i, report))
+            font = ufo2ft.compileTTF(ufo, postProcessorClass=tthint.post_processor(source, i, report), **options)
             notes.append(tthint.note(path.name, report))
         else:
-            font = ufo2ft.compileTTF(ufo, removeOverlaps=overlaps, featureWriters=writers)
+            font = ufo2ft.compileTTF(ufo, **options)
+        if kept:
+            notes.append(overlaps.note(path.name, kept))
         if colour_version is not None:
             tables = colour.add_colour(font, source, colour_version, svg, i)
             if tables:
@@ -195,6 +199,21 @@ def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, 
                 notes.append("%s not hinted: %s" % (path.name, exc))
         files += _finish(TTFont(path), path, woff, woff2)
     return {"files": [str(f) for f in files], "notes": notes}
+
+
+def _name_axes(font: TTFont, project: dict) -> None:
+    named = {n["tag"]: n["values"] for n in variation.axis_names(project)}
+    if not any(named.values()):
+        return
+    axes = []
+    for k, a in enumerate(font["fvar"].axes):
+        bold = {v["value"] for v in named.get(a.axisTag, [])}
+        values = []
+        for v in named.get(a.axisTag, []):
+            linked = {"linkedValue": 700} if a.axisTag == "wght" and v["value"] == 400 and 700 in bold else {}
+            values.append({"value": v["value"], "name": v["name"], "flags": 2 if v["elidable"] else 0, **linked})
+        axes.append({"tag": a.axisTag, "name": font["name"].getDebugName(a.axisNameID) or a.axisTag, "ordering": k, "values": values})
+    buildStatTable(font, axes, elidedFallbackName=2, macNames=False)
 
 
 def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: bool, progress=None, colour_version: int | None = None, svg: bool = False,
@@ -232,6 +251,7 @@ def build_variable(project: dict, folder: Path, fmt: str, woff: bool, woff2: boo
             font = ufo2ft.compileVariableTTF(ds, featureWriters=_writers(project))
         else:
             font = ufo2ft.compileVariableCFF2(ds, featureWriters=_writers(project))
+    _name_axes(font, project)
     if with_varc:
         kept = varc_table.add_table(font, project, keys, varc_table.candidates(project))
     path = folder / ("%s-VF.%s" % (safe(family(project)), "ttf" if fmt == "ttf" else "otf"))

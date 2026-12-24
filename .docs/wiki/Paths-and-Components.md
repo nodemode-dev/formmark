@@ -15,13 +15,21 @@ Select a point on a contour to choose that contour. With nothing selected, most 
 | Round Corners, Ink Trap | The selected corner points (Round Corners takes every corner between straight lines when none is selected) |
 | Correct Path Direction, Remove Redundant Points, Slant | The whole glyph |
 | Flip Horizontal, Flip Vertical, Rotate 90 Degrees | The selected points with their handles, or the whole glyph with its components and anchors |
+| Add Handles, Remove Handles | The selected points |
+| Balance Handles | The curves at the selected points, or every curve |
+| Convert to Cubic Curves | The open glyph in every master, or every glyph of the font when none is open |
 
 ## Flipping and rotating
 
 **Flip Horizontal** mirrors left to right, **Flip Vertical** top to bottom, and **Rotate 90 Degrees Left** and **Right** turn a quarter, each about the centre of the selection. On the canvas W and E flip, and T, S and L held while you drag turn, scale and slant: see [[Drawing]].
 
+## Handles
+
+**Add Handles** turns the straight lines at the selected points into curves you can bend, **Remove Handles** does the reverse, and **Balance Handles** evens out the two handles of each curve. **Convert to Cubic Curves** turns TrueType curves into cubic ones with two handles each, without moving the outline. On the canvas you can pull handles out of a point, slide a point along its outline and drag Tunni Lines: see [[Drawing]].
+
 ## Cleaning up
 
+- **Outline Audit** (Font menu) looks over every glyph for drawing problems and repairs the kinds you tick: see [[Drawing]].
 - **Remove Overlap** (Ctrl+Shift+O, Command+Shift+O on a Mac) merges overlapping contours into one clean outline. Curves stay curves, and contours keep their starting points where they can.
 - **Correct Path Direction** (Ctrl+Shift+R) turns outer contours counter-clockwise and counters clockwise, as fonts expect, without moving a point.
 - **Add Extremes** puts points where curves reach their furthest left, right, top and bottom, which hinting and many tools need.

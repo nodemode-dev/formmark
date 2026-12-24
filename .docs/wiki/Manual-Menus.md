@@ -12,19 +12,19 @@ Undo (`Ctrl+Z`), Redo (`Shift+Ctrl+Z`), Saved Selections... (`Alt+Ctrl+S`), Acti
 
 ## View
 
-Scripting (`Alt+Ctrl+R`), Show TrueType Hints, Snap Suggestions, Quick Measurements, Follow Agents, and the canvas views. See [[Drawing]].
+Scripting (`Alt+Ctrl+R`), Show TrueType Hints, Snap Suggestions, Quick Measurements, Line Measurements, Tunni Lines, Check Outline as I Draw, Play the Axes, Variation Preview, Follow Agents, and the canvas views. See [[Drawing]] and [[Variable-Fonts]].
 
 ## Glyph
 
-Edit Glyph, Back to All Glyphs, Close Contour, Open Contour at Point, Reverse Contour Direction, Set Start Point, Delete Points, Copy as SVG, Paste SVG, Match Moves Across Masters, Match Moves Scaled, TrueType Hints Tool; and the engine's glyph commands: adding, renaming, duplicating and deleting glyphs, Unicode values, widths and sidebearings, metrics keys, components and anchors, Build Composite, Decompose Components, background images and tracing, colour layers and paints, bitmap strikes and SVG sources, glyph axes and layers, variable components, Delta Transform and Transform Glyph. See [[Drawing]] and [[Paths-and-Components]].
+Edit Glyph, Back to All Glyphs, Close Contour, Open Contour at Point, Reverse Contour Direction, Set Start Point, Delete Points, Copy as SVG, Paste SVG, Match Moves Across Masters, Match Moves Scaled, Match Masters, Adaptive Moves, Keep Sidebearings, Guide Holds Its Points, TrueType Hints Tool; and the engine's glyph commands: adding, renaming, duplicating and deleting glyphs, Unicode values, widths and sidebearings, metrics keys, components and anchors, Build Composite, Decompose Components, background images and tracing, colour layers and paints, bitmap strikes and SVG sources, glyph axes and layers, variable components, Delta Transform and Transform Glyph. See [[Drawing]] and [[Paths-and-Components]].
 
 ## Path
 
-Apply Live Booleans, Release Live Booleans, Flip Horizontal (`W` on the canvas), Flip Vertical (`E` on the canvas with something selected), Rotate 90 Degrees Left, Rotate 90 Degrees Right, Distribute Horizontally, Distribute Vertically. The outline operations (Remove Overlap, Combine Contours, Correct Path Direction, Add Extremes, Simplify, Offset Outline, Outline Stroke, Round Corners, Ink Trap, Slant, Knife and the rest) are described on [[Paths-and-Components]].
+Add Handles, Remove Handles, Balance Handles, Convert to Cubic Curves, Apply Live Booleans, Release Live Booleans, Flip Horizontal (`W` on the canvas), Flip Vertical (`E` on the canvas with something selected), Rotate 90 Degrees Left, Rotate 90 Degrees Right, Distribute Horizontally, Distribute Vertically. The outline operations (Remove Overlap, Combine Contours, Correct Path Direction, Add Extremes, Simplify, Offset Outline, Outline Stroke, Round Corners, Ink Trap, Slant, Knife and the rest) are described on [[Paths-and-Components]].
 
 ## Font
 
-Font Info... (`Alt+Ctrl+I`), Character Sets..., Generate Glyphs... (`Alt+Ctrl+G`), Axes and Masters... (`Alt+Ctrl+A`), Sidebearings and Widths... (`Alt+Ctrl+M`), Spacing (`Alt+Ctrl+K`), Text Preview (`Alt+Ctrl+P`), TrueType Zones and Stems...; and Compare Fonts, Check Glyph Set, Stem Analytics, Check Compatibility and Fix Compatibility, masters, axes and instances, Check Before Building, Build Font, Build Icon Font, Verify Built Fonts, Install Font for Testing and Remove Test Font. See [[Font-Basics]] and [[Variable-Fonts]].
+Font Info... (`Alt+Ctrl+I`), Character Sets..., Generate Glyphs... (`Alt+Ctrl+G`), Axes and Masters... (`Alt+Ctrl+A`), Sidebearings and Widths... (`Alt+Ctrl+M`), Spacing (`Alt+Ctrl+K`), Text Preview (`Alt+Ctrl+P`), TrueType Zones and Stems...; and Outline Audit, Compare Fonts, Check Glyph Set, Stem Analytics, Check Compatibility and Fix Compatibility, masters, axes and instances, Check Before Building, Build Font, Build Icon Font, Verify Built Fonts, Install Font for Testing and Remove Test Font. See [[Font-Basics]] and [[Variable-Fonts]].
 
 ## Kerning
 

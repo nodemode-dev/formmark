@@ -24,6 +24,7 @@ AXES_LIB = "ai.formmark.axes"
 LOCAL_LIB = "ai.formmark.localMasters"
 SKINS_LIB = "ai.formmark.skins"
 IMAGE_LIB = "ai.formmark.image"
+MAGNETS_LIB = "ai.formmark.magnetGuides"
 
 
 def safe_name(text: str) -> str:
@@ -75,11 +76,13 @@ def glyph_from_ufo(g) -> dict:
     collect = outline.Collect()
     g.drawPoints(collect)
     more = _varc_from_lib(g.lib, collect.components)
+    magnets = set(g.lib[MAGNETS_LIB]) if isinstance(g.lib.get(MAGNETS_LIB), list) and all(isinstance(k, int) for k in g.lib[MAGNETS_LIB]) else set()
     return {
         **more,
         "unicodes": list(g.unicodes), "width": outline._num(g.width or 0), "contours": collect.contours, "components": collect.components,
         "anchors": [{"name": a.name or "", "x": outline._num(a.x), "y": outline._num(a.y)} for a in g.anchors],
-        "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0)} for gl in g.guidelines],
+        "guidelines": [{"name": gl.name or "", "x": outline._num(gl.x or 0), "y": outline._num(gl.y or 0), "angle": outline._num(gl.angle or 0),
+                        **({"magnet": True} if k in magnets else {})} for k, gl in enumerate(g.guidelines)],
         "note": g.note or "",
         **({"icon": copy.deepcopy(g.lib[ICON_LIB])} if isinstance(g.lib.get(ICON_LIB), dict) else {}),
         **({"mark": _mark_hex(g.lib["public.markColor"])} if isinstance(g.lib.get("public.markColor"), str) else {}),
@@ -178,6 +181,8 @@ def ufo_from_master(master: dict, project: dict):
             g.anchors.append(Anchor(x=a["x"], y=a["y"], name=a.get("name") or None))
         for gl in data.get("guidelines", []):
             g.guidelines.append(Guideline(x=gl.get("x", 0), y=gl.get("y", 0), angle=gl.get("angle", 0), name=gl.get("name") or None))
+        if any(gl.get("magnet") for gl in data.get("guidelines", [])):
+            g.lib[MAGNETS_LIB] = [k for k, gl in enumerate(data["guidelines"]) if gl.get("magnet")]
         if data.get("note"):
             g.note = data["note"]
         if data.get("icon"):

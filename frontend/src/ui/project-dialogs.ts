@@ -218,4 +218,5 @@ commands.add(
 );
 
 export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.close', 'project.revert',
-  'actions.save', 'actions.preview', 'actions.record', 'actions.commands', 'export.batch', 'export.batch_status', 'export.batch_cancel', 'export.profiles_save']);
+  'actions.save', 'actions.preview', 'actions.record', 'actions.commands', 'export.batch', 'export.batch_status', 'export.batch_cancel', 'export.profiles_save',
+  'audit.glyph', 'audit.font', 'audit.fix', 'interp.match', 'interp.model', 'instance.from_axes', 'master.add_variation', 'master.adjust', 'master.import_font', 'glyph.move_guide']);

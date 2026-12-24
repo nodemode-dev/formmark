@@ -26,7 +26,7 @@ Every key FormMark binds, from its command list (`frontend/src/ui/shortcuts.ts` 
 | Key | Tool | Key | Tool |
 | --- | --- | --- | --- |
 | `V` | Select and move points | `P` | Pen: click for corners, drag for curves |
-| `C` | Curvature: click smooth points | `N` | Pencil: draw freehand (`Shift` for a straight line) |
+| `C` | Curvature: click smooth points | `N` | Pencil: draw freehand, or over an outline to redraw it (`Shift` for a straight line) |
 | `B` | Brush: a filled stroke that follows pen pressure | `F` | Polygon: click corners, drag smooth points |
 | `R` | Rectangle (`Shift` square, `Alt` from centre) | `E` | Ellipse (`Shift` circle, `Alt` from centre) |
 | `Y` | Polygon and star | `M` | Measure distances and stems |
@@ -45,14 +45,21 @@ Every key FormMark binds, from its command list (`frontend/src/ui/shortcuts.ts` 
 | Turn, scale or slant the selection | hold `T`, `S` or `L` and drag, with `Shift` for steps, `Escape` to cancel |
 | Delete selected points | `Delete` |
 | Smooth or corner point | double-click the point |
+| Pull handles out of a point | hold `Alt` and drag the point, with `Shift` for 45 degree steps |
+| Slide a point along its outline, keeping the shape | hold `Alt` and `Shift`, then drag the point |
+| Move both handles of a selected curve together | drag its dashed Tunni line, with `Shift` to even them out |
+| Balance the handles of a selected curve | double-click its Tunni line |
 | Add a point on a segment | `Alt`-click the segment |
 | Move without snapping | hold `Ctrl` while dragging |
 | Next or previous snap suggestion | `Tab`, `Shift+Tab` while dragging |
 | Snap to one kind only | `1` to `9` while dragging, `0` for all |
-| Measure the drag | hold `Alt` while dragging |
+| Measure the drag | press `Alt` once the drag has started |
 | Thickness or segment angle under the pointer | Measure tool, or hold `Alt` |
 | Measure line at 0, 45, 90 degrees or the italic angle | Measure tool, hold `Shift` while dragging |
 | Constrain to horizontal or vertical | hold `Shift` while dragging |
+| Make a guide hold the points on it, or let them go | double-click the guide |
+| Move a guide without the points it holds | hold `Ctrl` and drag the guide |
+| Redraw part of an outline | Pencil (`N`), from the outline back to it; `Ctrl` draws a new contour |
 | Pan | `Space` and drag, the middle button, or scroll |
 | Zoom at the pointer | `Ctrl` and scroll |
 | Zoom in, out | `Ctrl+=`, `Ctrl+-` |

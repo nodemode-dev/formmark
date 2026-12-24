@@ -280,6 +280,7 @@ _fonts: dict = {}
 def mini_font(project: dict, i: int, name: str, revision=None, auto: bool = True):
     import ufo2ft
 
+    from app.build import overlaps
     from app.doc import fmark, paths
 
     key = (id(project), revision, i, name, auto)
@@ -292,7 +293,7 @@ def mini_font(project: dict, i: int, name: str, revision=None, auto: bool = True
     ufo.info.familyName = "Preview"
     ufo.info.styleName = "Regular"
     report: dict = {}
-    font = ufo2ft.compileTTF(ufo, removeOverlaps=paths.available(), featureWriters=[], useProductionNames=False,
+    font = ufo2ft.compileTTF(ufo, removeOverlaps=paths.available(), featureWriters=[], useProductionNames=False, preProcessorClass=overlaps.pre_processor("ttf", []),
                              postProcessorClass=post_processor(project, i, report, auto, names, revision))
     if revision is not None:
         if len(_fonts) > 24:

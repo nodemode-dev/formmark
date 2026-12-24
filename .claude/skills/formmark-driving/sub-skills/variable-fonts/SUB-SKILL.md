@@ -16,13 +16,20 @@ Commands take places as `Axis=value` pairs in user units, by axis name or tag: `
 1. `axis.add` with `tag` (wght, wdth, opsz, slnt, ital, or four capitals for a custom axis), `minimum`, `default` and `maximum`. Existing masters sit at the default.
 2. `master.set` renames the first master (Light, say) and can move it; `master.add` adds one at a place, copying a master's drawings (`source` a master name) or interpolating there (`source: instance`).
 3. Redraw the new master's glyphs with the glyph commands and `master` set to its name.
-4. `instance.add` names styles (Regular at Weight=400); `instance.set` toggles `static` and `variable` export.
+4. `instance.add` names styles (Regular at Weight=400); `instance.set` toggles `static` and `variable` export. `instance.from_axes` makes one for every combination of `stops` (`Weight: Light=300, Bold=700; Width: Condensed=75, Normal=100`); the usual names within each axis when left out.
 5. `axis.set_map` sets an avar mapping as `user:design` pairs covering the minimum, default and maximum; master places move with it.
+
+Shorter ways to a new master, when its style has a usual name:
+
+- `master.add_variation` with `name: "Condensed"` (Bold, Light Expanded, Oblique) adds the axis the name speaks of when it is missing and puts the master where the name belongs. `shape: true` also changes every glyph's width and stems towards the name, with the same points. Tell the person it is a sketch to correct: counters, joins and accents still need a designer's eye.
+- `master.import_font` with `path` adds another font file of the family (the Bold beside an open Regular). Read `missing` and `incompatible` in its answer, then run `interp.match`. Open a TTF with `cubic: true` first: matching leaves TrueType curves alone.
+- `master.adjust` changes one master's `width`, `stems` and `bars` in percent and keeps the points; stems left out keep their thickness.
 
 ## Compatibility
 
+- `interp.match` makes glyphs drawn with different points interpolate: order, direction and starts, points added where they lie on the outline, handles where another master has a curve. Shapes stay within about a unit. `left` names the glyphs it could not match and why; those need drawing. Prefer it to `interp.fix`, which only handles order, starts and directions.
 - `interp.check` lists glyphs that cannot interpolate: contour and point counts, point kinds, components, anchors (hard), and order, start points and directions (fixable), with kink warnings. Read it before building anything variable.
-- `interp.fix` fixes order, start points and directions to match the first master. Point counts need redrawing; say which glyph and master.
+- `interp.fix` fixes order, start points and directions to match the first master, and leaves point counts to `interp.match`.
 - Live stroke icons interpolate their centre lines and stroke width, so stroked outlines need not match.
 
 ## Looking at instances

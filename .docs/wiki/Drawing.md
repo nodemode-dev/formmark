@@ -10,9 +10,10 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 
 | Tool | Key | How |
 | --- | --- | --- |
-| Select | V | Click a point; Shift adds or removes; drag a box to select (Shift adds, Alt removes). Drag points with their handles; Shift keeps to one axis; hold Ctrl or Command to drag without snapping. Click a segment to take its two ends, double-click it for the whole contour. Double-click a point to make it smooth or a corner. Alt-click a segment to add a point. Drag the width line to change the width. |
+| Select | V | Click a point; Shift adds or removes; drag a box to select (Shift adds, Alt removes). Drag points with their handles; Shift keeps to one axis; hold Ctrl or Command to drag without snapping. Click a segment to take its two ends, double-click it for the whole contour. Double-click a point to make it smooth or a corner. Alt-click a segment to add a point. Alt and drag a point pulls handles out of it; Alt, Shift and drag slides it along its outline (see Handles below). Drag the width line to change the width. |
 | Pen | P | Click for corner points, drag for smooth curve points; hold Alt while dragging to set only the next curve's handle, for a corner between two curves. Click the first point to close; start on the end of an open contour to continue it. Enter or Escape stops. |
 | Curvature | C | Click points and FormMark draws a smooth curve through them. Click the first point to close. |
+| Pencil | N | Draw freehand; FormMark fits few points and smooth curves to the stroke. Draw over an outline to redraw that part of it (see The pencil below). Shift draws a straight line. |
 | Rectangle | R | Drag from a corner; Shift for a square, Alt from the centre. Set Corner in the inspector for a rounded rectangle. |
 | Ellipse | E | Drag from a corner; Shift for a circle, Alt from the centre. |
 | Polygon and star | Y | Drag; Sides sets the corners, Star % turns it into a star. |
@@ -28,7 +29,36 @@ Every change is one step in the shared undo history (Edit, Undo), the same histo
 - Glyph, Curve Tension: Circle or Squircle sets the handles of the selected curves (or every curve) to a circle's 55 percent or a squircle's 75 percent.
 - Glyph menu: Reverse Contour Direction, Set Start Point, Open Contour at Point, Close Contour, Join Contours, Duplicate Contours (Ctrl or Command and D), Delete Points (Delete), Decompose Components.
 
+## Handles
+
+- **Pull handles out of a point:** hold Alt (Option on a Mac) and drag a corner or a point without handles. One handle follows the pointer and the other goes the opposite way, so the point comes out smooth; Shift keeps the handles to 45 degree steps. When only one side of the point is a straight line, only that side gets a handle. Escape drops it.
+- **Add handles, Remove handles** and **Balance** are in the inspector's Selection and in the Path menu. Add handles gives the straight lines at the selected points handles a third of the way along, and the shape stays the same until you move one. Remove handles takes them away again; a curve left without any becomes a straight line.
+- **Double-click** a corner between two straight lines to make it smooth, handles included.
+- **Slide a point:** hold Alt and Shift and drag a point on the outline. It moves along the curve as far as the points on either side, and the outline keeps its form. Between straight lines a corner moves along the line.
+- **Tunni Lines:** select a point or a curve, and a dashed line joins the two handles of each curve there, with how far each handle reaches towards the place where the two would meet, in percent. Drag the line to move both handles together and make the curve tighter or softer; hold Shift to make both reach equally far; double-click the line to balance them. View, Tunni Lines turns them off.
+
+TrueType curves share handles between points, so these tools ask you to use Path, Convert to Cubic Curves first. It gives every curve two handles of its own without moving the outline, and a built TTF gets TrueType curves again.
+
+With Match Moves on, pulling, adding, sliding and balancing are done in every master whose points match.
+
+## The pencil
+
+Draw with the pencil (N) from one place on an outline to another, and the stroke replaces the part it runs along; the rest stays exactly as it was. Start at the end of an open contour to carry it on, and finish on its other end, or on another open contour's end, to close or join them. A stroke that touches nothing is a new contour. Hold Ctrl or Command to draw a new contour over an outline, or turn off Pencil redraws outlines in the inspector's Drawing section. Redrawing changes only the master you are in; Match masters brings the others in line afterwards ([[Variable-Fonts]]).
+
+Smoothness in the same section says how far the curves may stray from the stroke, and Corner how sharp a turn has to be to become a corner.
+
+## Outline check
+
+With Check as I draw on (inspector, Outline check, or View, Check Outline as I Draw), FormMark looks over the outline after every change and rings what may be wrong. The list says what each one is. Point at a row to see its ring, click it to go there, press Fix to repair that one, or Fix all for everything it can repair.
+
+It looks for open contours, points on top of each other, very short segments, needless points in a line, almost straight lines, flat edges a unit or two off a metric line, missing extreme points, curves that bend both ways, handles of no length, almost straight handles, handles that are too long or very uneven, almost smooth points, contours that run the wrong way, and coordinates between units.
+
+**Font, Outline Audit** (or Whole font) does the same for every glyph: untick the kinds you meant to draw that way and press Fix ticked. A repair is only made when it leaves fewer problems than before. A point added or removed is added or removed in every master whose points match, so the masters still interpolate, and Undo takes the whole repair back.
+
 ## Moving and transforming
+
+- **Adaptive** (in the bar over the canvas) lets the smooth points and handles between the one you move and the next corner or extreme move part of the way along, so a round shape stays round. It works for dragging, nudging and guides.
+- **Sidebearings** (beside it) keeps the glyph's left and right sidebearings when the outline changes, and the width follows. Off, the width stays.
 
 - Arrows nudge the selected points by 1 unit, with Shift by 10, with Shift and Ctrl or Command by 100.
 - With two or more points selected, a box with eight grips appears. Drag a grip to scale from the opposite side; Alt scales from the centre, Shift keeps proportions.
@@ -71,12 +101,15 @@ While dragging, Tab moves to the next suggestion and Shift and Tab to the one be
 
 Drag from the top ruler for a horizontal guide or from the left ruler for a vertical one. Drag a guide to move it, and off the canvas to remove it. Guides belong to the glyph and are saved with it.
 
+**A guide can hold its points.** Double-click a guide to make it hold every point and handle that lies on it: they get a small diamond, and dragging the guide moves them all. Points that come to lie on the guide later are held too. Double-click again to let them go, and hold Ctrl or Command to drag the guide alone. With Adaptive on, the curves beside the held points follow part of the way. Glyph, Guide Holds Its Points does the same from the menu.
+
 ## Quick measurements
 
 With Quick Measurements on (View, Quick Measurements, Ctrl or Command, Shift and M), the canvas reads measurements without the Measure tool:
 
 - Point at one point, then at another, to read the distance between them, the angle and dx and dy. Hold Alt (Option on a Mac) to keep the first point and measure several points from it.
-- Hold Alt while dragging a node, a handle or a contour's edge to read the offset from where the drag began, the stem and bar the point makes and how much they changed, and the change in both sidebearings. On an edge, press Alt after the drag has started, since Alt and a click on an edge adds a point.
+- Select a point to read the straight lines on both sides of it: each line's length, its angle when it slopes, and how far it goes across and up along dotted lines, with the point's own position beside it. Curves are left out. View, Line Measurements turns this off on its own.
+- Press Alt while dragging a node, a handle or a contour's edge to read the offset from where the drag began, the stem and bar the point makes and how much they changed, and the change in both sidebearings. Press it after the drag has started: Alt first pulls handles out of a point, and adds a point on an edge.
 - The Measure tool (M) gives the same readout, its ends caught by the points under the pointer, plus the slant of the line from the vertical and, for every stem the line crosses, the true thickness of that stem across it and the length the line runs inside it. Hold Shift while dragging to keep the line at 0, 45 or 90 degrees or at the font's italic angle. Every figure is in font units, in labels that stay the same size at any zoom and sit beside the line, never on the point measured. The line goes away when you let go.
 - With the Measure tool, or holding Alt in any other tool, point inside the fill to read the thickness under the pointer between the two nearest sides, its angle and the slant of the stroke. The segment under the pointer is shaded from thin (blue) to thick (red), with its centre line and its thickness at both ends. Point at an outline instead to read the angle of that segment.
 - With two or more points selected, their width and height stay on screen; with two on-curve points across a stem, the stem too.

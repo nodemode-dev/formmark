@@ -3,7 +3,8 @@ import { el, q, setText, store, stored } from '../dom';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { attrs, type Editor, type Pointer, svg, type Tool } from './editor';
-import { type Contour, copyContours, key, type PointType, type Pt, round } from './geometry';
+import { type Contour, copyContours, hitSegment, isClosed, key, type PointType, type Pt, round } from './geometry';
+import { isCubic } from './handles';
 import { snapPoint } from './snap';
 import { SnapDrag } from './snap-drag';
 
@@ -11,10 +12,11 @@ const KEY = 'formmark.drawSettings';
 const DRAG_PX = 3;
 const CLOSE_PX = 10;
 const TRAIL_PX = 1.5;
+const REACH_PX = 10;
 
-export interface DrawSettings { smooth: number; corner: number; nib: number; angle: number; roundness: number; pressure: boolean; everyMaster: boolean }
+export interface DrawSettings { smooth: number; corner: number; nib: number; angle: number; roundness: number; pressure: boolean; everyMaster: boolean; redraw: boolean }
 
-export const drawSettings: DrawSettings = { smooth: 3, corner: 60, nib: 40, angle: 30, roundness: 100, pressure: true, everyMaster: false };
+export const drawSettings: DrawSettings = { smooth: 3, corner: 60, nib: 40, angle: 30, roundness: 100, pressure: true, everyMaster: false, redraw: true };
 try { Object.assign(drawSettings, JSON.parse(stored(KEY) ?? '{}') as Partial<DrawSettings>); } catch { store(KEY, '{}'); }
 const saveSettings = (): void => store(KEY, JSON.stringify(drawSettings));
 
@@ -113,6 +115,13 @@ function snapper(ed: Editor): { at: (p: Pointer) => { x: number; y: number }; en
   };
 }
 
+function meets(cs: Contour[], a: { x: number; y: number }, b: { x: number; y: number }, reach: number): boolean {
+  const near = (p: Pt): boolean => [a, b].some((q) => Math.hypot(p.x - q.x, p.y - q.y) <= reach);
+  const own = cs.filter((c) => c.length > 1 && isCubic(c));
+  if (own.length < cs.length) return false;
+  return own.some((c) => (!isClosed(c) && (near(c[0]) || near(c[c.length - 1]))) || (hitSegment([c], a.x, a.y, reach) !== null && hitSegment([c], b.x, b.y, reach) !== null));
+}
+
 export function pencilTool(ed: Editor): Tool {
   let pts: Array<{ x: number; y: number }> = [];
   let start: Pointer | null = null;
@@ -142,7 +151,16 @@ export function pencilTool(ed: Editor): Tool {
       if (!g || length < 4) { clear(); return; }
       if (closed) pts.pop();
       const mine = ++busy;
+      const reach = REACH_PX / ed.camera.scale;
+      const into = drawSettings.redraw && !closed && !p.mod && !start.mod && !g.layer && meets(ed.contours, pts[0], pts[pts.length - 1], reach);
       start = null;
+      if (into) {
+        ed.sel.clear();
+        void api.run('path.redraw', { name: g.name, points: JSON.stringify(pts.map((q) => [round(q.x), round(q.y)])), reach, tolerance: Math.max(0.2, drawSettings.smooth / ed.camera.scale), corner: drawSettings.corner, master: g.master })
+          .then(() => (ed.glyph === g ? ed.load(g.name) : undefined), noticeError)
+          .finally(() => { if (mine === busy) clear(); });
+        return;
+      }
       void api.run('path.fit_points', { points: JSON.stringify(pts.map((q) => [round(q.x), round(q.y)])), closed, tolerance: Math.max(0.2, drawSettings.smooth / ed.camera.scale), corner: drawSettings.corner, extremes: true, name: g.name, master: g.master })
         .then(async (r) => {
           const out = (r as { result: { outline: Contour[] } }).result.outline;
@@ -263,6 +281,7 @@ const PANEL = `<section class="ui-insp-section" data-part="draw"><h3 class="ui-i
 <label class="ui-insp-field" title="100 for a round nib, lower for a flatter one"><span>Roundness %</span><input class="ui-input" name="dround" inputmode="decimal" autocomplete="off"></label>
 </div>
 <label class="ui-check" title="A stylus's pressure sets the nib's size; a mouse draws at full size"><input type="checkbox" name="dpressure">Pen pressure</label>
+<label class="ui-check" title="A pencil stroke that starts and ends on an outline replaces the part it runs along; one from the end of an open contour carries it on. Hold Ctrl (Cmd on a Mac) to draw a new contour there instead"><input type="checkbox" name="dredraw">Pencil redraws outlines</label>
 <label class="ui-check" title="Drawn shapes go into every master, so the glyph stays compatible"><input type="checkbox" name="devery">Draw in every master</label>
 <p class="ui-insp-note" data-read="draw"></p></section>`;
 
@@ -278,6 +297,7 @@ export function mountDrawPanel(ed: Editor): void {
     for (const [n, k] of FIELDS) { const i = input(n); if (document.activeElement !== i && i.value !== String(drawSettings[k])) i.value = String(drawSettings[k]); }
     input('dpressure').checked = drawSettings.pressure;
     input('devery').checked = drawSettings.everyMaster;
+    input('dredraw').checked = drawSettings.redraw;
     setText(note, masters() > 1 && !drawSettings.everyMaster ? 'New shapes go into this master only.' : masters() > 1 ? 'New shapes go into every master.' : '');
   };
   for (const [n, k, lo, hi] of FIELDS) {
@@ -287,6 +307,7 @@ export function mountDrawPanel(ed: Editor): void {
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); ed.canvas.focus({ preventScroll: true }); } e.stopPropagation(); });
   }
   input('dpressure').addEventListener('change', () => { drawSettings.pressure = input('dpressure').checked; saveSettings(); });
+  input('dredraw').addEventListener('change', () => { drawSettings.redraw = input('dredraw').checked; saveSettings(); });
   input('devery').addEventListener('change', () => { drawSettings.everyMaster = input('devery').checked; saveSettings(); paint(); });
   projectStore.onChange(({ kind }) => { if (kind === 'all' || kind === 'meta') paint(); });
   paint();

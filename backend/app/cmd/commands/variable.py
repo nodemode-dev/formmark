@@ -6,7 +6,7 @@ from fontTools.varLib.models import piecewiseLinearMap
 
 from app.cmd.commands.glyph import MASTER, NAME, _have
 from app.cmd.registry import CommandError, Param, command
-from app.doc import compile, interp, model, outline
+from app.doc import compile, interp, model, outline, variation
 
 LOCATION = Param("location", "string", "Axis positions, like Weight=700, Width=100; axes left out sit at their default.", True, 2000)
 REGISTERED = {"wght": "Weight", "wdth": "Width", "opsz": "Optical size", "ital": "Italic", "slnt": "Slant"}
@@ -326,12 +326,7 @@ def instance_set(doc, name: str, new_name: str = "", location: str = "", static:
          params=(), read_only=True, destructive=False, idempotent=True)
 def font_axes(doc) -> dict:
     data = doc.need()
-    stat = []
-    for a in data["axes"]:
-        back = {d: u for u, d in a.get("map") or []}
-        user = lambda v: piecewiseLinearMap(v, back) if back else v
-        values = sorted({(round(user(i["location"].get(a["name"], interp.design(a, a["default"]))), 3), i["name"]) for i in data.get("instances") or []})
-        stat.append({"axis": a["name"], "tag": a["tag"], "values": [{"value": v, "name": n, "elidable": n in ("Regular", "Normal")} for v, n in values]})
+    stat = variation.axis_names(data)
     return {"axes": data["axes"], "masters": [{"name": m["name"], "location": m["location"]} for m in data["masters"]],
             "instances": data.get("instances") or [], "rules": data.get("rules") or [],
             "sparse": [{"name": s.get("name"), "location": s["location"], "glyphs": sorted(s["glyphs"])} for s in data.get("sparse") or []], "stat": stat}

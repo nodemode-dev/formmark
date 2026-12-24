@@ -40,6 +40,7 @@ import './ui/canvas/hint-panel';
 import './ui/font/compare-fonts';
 import './ui/font/glyph-set-check';
 import './ui/font/stem-analytics';
+import './ui/font/outline-audit';
 import './ui/agent-follow';
 import './ui/shortcuts';
 import './ui/open-from-system';

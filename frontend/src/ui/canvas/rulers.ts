@@ -49,7 +49,7 @@ function paintGuides(ed: Editor, extra: Guide | null): void {
     const rad = (g.angle * Math.PI) / 180;
     const far = 4 * Math.max(b.x - a.x, b.y - a.y);
     const d = g.angle % 180 === 0 ? `M${a.x} ${g.y}H${b.x}` : g.angle % 180 === 90 ? `M${g.x} ${a.y}V${b.y}` : `M${g.x - Math.cos(rad) * far} ${g.y - Math.sin(rad) * far}L${g.x + Math.cos(rad) * far} ${g.y + Math.sin(rad) * far}`;
-    attrs(n, { d, class: extra && i === list.length - 1 ? 'ui-guide is-new' : 'ui-guide' });
+    attrs(n, { d, class: extra && i === list.length - 1 ? 'ui-guide is-new' : `ui-guide${g.magnet ? ' is-magnet' : ''}` });
     if (n.style.display) n.style.display = '';
   });
   for (let i = list.length; i < nodes.length; i++) if (nodes[i].style.display !== 'none') nodes[i].style.display = 'none';

@@ -2,6 +2,54 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.23.1
+
+A small fix release: imported OTF and TTF fonts build as they come in.
+
+### Fixed
+- Fonts with small capitals or alternates, such as Work Sans, Arsenal SC and Big Shoulders, build after you import them. Two glyphs could claim the same letter (i and dotless i both have I as their capital), and the build stopped with "Already defined substitution". Each letter now gets one replacement, the one with the closer name. Icon sets where two icons share a ligature word build too.
+- Fonts with TrueType curves build as OTF and TTF, and the hinting preview shows their glyphs. Before, both stopped with an error unless you converted the curves first.
+- Contours with TrueType curves that overlap nothing go into the built font with all their points, so hints you set by hand stay on them.
+- When one glyph's overlaps cannot be merged, the font is built with that glyph as drawn, and the note names it.
+- Shapes made only of curve handles, such as the dots of some TrueType fonts, count as TrueType curves in Convert to Cubic Curves, the handle tools and Match Masters.
+
+For developers:
+
+- `app/build/overlaps.py` holds the overlap step of the build, and `paths.merge_overlaps` the merge that keeps untouched contours. Fonts drawn with cubic curves are built as before.
+- No new commands and no new dependencies.
+
+## 0.23.0
+
+Handles come out of any point, outlines are checked while you draw, the pencil redraws what is there, and a variable font starts from a style name. For issue #31.
+
+For the person using it:
+
+- **Pull handles out of a point:** hold Alt and drag a corner or any point without handles, and they come out with the pointer; Shift keeps 45 degree steps. Add handles, Remove handles and Balance are in the inspector and the Path menu, and double-clicking a corner between two lines makes it smooth with handles.
+- **Slide a point:** hold Alt and Shift and drag a point along its outline. The shape stays.
+- **Tunni Lines:** a dashed line joins the two handles of a selected curve. Drag it to make the curve tighter or softer, hold Shift to even the handles out, double-click it to balance them.
+- **Outline check:** FormMark rings what may be wrong as you draw, from missing extremes to handles that are too long, and Fix repairs one problem or all of them. Font, Outline Audit does it for the whole font.
+- **Pencil:** draw over an outline to redraw that part, or from the end of an open contour to carry it on. Hold Ctrl or Command for a new contour. Freehand strokes come out smoother, with fewer points.
+- **Guides that hold points:** double-click a guide and it holds every point and handle on it, so dragging the guide moves them all.
+- **Line Measurements:** select a point to read the length and angle of the straight lines beside it, how far they go across and up, and the point's position. Curves are left out.
+- **Adaptive and Sidebearings,** two switches over the canvas: neighbouring smooth points move part of the way along with the one you move, and a glyph keeps its sidebearings while its outline changes.
+- **Variable fonts:** Add variation makes a master from a style name such as Condensed or Bold, with a first sketch of every glyph; Add as master takes another font file of the family. Match masters gives every glyph the same points in all masters. Change width and weight keeps the stems, and Make from stops makes the instances.
+- **While you edit:** a map of the design space, axes that play back and forth, places beyond the masters, and a strip with your text or the glyph in seven steps, all following the point you drag.
+- **Changed:** holding Alt before you drag a point without handles now pulls handles. To measure the drag, press Alt once it has started.
+
+### Fixed
+- Correct Path Direction no longer turns a part that only overlaps another, such as the bar of an H drawn in three pieces, which cut a hole in the letter.
+- Check Compatibility no longer reports contours in another order when they are in order.
+- Built variable fonts carry the names of the places on their axes, such as Condensed and Bold, so apps can show them. The list in Axes and Masters names each axis's own places when a font has more than one axis.
+- Axes and Masters opens with its lists filled in, instead of pushing them down a moment later.
+
+For developers:
+
+- 16 new engine commands, with their MCP tools and command line entries: `path.add_handles`, `path.remove_handles`, `path.balance`, `path.slide_point`, `path.to_cubic`, `path.redraw`, `audit.glyph`, `audit.font`, `audit.fix`, `master.add_variation`, `master.import_font`, `master.adjust`, `interp.match`, `interp.model`, `instance.from_axes` and `glyph.move_guide`. The engine lists 284 commands.
+- `glyph.set_outline` takes `sidebearings`, `guidelines` and `match_handles`, and `glyph.match_moves` takes `sidebearings` and `guidelines`. All are optional.
+- A guideline may have `magnet`; the UFO glyph lib keeps it under `ai.formmark.magnetGuides`.
+- `Editor.grabs` in the window is a list of canvas gestures the Select tool asks before its own.
+- No new dependencies.
+
 ## 0.22.1
 
 A small fix release: right-click behaves like a desktop app's.
