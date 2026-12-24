@@ -2,6 +2,20 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.23.2
+
+A small fix release: FormMark starts on Android. For issue #32.
+
+### Fixed
+- Android: FormMark opens. Every earlier Android release stopped at "FormMark could not start its engine", because two libraries it needs (`libjpeg_chaquopy.so` and `libffi.so`) were left out of the app.
+- Android: icons export as WebP. Before, that export ended in an error.
+- Android: a glyph added by name, such as A or aacute, gets its Unicode value, as on a computer.
+
+For developers:
+
+- `setup/build_android` ends with `setup/android_check.py`: the build stops when a library in the APK needs one that neither the APK nor Android has, and names both. `python3 setup/android_check.py FILE.apk` checks any APK.
+- New in the APK, as Chaquopy builds them: libjpeg-turbo 1.5.3 (IJG, BSD-3-Clause, Zlib) and libffi 3.3 (MIT). The desktop app is unchanged.
+
 ## 0.23.1
 
 A small fix release: imported OTF and TTF fonts build as they come in.
