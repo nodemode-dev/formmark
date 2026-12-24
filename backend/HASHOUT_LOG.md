@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## WebP and glyph names on Android · 0.23.2 (app/export/raster.py, app/export/icons.py, app/cmd/commands/glyph.py, app/cmd/commands/fontcore.py, app/doc/namegen.py)
+
+Found while running the engine on Android for issue #32.
+
+- The Pillow Chaquopy publishes is built without WebP, so a WebP export ended in an error. `raster.save_webp` hands the pixels to Android's own encoder there, lossless, which every Android the app installs on has. Where neither can write it, the export says so.
+- glyphsLib is not on Android, and `glyph_data` answered nothing without it, so `glyph.add` with a name alone left A without its code point and `glyph.info` knew no name at all. Without glyphsLib it now reads the Adobe Glyph List and Unicode, as `namegen.known` did already.
+- The two sources disagree on 4 of the 593 names they share: Delta, Omega, mu and perpendicular (the Adobe list has the increment, ohm and micro signs). `NOT_AGL` gives glyphsLib's answer, so a font gets the same code points on every system.
+
 ## TrueType curves build and preview, with their points kept · 0.23.1 (app/build/overlaps.py, app/build/fonts.py, app/build/tthint.py, app/doc/paths.py, app/doc/outline.py)
 
 The hinting preview failed on any glyph with TrueType curves, and so did every OTF and TTF built from such a font: ufo2ft removes overlaps with booleanOperations, which knows cubic curves only. ufo2ft can use skia-pathops for the whole font instead, but that changes cubic fonts that build well today, and it drops an on-curve point that lies midway between its two handles. The bottom of an o is such a point, and hand hints name it.

@@ -9,6 +9,7 @@ SPACING = {0x0300: 0x0060, 0x0301: 0x00B4, 0x0302: 0x02C6, 0x0303: 0x02DC, 0x030
            0x030A: 0x02DA, 0x030B: 0x02DD, 0x030C: 0x02C7, 0x0327: 0x00B8, 0x0328: 0x02DB}
 DOTLESS = {"i": (0x0131, ("dotlessi", "idotless")), "j": (0x0237, ("dotlessj", "jdotless"))}
 SCRIPT_TAG = re.compile(r"(-[a-z]{2,4})$")
+NOT_AGL = {"Delta": 0x0394, "Omega": 0x03A9, "mu": 0x03BC, "perpendicular": 0x27C2}
 
 
 def known(name: str):
@@ -21,7 +22,7 @@ def known(name: str):
     except Exception:
         pass
     text = agl.toUnicode(name)
-    return ord(text) if len(text) == 1 else None
+    return NOT_AGL.get(name) or (ord(text) if len(text) == 1 else None)
 
 
 @lru_cache(maxsize=1)

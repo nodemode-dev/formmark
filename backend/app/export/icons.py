@@ -223,7 +223,12 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
                         tail = "" if sc == 1 else "@%dx" % sc
                         rel = "%s/%s-%d%s.%s" % (fmt, names[r["name"]], s, tail, fmt)
                         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
-                        img.convert("RGB").save(folder / rel, quality=92) if fmt == "jpg" else img.save(folder / rel)
+                        if fmt == "jpg":
+                            img.convert("RGB").save(folder / rel, quality=92)
+                        elif fmt == "webp":
+                            raster.save_webp(img, folder / rel)
+                        else:
+                            img.save(folder / rel)
                         written.append(str(folder / rel))
         if fmt == "pdf":
             for r in recs:

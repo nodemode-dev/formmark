@@ -1,7 +1,10 @@
-from PIL import Image, ImageChops, ImageDraw
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, features
 
 from app.doc.kerning import _Flat
 from app.doc import outline
+from app.doc.model import ModelError
 
 SUPER = 4
 
@@ -51,3 +54,22 @@ def render(icon: dict, size: int, colour: str = "#000000", background: str | Non
         fill = Image.new("RGBA", (size, size), (*_rgb(col or colour), 255))
         img.paste(fill, (0, 0), m)
     return img
+
+
+def save_webp(img: Image.Image, path: Path) -> None:
+    if features.check("webp"):
+        img.save(path)
+        return
+    try:
+        from android.graphics import Bitmap
+        from java.io import ByteArrayOutputStream
+        from java.nio import ByteBuffer
+    except ImportError:
+        raise ModelError("FormMark cannot write WebP files here. Export PNG instead.") from None
+    bitmap = Bitmap.createBitmap(img.width, img.height, Bitmap.Config.ARGB_8888)
+    bitmap.setPremultiplied(False)
+    bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(img.convert("RGBA").tobytes()))
+    out = ByteArrayOutputStream()
+    if not bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out):
+        raise ModelError("Android could not write %s. Export PNG instead." % path.name)
+    path.write_bytes(bytes(out.toByteArray()))
