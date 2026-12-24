@@ -4,8 +4,8 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 
 ## Contents
 
-- MCP tools: the 291 tools an agent sees, each with whether it only reads.
-- Commands: the 284 catalogue commands with their titles, parameters and summaries, in name order.
+- MCP tools: the 292 tools an agent sees, each with whether it only reads.
+- Commands: the 285 catalogue commands with their titles, parameters and summaries, in name order.
 
 ## MCP tools
 
@@ -274,8 +274,9 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `cmd_project_demos` | yes | List the demo projects that come with FormMark: an icon set and two fonts, each with a name, a sentence and a picture made by FormMark. Only reads. Example arguments: {} |
 | `cmd_project_info` | yes | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. Only reads. Example arguments: {} |
 | `cmd_project_new` | no | Make a new project and open it: an icon set (kind icons, on a square grid) or a font (kind font, with .notdef and space). The open project must be saved first, or pass discard. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"kind": "font", "name": "A"} |
-| `cmd_project_open` | no | Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"path": "/Users/me/Fonts/Sample.fmark"} |
+| `cmd_project_open` | no | Open a .fmark project, or import a packed .fmark file, a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"path": "/Users/me/Fonts/Sample.fmark"} |
 | `cmd_project_open_demo` | no | Open one of the demo projects as a new unsaved copy, so saving asks where to put it and the demo itself never changes. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {"id": "my-set"} |
+| `cmd_project_pack` | yes | Write the open project as it is now, saved or not, into one .fmark file: easy to send, and to keep where a folder is awkward. FormMark opens it with project.open as a new unsaved project; other font tools need it unzipped first. The open project's own place does not change. Writes files on disk, so the person is asked first with every argument shown, even from a FormMark tab. Example arguments: {"path": "/Users/me/Fonts/Sample.fmark"} |
 | `cmd_project_revert` | no | Throw away the open project's unsaved changes and open its last save again. Replaces or saves the open project as a whole and is not an undo step. An outside agent waits for the person to allow it in the window. Example arguments: {} |
 | `cmd_project_save` | no | Save the open project to its .fmark folder. A project that has never been saved needs project.save_as. Writes files on disk, so the person is asked first with every argument shown, even from a FormMark tab. Example arguments: {} |
 | `cmd_project_save_as` | no | Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project. Writes files on disk, so the person is asked first with every argument shown, even from a FormMark tab. Example arguments: {"path": "/Users/me/Fonts/Sample.fmark"} |
@@ -563,8 +564,9 @@ Written by `./formmark agents sync` from the engine's command catalogue; never e
 | `project.demos` | Demo Projects | yes | none | List the demo projects that come with FormMark: an icon set and two fonts, each with a name, a sentence and a picture made by FormMark. |
 | `project.info` | Project Summary | yes | none | Read the open project: kind, name, path, whether it has unsaved changes, units per em, masters, axes and every glyph's name, Unicode values, width and point count. |
 | `project.new` | New Project | no | `kind` (string), `name` (string), `units_per_em` (integer, optional), `grid` (integer, optional), `discard` (boolean, optional) | Make a new project and open it: an icon set (kind icons, on a square grid) or a font (kind font, with .notdef and space). The open project must be saved first, or pass discard. |
-| `project.open` | Open Project | no | `path` (string), `cubic` (boolean, optional), `discard` (boolean, optional) | Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. |
+| `project.open` | Open Project | no | `path` (string), `cubic` (boolean, optional), `discard` (boolean, optional) | Open a .fmark project, or import a packed .fmark file, a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced. |
 | `project.open_demo` | Open Demo Project | no | `id` (string), `discard` (boolean, optional) | Open one of the demo projects as a new unsaved copy, so saving asks where to put it and the demo itself never changes. |
+| `project.pack` | Save Packed Copy | yes | `path` (string) | Write the open project as it is now, saved or not, into one .fmark file: easy to send, and to keep where a folder is awkward. FormMark opens it with project.open as a new unsaved project; other font tools need it unzipped first. The open project's own place does not change. |
 | `project.revert` | Revert to Saved | no | none | Throw away the open project's unsaved changes and open its last save again. |
 | `project.save` | Save Project | no | none | Save the open project to its .fmark folder. A project that has never been saved needs project.save_as. |
 | `project.save_as` | Save Project As | no | `path` (string) | Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project. |

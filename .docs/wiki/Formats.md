@@ -7,6 +7,7 @@ What FormMark opens and what it writes.
 | You have | What happens |
 | --- | --- |
 | A `.fmark` project folder | Opens as it is; saving writes back to it. |
+| A packed `.fmark` file (that folder as one file, from Save Packed Copy or FormMark for Android) | Opens as a project. On a computer Save asks where to put the folder; on Android Save writes to the same file. |
 | A UFO 3 folder (`.ufo`) | Imports as a new one-master font. |
 | A `.designspace` with its UFOs | Imports as a new font with its axes, masters and instances. |
 | A Glyphs file (`.glyphs`, `.glyphspackage`) | Imports as a new font, through glyphsLib. |

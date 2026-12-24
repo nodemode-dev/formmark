@@ -9,6 +9,7 @@ Everything FormMark exports is a single file: SVG, PNG, PDF, ICO and ICNS per ic
 - File, New Icon Set (Ctrl or Command and N) or New Font (with Shift): a name, units per em, and for an icon set the grid.
 - File, Open or Import (Ctrl or Command and O): a `.fmark` project opens as it is. A UFO, designspace, `.glyphs`, `.glyphspackage`, OTF, TTF, WOFF or WOFF2 becomes a new project that is not saved until you save it. TrueType outlines stay quadratic unless you ask for cubic ones.
 - File, Save and Save As write the `.fmark` folder. Saving writes a new copy beside the old one first, so a failed save never leaves half a project.
+- File, Save Packed Copy writes the same folder as one `.fmark` file, to send or to open on another device. FormMark opens a packed file like any project; Save then asks where to put it. On Android every project is saved in this form ([[Android]]).
 - Unsaved work is kept in FormMark's data folder: if FormMark stops, the project opens again with its changes and its undo history.
 
 ## Glyphs
