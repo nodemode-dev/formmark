@@ -4,7 +4,7 @@ import { commands } from '../commands';
 import { el, q, setAttr, setHidden, setTitle, store, stored } from '../dom';
 import { notice } from '../notice';
 import { projectStore } from '../project-store';
-import type { Editor, GlyphState } from './editor';
+import type { CommitExtras, Editor, GlyphState } from './editor';
 import { type Contour, isOn, nextIndex, prevIndex, unkey } from './geometry';
 import { glyphEditor } from './index';
 
@@ -45,7 +45,7 @@ function nearSelection(cs: Contour[], sel: Set<string>, c: number, i: number): b
   return false;
 }
 
-async function matchCommit(ed: Editor, g: GlyphState, before: Contour[], after: Contour[], points: string): Promise<boolean> {
+async function matchCommit(ed: Editor, g: GlyphState, before: Contour[], after: Contour[], points: string, more: CommitExtras): Promise<boolean> {
   if (mode === 'off' || g.stroke || masterCount() < 2 || shape(before) !== shape(after)) return false;
   const sel = new Set([...ed.sel].map((k) => { const r = unkey(k); return `${r.c}:${r.i}`; }));
   let moved = 0;
@@ -53,12 +53,12 @@ async function matchCommit(ed: Editor, g: GlyphState, before: Contour[], after: 
     for (let i = 0; i < after[c].length; i++) {
       const a = before[c][i], b = after[c][i];
       if (a.x === b.x && a.y === b.y) continue;
-      if (!nearSelection(after, sel, c, i)) return false;
+      if (!ed.movesAll && !nearSelection(after, sel, c, i)) return false;
       moved++;
     }
   }
   if (!moved) return false;
-  const r = await api.run('glyph.match_moves', { name: g.name, points, master: g.master, scaled: mode === 'scaled' }) as { result: { skipped: string[] } };
+  const r = await api.run('glyph.match_moves', { name: g.name, points, master: g.master, scaled: mode === 'scaled', ...more }) as { result: { skipped: string[] } };
   if (r.result.skipped.length) notice(`Moved in this master only for ${r.result.skipped.join(', ')}: the points there differ from this master's.`, 'info');
   return true;
 }
@@ -66,7 +66,7 @@ async function matchCommit(ed: Editor, g: GlyphState, before: Contour[], after: 
 function mount(): void {
   const ed = glyphEditor();
   if (!ed) return;
-  ed.matchCommit = (g, before, after, points) => matchCommit(ed, g, before, after, points);
+  ed.matchCommit = (g, before, after, points, more) => matchCommit(ed, g, before, after, points, more);
   ed.matchAll = () => mode !== 'off' && masterCount() > 1;
   const bar = q(ed.section, '.ui-editor-bar-inner');
   button = el<HTMLButtonElement>(`<button class="ui-btn ui-match-btn" type="button" data-act="match-moves" aria-pressed="false">${ICON}<span class="ui-match-words">${ORDER.map((m) => `<span class="ui-match-word" data-mode="${m}">${WORDS[m]}</span>`).join('')}</span></button>`);

@@ -2,6 +2,28 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Handles come out of any point, points slide, guides hold points, and the outline is checked as you draw · 0.23.0 (src/ui/canvas/handles.ts, src/ui/canvas/node-grabs.ts, src/ui/canvas/magnet-guides.ts, src/ui/canvas/segment-measure.ts, src/ui/canvas/edit-modes.ts, src/ui/canvas/audit-panel.ts, src/ui/canvas/draw-tools.ts, src/ui/canvas/editor.ts, src/ui/canvas/tools.ts, src/ui/canvas/match-moves.ts, src/ui/canvas/measure-hud.ts, src/ui/canvas/inspector.ts, src/ui/canvas/rulers.ts, src/ui/canvas/index.ts, src/ui/font/outline-audit.ts, src/ui/project-dialogs.ts, src/ui/shortcuts.ts, src/main.ts)
+
+Issue #31. A corner could be marked smooth and still had no handles, and nothing on the canvas could give it any.
+
+**Grabs.** `Editor.grabs` is a list the Select tool asks before its own work: the first that answers true to `down` owns the drag (`ed.grab`). Pulling handles, sliding a point, Tunni Lines and guides are each one entry, so none of them lives in `tools.ts`. Their order is the order they are mounted in `index.ts`: Alt and drag, Alt with Shift, a Tunni line, then guides, which only answer when no point or segment is under the pointer.
+
+**Alt and drag on a point** pulls handles out only when the point has a side without one; otherwise the drag is a plain move as before. It takes the place of holding Alt from the start to measure a drag, so the readout now wants Alt after the drag has begun, and `measure-hud.ts` stays quiet while a grab is on: it covered the drawing. Letting go of Alt is read from the physical key as well: on Linux, Alt with Shift held comes up as Meta, and the menu letters stayed underlined after sliding a point.
+
+**Tunni Lines** show and answer only for the curves at up to eight selected points. With a line for every curve, a marquee or a drag of the whole selection kept landing on one.
+
+**Adaptive** moves work per axis. Between the moved point and the first point that stays, each smooth point moves by its share of the distance on that axis, and what stays is a corner or the outline's own extreme on that axis. Raising the side of an o therefore leaves its top and bottom; before extremes counted, the whole letter rode along. `ed.moveWith` is the function every move goes through, so dragging, arrows and guides follow the same switch, and `movesAll` tells Match Moves that points far from the selection moved on purpose.
+
+**Structure and Match Moves.** Pulling, adding and removing handles change the number of points, which Match Moves cannot send as offsets. `Editor.commit` hands the outline to a function that does it in every master (`match_handles`, `path.remove_handles`, `path.slide_point`), so the font still interpolates after the first pull. Redrawing with the pencil stays in one master: there is no telling where another master's outline would go.
+
+**The outline check** asks `audit.glyph` 180 ms after the last change and never during a drag. It is on until switched off, as Quick Measurements is, because a check nobody finds does not help; findings about fractions are drawn faint and never counted by Fix all. The list has a fixed height, so rows coming and going move nothing below it.
+
+**The pencil** decides in the window whether a stroke touches an outline (both ends within 10 pixels, or an open end) and only then asks `path.redraw`; asking first and falling back on a refusal would have put a needless round trip into every new shape.
+
+**Line measurements** leave curves out, as the issue asks. A line that is level or upright shows its length alone.
+
+Checked in Chrome at 4x CPU and 150 ms latency after a hard reload: selecting, dragging, sliding, undo, the Outline Audit window and Axes and Masters shift nothing. Stepping to the next glyph moves the bar's fields by the width of the glyph's name, as before.
+
 ## Axes play while you draw: a map, a preview strip and the interpolation worked out in the window · 0.23.0 (src/ui/canvas/live-model.ts, src/ui/canvas/variation-state.ts, src/ui/canvas/variation-map.ts, src/ui/canvas/variation-strip.ts, src/ui/canvas/axes-panel.ts, src/styles/variation.css, index.html)
 
 Issue #31. The dashed interpolation asked the engine for each place, one request per step of the slider, and knew nothing of a point still being dragged. `live-model.ts` does the sum itself: `interp.model` sends each glyph's points in every master with the variation model's supports and weights, and the window only multiplies and adds. `weight` follows `fontTools.varLib.models.supportScalar` with extrapolation, so the window and a built font agree, beyond the masters too. `withOutline` puts the outline under the pointer in place of the stored master, so the preview follows a drag before anything is saved. Glyphs with live booleans, skins or variable components cannot be added up from points; the model marks them, and the strip asks `interp.previews` once the axis rests.

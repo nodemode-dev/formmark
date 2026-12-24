@@ -6,6 +6,7 @@ import { icon } from '../icons';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { mountAnchorsPanel } from './anchors-panel';
+import { mountAuditPanel } from './audit-panel';
 import { mountAxesPanel } from './axes-panel';
 import { mountBooleanPanel } from './boolean-panel';
 import { mountColourPanel } from './colour-panel';
@@ -14,6 +15,7 @@ import { mountVarcPanel } from './varc-panel';
 import { mountContext } from './context';
 import { brushTool, mountDrawPanel, pencilTool, rapidTool } from './draw-tools';
 import { mountTracePanel } from './trace-panel';
+import { mountEditModes } from './edit-modes';
 import { Editor, type Pointer } from './editor';
 import { closeContour, copyContours, deletePoints, duplicateContours, hitPoint, isClosed, isOn, joinContours, key, openAt, pathD, reverseContour, setStart, setTension, unkey } from './geometry';
 import { mountGlyphInfo } from './glyph-info';
@@ -22,9 +24,12 @@ import { mountIconPanel } from './icon-panel';
 import { mountInspector } from './inspector';
 import { mountMeasureHud } from './measure-hud';
 import { knifeTool } from './knife';
+import { mountMagnetGuides } from './magnet-guides';
+import { mountNodeGrabs } from './node-grabs';
 import { mountPathMenu } from './path-menu';
 import { mountQuickTransform } from './quick-transform';
 import { mountRulers } from './rulers';
+import { mountSegmentMeasure } from './segment-measure';
 import { curvatureTool, deleteSelection, handTool, measureTool, nudge, penTool, selectedContours, selectTool, shapeTool, zoomTool } from './tools';
 
 interface ToolSpec { id: string; title: string; key: string; icon: string }
@@ -33,7 +38,7 @@ export const TOOLS: ToolSpec[] = [
   { id: 'select', title: 'Select and move points', key: 'V', icon: 'toolSelect' },
   { id: 'pen', title: 'Pen: click for corners, drag for curves', key: 'P', icon: 'toolPen' },
   { id: 'curvature', title: 'Curvature: click smooth points', key: 'C', icon: 'toolCurve' },
-  { id: 'pencil', title: 'Pencil: draw freehand, fitted to clean curves (Shift for a straight line)', key: 'N', icon: 'toolPencil' },
+  { id: 'pencil', title: 'Pencil: draw freehand, or over an outline to redraw that part of it (Shift for a straight line)', key: 'N', icon: 'toolPencil' },
   { id: 'brush', title: 'Brush: paint a filled stroke with the nib, following pen pressure', key: 'B', icon: 'toolBrush' },
   { id: 'rapid', title: 'Polygon: click corners, drag smooth points; Enter or double-click ends, click the start to close', key: 'F', icon: 'toolRapid' },
   { id: 'rect', title: 'Rectangle (Shift square, Alt from centre)', key: 'R', icon: 'toolRect' },
@@ -75,6 +80,11 @@ function mount(main: HTMLElement): Editor {
   mountRulers(ed);
   mountContext(ed);
   mountInspector(ed);
+  const modes = mountEditModes(ed);
+  mountNodeGrabs(ed);
+  mountMagnetGuides(ed, modes.adaptive);
+  mountSegmentMeasure(ed);
+  mountAuditPanel(ed);
   mountDrawPanel(ed);
   mountTracePanel(ed);
   mountBooleanPanel(ed);

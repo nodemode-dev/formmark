@@ -3,7 +3,8 @@ import { commands } from '../commands';
 import { el, q, setAttr, setClass, setHidden, setText, setTitle } from '../dom';
 import { noticeError } from '../notice';
 import type { Editor, NodeSize, ViewMode } from './editor';
-import { about, allPoints, boundsOf, type Mat, round, scale, selected, transformPoints } from './geometry';
+import { about, allPoints, boundsOf, key, type Mat, round, scale, selected, transformPoints } from './geometry';
+import { setSmooth } from './handles';
 import { transformSelection } from './reshape';
 
 const ROW = (label: string, name: string, extra = ''): string => `<label class="ui-insp-field"><span>${label}</span><input class="ui-input" name="${name}" inputmode="decimal" autocomplete="off" ${extra}></label>`;
@@ -13,7 +14,8 @@ const VIEW = `<section class="ui-insp-section" data-part="glyph"><h3 class="ui-i
 <div class="ui-insp-note" data-read="counts"></div></section>
 <section class="ui-insp-section" data-part="selection"><h3 class="ui-insp-head">Selection</h3><div class="ui-insp-note" data-read="sel"></div>
 <div class="ui-insp-grid">${ROW('X', 'x')}${ROW('Y', 'y')}<span data-box>${ROW('W', 'w')}</span><span data-box>${ROW('H', 'h')}</span></div>
-<label class="ui-check" data-smooth><input type="checkbox" name="smooth">Smooth point</label></section>
+<label class="ui-check" data-smooth><input type="checkbox" name="smooth">Smooth point</label>
+<div class="ui-insp-buttons"><button class="ui-btn" type="button" data-run="path.add_handles" title="Give the straight segments at the selected points handles, so they can be bent. Or hold Alt and drag a point: its handles come out with the pointer.">Add handles</button><button class="ui-btn" type="button" data-run="path.remove_handles" title="Take the handles of the selected points away">Remove handles</button><button class="ui-btn" type="button" data-run="path.balance" title="Even out the two handles of the selected curves">Balance</button></div></section>
 <section class="ui-insp-section" data-part="transform"><h3 class="ui-insp-head">Transform</h3>
 <div class="ui-insp-grid">${ROW('Rotate', 'rotate', 'value="15"')}<button class="ui-btn" type="button" data-do="rotate">Rotate</button>${ROW('Scale %', 'scale', 'value="110"')}<button class="ui-btn" type="button" data-do="scale">Scale</button>${ROW('Skew', 'skew', 'value="10"')}<button class="ui-btn" type="button" data-do="skew">Skew</button></div>
 <div class="ui-insp-buttons"><button class="ui-btn" type="button" data-do="flipH" title="Mirror left to right about the centre (W on the canvas)">Flip horizontal</button><button class="ui-btn" type="button" data-do="flipV" title="Mirror top to bottom about the centre (E on the canvas)">Flip vertical</button><button class="ui-btn" type="button" data-do="delta" title="Scale, condense or slant in every master while keeping the stems">Keep stems...</button></div></section>
@@ -123,16 +125,17 @@ export function mountInspector(ed: Editor): void {
     const k = [...ed.sel][0];
     if (!k) return;
     const [c, i] = k.split(':').map(Number);
-    const next = ed.contours.map((x) => x.map((p) => ({ ...p })));
-    next[c][i].smooth = input('smooth').checked;
-    void ed.commit(next);
+    const made = setSmooth(ed.contours, [{ c, i }], input('smooth').checked);
+    ed.sel = new Set(made.at.map(key));
+    void ed.commit(made.contours);
   });
   input('grid').addEventListener('change', () => { ed.showGrid = input('grid').checked; ed.saveView(); ed.invalidate('grid'); });
   input('snap').addEventListener('change', () => { ed.snapOn = input('snap').checked; ed.saveView(); });
 
   host.addEventListener('click', (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-do], [data-mode], [data-nodes]');
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-do], [data-run], [data-mode], [data-nodes]');
     if (!t || !host.contains(t)) return;
+    if (t.dataset.run) { commands.run(t.dataset.run); return; }
     if (t.dataset.mode) { ed.mode = t.dataset.mode as ViewMode; ed.saveView(); ed.invalidate('glyph', 'overlay'); paint(); return; }
     if (t.dataset.nodes) { ed.nodeSize = t.dataset.nodes as NodeSize; ed.saveView(); ed.invalidate('overlay'); paint(); return; }
     const v = (n: string): number => num(input(n).value) ?? 0;

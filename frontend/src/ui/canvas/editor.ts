@@ -3,13 +3,13 @@ import { el, q, setText, store, stored } from '../dom';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { Camera } from './camera';
-import { allPoints, boundsOf, type Contour, copyContours, isClosed, isOn, key, nextIndex, pathD, prevIndex, unkey } from './geometry';
+import { allPoints, boundsOf, type Contour, copyContours, isClosed, isOn, key, movePoints, nextIndex, pathD, prevIndex, unkey } from './geometry';
 import type { SnapSources } from './snap';
 
 export type ViewMode = 'outline' | 'fill' | 'preview';
 export type NodeSize = 'small' | 'medium' | 'large';
 export type Layer = 'grid' | 'metrics' | 'context' | 'glyph' | 'overlay' | 'guides' | 'bg' | 'rulers' | 'view';
-export interface Guide { x: number; y: number; angle: number; name: string }
+export interface Guide { x: number; y: number; angle: number; name: string; magnet?: boolean }
 export interface Anchor { name: string; x: number; y: number }
 export interface Component { base: string; transform: number[]; location?: Record<string, number>; parts?: Record<string, number> }
 export interface LiveStroke { width?: number; cap?: string; join?: string }
@@ -33,6 +33,14 @@ export interface Tool {
   cancel?(): void;
   paint?(layer: SVGGElement): void;
 }
+export interface Grab {
+  down(p: Pointer): boolean;
+  move(p: Pointer): void;
+  up(p: Pointer): void;
+  cancel(): void;
+  hover?(p: Pointer): string;
+}
+export interface CommitExtras { sidebearings?: boolean; guidelines?: string }
 export interface Background { url: string; opacity: number; locked: boolean; x: number; y: number; scale: number; ratio: number; file?: string }
 
 const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
@@ -114,8 +122,13 @@ export class Editor {
   hoverLine: { lineX: number | null; lineY: number | null } = { lineX: null, lineY: null };
   hover = '';
   colourFill: (l: ColourLayer, i: number) => string = (l) => l.colour;
-  matchCommit: ((g: GlyphState, before: Contour[], after: Contour[], points: string) => Promise<boolean>) | null = null;
+  matchCommit: ((g: GlyphState, before: Contour[], after: Contour[], points: string, more: CommitExtras) => Promise<boolean>) | null = null;
   matchAll: (() => boolean) | null = null;
+  readonly grabs: Grab[] = [];
+  grab: Grab | null = null;
+  moveWith: (cs: Contour[], sel: Set<string>, dx: number, dy: number) => Contour[] = movePoints;
+  movesAll = false;
+  keepSidebearings: () => boolean = () => false;
   layerName = '';
   componentsOverride: string | null = null;
   private skinDraft: string | null = null;
@@ -259,7 +272,7 @@ export class Editor {
       stroke: live ? { width: live.width, cap: live.cap, join: live.join } : null,
       layers,
       ligature: String((g.icon as { ligature?: string } | undefined)?.ligature ?? ''),
-      guidelines: ((g.guidelines as Guide[]) ?? []).map((x) => ({ x: x.x ?? 0, y: x.y ?? 0, angle: x.angle ?? 0, name: x.name ?? '' })),
+      guidelines: ((g.guidelines as Guide[]) ?? []).map((x) => ({ x: x.x ?? 0, y: x.y ?? 0, angle: x.angle ?? 0, name: x.name ?? '', ...(x.magnet ? { magnet: true } : {}) })),
       componentsPath: lm ? lm.componentsPath ?? '' : String(g.componentsPath ?? ''), unicodes: (g.unicodes as string[]) ?? [],
       anchors: ((g.anchors as Anchor[]) ?? []).map((a) => ({ name: String(a.name ?? ''), x: Number(a.x ?? 0), y: Number(a.y ?? 0) })),
       components: ((g.components as Component[]) ?? []).map((c) => ({ base: String(c.base), transform: (c.transform ?? [1, 0, 0, 1, 0, 0]).map(Number), ...(c.location ? { location: { ...c.location } } : {}), ...(c.parts ? { parts: { ...c.parts } } : {}) })),
@@ -480,10 +493,12 @@ export class Editor {
     attrs(img, { href: b.url, x: b.x, y: -(b.y + h), width: h * b.ratio, height: h, opacity: b.opacity, transform: 'scale(1 -1)' });
   }
 
-  async commit(contours: Contour[], everywhere?: () => Promise<void>): Promise<void> {
+  async commit(contours: Contour[], everywhere?: (points: string, more: CommitExtras) => Promise<void>, guides?: Guide[]): Promise<void> {
     const g = this.glyph;
     if (!g) return;
-    const before = g.contours;
+    const before = g.contours, wereGuides = g.guidelines;
+    const more: CommitExtras = { ...(this.keepSidebearings() ? { sidebearings: true } : {}), ...(guides ? { guidelines: JSON.stringify(guides) } : {}) };
+    if (guides) g.guidelines = guides;
     g.contours = copyContours(contours);
     this.draft = null;
     this.invalidate('glyph', 'overlay');
@@ -491,14 +506,23 @@ export class Editor {
     try {
       if (g.layer) await api.run('glyph.set_local_master', { name: g.name, layer: g.layer, points, master: g.master });
       else if (g.stroke) await api.run('icon.set_source', { name: g.name, points, master: g.master });
-      else if (everywhere && this.matchAll?.()) await everywhere();
-      else if (!(await this.matchCommit?.(g, before, contours, points))) await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master });
+      else if (everywhere && this.matchAll?.()) await everywhere(points, more);
+      else if (!(await this.matchCommit?.(g, before, contours, points, more))) await api.run('glyph.set_outline', { name: g.name, points, keep_components: true, master: g.master, ...more });
     } catch (err) {
       g.contours = before;
+      g.guidelines = wereGuides;
       this.skinDraft = null;
-      this.invalidate('glyph', 'overlay');
+      this.invalidate('glyph', 'overlay', 'guides');
       noticeError(err);
     }
+  }
+
+  commitMoves(contours: Contour[], guides?: Guide[]): Promise<void> {
+    const was = this.movesAll;
+    this.movesAll = true;
+    const done = this.commit(contours, undefined, guides);
+    this.movesAll = was;
+    return done;
   }
 
   async commitWidth(width: number): Promise<void> {
