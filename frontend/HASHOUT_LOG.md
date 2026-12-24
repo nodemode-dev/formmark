@@ -2,6 +2,12 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Axes and Masters makes masters from a name or a file · 0.23.0 (src/ui/font/axes-dialog.ts)
+
+Issue #31. Add variation, Add as master, Change width and weight, Make from stops and Match masters each send one engine command and say in words what came of it. The path of a font file is typed, with Browse in the desktop app, as in Compare Fonts: the browser cannot give a path. Percentages go back to 100 after a change, since pressing the button again would otherwise apply them twice.
+
+The dialog used to open empty and fill in when the answer came, which pushed every section down. It opens once the answer is there.
+
 ## Handles come out of any point, points slide, guides hold points, and the outline is checked as you draw · 0.23.0 (src/ui/canvas/handles.ts, src/ui/canvas/node-grabs.ts, src/ui/canvas/magnet-guides.ts, src/ui/canvas/segment-measure.ts, src/ui/canvas/edit-modes.ts, src/ui/canvas/audit-panel.ts, src/ui/canvas/draw-tools.ts, src/ui/canvas/editor.ts, src/ui/canvas/tools.ts, src/ui/canvas/match-moves.ts, src/ui/canvas/measure-hud.ts, src/ui/canvas/inspector.ts, src/ui/canvas/rulers.ts, src/ui/canvas/index.ts, src/ui/font/outline-audit.ts, src/ui/project-dialogs.ts, src/ui/shortcuts.ts, src/main.ts)
 
 Issue #31. A corner could be marked smooth and still had no handles, and nothing on the canvas could give it any.
