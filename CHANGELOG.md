@@ -2,6 +2,22 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.23.1
+
+A small fix release: imported OTF and TTF fonts build as they come in.
+
+### Fixed
+- Fonts with small capitals or alternates, such as Work Sans, Arsenal SC and Big Shoulders, build after you import them. Two glyphs could claim the same letter (i and dotless i both have I as their capital), and the build stopped with "Already defined substitution". Each letter now gets one replacement, the one with the closer name. Icon sets where two icons share a ligature word build too.
+- Fonts with TrueType curves build as OTF and TTF, and the hinting preview shows their glyphs. Before, both stopped with an error unless you converted the curves first.
+- Contours with TrueType curves that overlap nothing go into the built font with all their points, so hints you set by hand stay on them.
+- When one glyph's overlaps cannot be merged, the font is built with that glyph as drawn, and the note names it.
+- Shapes made only of curve handles, such as the dots of some TrueType fonts, count as TrueType curves in Convert to Cubic Curves, the handle tools and Match Masters.
+
+For developers:
+
+- `app/build/overlaps.py` holds the overlap step of the build, and `paths.merge_overlaps` the merge that keeps untouched contours. Fonts drawn with cubic curves are built as before.
+- No new commands and no new dependencies.
+
 ## 0.23.0
 
 Handles come out of any point, outlines are checked while you draw, the pencil redraws what is there, and a variable font starts from a style name. For issue #31.
