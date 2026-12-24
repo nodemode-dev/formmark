@@ -8,6 +8,7 @@ Why the window is the way it is. Newest entry first.
 - **`setPath` and `pathOf`.** A field shows a file's name and keeps its path in `data-path`. A path under `/data/` means nothing to the person and cannot be typed.
 - **Every command that writes files ends in one dialog** (`ready-files.ts`): Save, Share and Save All. `run.ts` opens it for any engine command whose answer has `files`, so an export added later needs no code here. Its sentence says that only FormMark can see the files until they are saved.
 - **`param-places.ts` is a table, not a guess**, of what each path in the command form is: written (hidden, and filled with a folder in the outbox where the command insists on one), picked as a file or folder, or left as text. A form with nothing left to ask runs at once. The palette leaves out the engine's own project and batch commands on Android, since the window's commands of the same names ask Android for the place.
+- **A dialog opened from a dialog** comes to the top of the overlay whichever was made first, and gives the focus back to the one under it, so Escape works there (`dialogs.ts`). `.ui-btn[hidden]` hides: `.ui-btn` sets `display`, so the attribute did nothing, and Build Font showed "Save All to This Device" on computers.
 - **Saving a project** is pack, write, `project.save_as` into the working folder, link. The order matters: the document is written first, so a place that refuses leaves the project unsaved and says so.
 
 ## The live link is asked whether it is alive · 0.24.0 (src/io/live.ts, src/io/api.ts, src/ui/project-store.ts)
@@ -26,7 +27,7 @@ A list with a search field closed on any resize, and Android's keyboard is a res
 
 `Editor.reach(mouse, finger)` takes the finger's distance when the last pointer on the canvas was a touch: 20 px for a point or handle, 16 for a guide, 14 for a handle's line, 22 for a hint. A mouse on the same tablet keeps its precision. The nearest hit still wins, so close points stay apart.
 
-`android.css` raises the control tokens to 36 px and more on tablets and phones, which reaches every button, field and list that uses them. The tool column scrolls instead of squeezing its buttons, and makes room for the side panel's fold tab, which lay over it. On a phone the inspector sits under the canvas (beside it, the canvas had 100 px), and the top bar keeps Undo, Redo, Commands and Preferences on screen: its four buttons at the right used to be cut off. The theme and the dock stay in Preferences and the Window menu.
+`android.css` raises the control tokens to 36 px and more on tablets and phones, which reaches every button, field and list that uses them. The tool column scrolls instead of squeezing its buttons. The side panel's fold tab was 14 px wide and lay over the tool column; it is a button beside the name there, and at the panel's foot when folded. On a phone the inspector sits under the canvas (beside it, the canvas had 100 px), and the top bar keeps Undo, Redo, Commands and Preferences on screen: its four buttons at the right used to be cut off. The theme and the dock stay in Preferences and the Window menu.
 
 ## Axes and Masters makes masters from a name or a file · 0.23.0 (src/ui/font/axes-dialog.ts)
 
