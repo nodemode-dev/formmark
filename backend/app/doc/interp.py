@@ -7,6 +7,8 @@ from fontTools.varLib.models import VariationModel, normalizeLocation, piecewise
 from app.doc import outline, varc
 from app.doc.model import ModelError
 
+CLOSE = 0.02
+
 
 def design(axis: dict, user: float) -> float:
     if not axis.get("map"):
@@ -104,15 +106,32 @@ def _best_start(ref_g: dict, ref: list, g: dict, c: list) -> int:
     return best
 
 
+def _gap(a: list, b: list) -> float:
+    def one(p: list, q: list) -> float:
+        return sum(min((x - u) ** 2 + (y - v) ** 2 for u, v in q) for x, y in p) / len(p)
+
+    return one(a, b) + one(b, a)
+
+
+def _size(g: dict, c: list) -> tuple:
+    u = _unit(g, c)
+    return max(p[0] for p in u) - min(p[0] for p in u), max(p[1] for p in u) - min(p[1] for p in u)
+
+
 def _order(ref_g: dict, g: dict) -> list:
-    ref = [_centre(ref_g, c) for c in ref_g.get("contours", [])]
-    mine = [_centre(g, c) for c in g.get("contours", [])]
+    ref = [_centre(ref_g, c) + _size(ref_g, c) for c in ref_g.get("contours", [])]
+    mine = [_centre(g, c) + _size(g, c) for c in g.get("contours", [])]
     left = list(range(len(mine)))
     order = []
-    for rc in ref:
+    for i, rc in enumerate(ref):
         if not left:
             break
-        j = min(left, key=lambda k: (mine[k][0] - rc[0]) ** 2 + (mine[k][1] - rc[1]) ** 2)
+        far = {k: sum((a - b) ** 2 for a, b in zip(mine[k], rc)) for k in left}
+        near = [k for k in left if far[k] <= min(far.values()) + CLOSE]
+        if len(near) > 1:
+            ref_pts = _unit(ref_g, ref_g["contours"][i])
+            far.update({k: _gap(ref_pts, _unit(g, g["contours"][k])) - (1e-9 if k == i else 0) for k in near})
+        j = min(near, key=far.get)
         order.append(j)
         left.remove(j)
     return order + left

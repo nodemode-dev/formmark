@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Correct Path Direction leaves overlapping parts alone, and the order check stops guessing · 0.23.0 (app/doc/paths.py, app/doc/interp.py)
+
+Issue #31, found while checking outlines over a whole font. `correct_direction` counted how deep a contour lies by one probe point, so a part that only overlaps a larger one (the crossbar of an H drawn as three bars, the slash of a slashed letter) counted as a counter and was turned round, which cut a hole. A contour now counts as inside another when its first point and at least 95 percent of its points and midpoints are; the 5 percent is for contours that touch.
+
+`_order` paired contours of two masters by centre alone. Two concentric contours (the bowl and counter of an o), or mirrored ones, have centres so close that weight decided the order, and `interp.check` reported "contours are in another order" where there was nothing to fix. It compares box sizes too, and between candidates within 0.02 of each other it takes the one whose points lie nearest, its own number first.
+
 ## path.transform: flip, scale, slant and rotate what is chosen, in every master when asked · 0.22.0 (app/doc/reshape.py, app/cmd/commands/reshape.py, app/cmd/commands/transform.py)
 
 Issue #28. `glyph.transform` only takes a whole glyph and scales its width, so an agent could not flip one contour, and the window could not repeat a flip in other masters: Match Moves sends the moved points and the engine applies their offsets by index, which is wrong for a mirror (each master has its own centre, and a flipped contour is written back to front). `path.transform` takes the command instead of its result: contours, points or neither, and with `all_masters` each matching master works out its own box. With nothing chosen it carries components and anchors along, and a component with parts gets its parts worked out again from the new matrix.

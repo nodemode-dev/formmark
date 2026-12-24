@@ -133,6 +133,11 @@ def reverse(c):
     return collect.contours[0] if collect.contours else c
 
 
+def _wholly_inside(poly, other):
+    probes = poly + [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(poly, poly[1:] + poly[:1])]
+    return inside(poly[0], other) and sum(1 for p in probes if inside(p, other)) >= 0.95 * len(probes)
+
+
 def correct_direction(contours):
     polys = [flatten(c) for c in contours]
     out = []
@@ -141,9 +146,8 @@ def correct_direction(contours):
         if not c or c[0].get("type") == "move" or len(polys[i]) < 3:
             out.append(c)
             continue
-        probe = polys[i][0]
-        depth = sum(1 for j, q in enumerate(polys) if j != i and len(q) > 2 and contours[j][0].get("type") != "move" and inside(probe, q)
-                    and abs(signed_area(q)) > abs(signed_area(polys[i])))
+        depth = sum(1 for j, q in enumerate(polys) if j != i and len(q) > 2 and contours[j][0].get("type") != "move"
+                    and abs(signed_area(q)) > abs(signed_area(polys[i])) and _wholly_inside(polys[i], q))
         want_ccw = depth % 2 == 0
         is_ccw = signed_area(polys[i]) > 0
         if want_ccw != is_ccw:
