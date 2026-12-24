@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the Android app, newest first. Read before editing.
 
+## The app starts, and a build that would not is stopped · 0.23.2 (../backend/requirements_android.txt, ../setup/android_check.py, ../setup/build_android, ../setup/notices_android.py)
+
+Issue #32: "libjpeg_chaquopy.so needed by _imaging.so is missing". No released FormMark for Android could start. The packages are installed with `--no-deps`, and Chaquopy ships the native libraries a wheel needs as wheels of their own, named in that wheel's requirements, which `--no-deps` does not read. Pillow needs `chaquopy-libjpeg`; cffi, which cryptography imports, needs `chaquopy-libffi`, and that was the next failure behind the reported one. Both are in the list now.
+
+- Pillow's `_imagingft` also names libfreetype. FormMark draws no text through Pillow, so nothing loads that module, and FreeType stays out: the one Chaquopy publishes is 2.9.1 from 2018.
+- `--no-deps` stays, because ufo2ft names cffsubr and booleanOperations, which cannot install there. `setup/android_check.py` makes up for it: after Gradle it reads, from the ELF files in the APK, which libraries each one asks for, and the build stops when neither the APK nor Android has one. Run on the published 0.22.1 APK it names both missing libraries.
+- libffi's wheel carries `LICENSE-BUILDTOOLS`, the GPL text for the scripts libffi is built with. None of those scripts ship, so the notices leave that file out, and `notices_android.py` names the licences of the two wheels, whose metadata has none.
+
 ## FormMark for Android, FormPDF's frame · 0.17.0 (everything under android/, ../setup/build_android, ../setup/android_wheels.py, ../setup/android_binaries.py, ../setup/notices_android.py)
 
 The suite's contracts C5 and C9. FormPDF's shell as the family carries it (AGP 8.13.2, Kotlin 2.2.21, Chaquopy 17.2.0, Gradle 8.14.3, Python 3.13, Java 17, minSdk 34, targetSdk and compileSdk 35, arm64-v8a only), with FormMark's names, launcher icons cut from `assets/app-icon/formmark_icon_dark.png`, and its own file types: OTF, TTF, WOFF, WOFF2 (opened as a new project through `project.open`) and SVG (read by the shell, at most 2 MB, and imported into the open icon set). Only `content:` addresses are taken, copied into `FormMark/Inbox` with a size cap; a `file:` address is refused.

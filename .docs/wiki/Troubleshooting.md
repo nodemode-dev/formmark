@@ -15,6 +15,8 @@ Known problems and their fixes, from the CHANGELOG, the HASHOUT logs and the And
 | A static build coloured every master like the first | fixed in v0.18.0 | update |
 | A kerning exception set to 0 fell back to the group value | fixed in v0.18.0 | update |
 | Menus were crowded under Edit | fixed in v0.17.2: commands moved to Font, File and Help | update |
+| On Android: "FormMark could not start its engine", with `libjpeg_chaquopy.so` not found | releases before v0.23.2 left two libraries out of the app | update to v0.23.2 or newer |
+| `setup/build_android` stops with "is not in the APK" | a package loads a native library that `backend/requirements_android.txt` does not list | add the `chaquopy-*` package that carries it, see [[Android]] |
 | On Android: removing overlaps, path booleans, stroke outlining, CFF hinting or `.glyphs` import says it is not available | their compiled packages have no Android build | use the desktop app; Android font builds keep overlaps and skip CFF subroutinisation, with a note in the build result |
 | On Android: a saved project is not in the Files app | File > Save writes the `.fmark` folder into the app's own storage; only build and export results have Save to this device | a known gap, see [[Android]] |
 | CI fails on `agents check` | the catalogue, a skill or the vendored dock changed without a sync | `./formmark agents sync`, then commit what it wrote |

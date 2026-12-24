@@ -12,7 +12,7 @@ FormMark for Android (new in v0.17.0) is the same window and engine as the deskt
 | `android/app/src/main/java/ai/nodemode/formmark/SecretKey.kt`, `android/app/src/main/java/ai/nodemode/formmark/Termux.kt`, `android/app/src/main/java/ai/nodemode/formmark/EngineProvider.kt` | The family's shared files, unchanged except the package line |
 | `android/app/src/main/AndroidManifest.xml` | VIEW and SEND for OTF, TTF, WOFF, WOFF2 and SVG, Termux's run-command permission |
 | `backend/formmark_android.py`, `backend/requirements_android.txt` | The engine's Android entry and its packages |
-| `setup/build_android`, `setup/android_wheels.py`, `setup/android_binaries.py`, `setup/notices_android.py` | The build, pydantic-core for Android, ttfautohint from formai-binaries into jniLibs, the notices |
+| `setup/build_android`, `setup/android_wheels.py`, `setup/android_binaries.py`, `setup/notices_android.py`, `setup/android_check.py` | The build, pydantic-core for Android, ttfautohint from formai-binaries into jniLibs, the notices, the check of the APK's libraries |
 | `frontend/src/ui/android.ts` | The window's side: `saveToDevice`, `saveFolderToDevice`, `shareFromDevice`, opening shared fonts and SVGs, the form factor |
 | `frontend/src/ui/termux.ts` | The dock's Termux tab |
 | `android/README.md`, `android/HASHOUT_LOG.md` | The Android notes and decisions |
@@ -23,7 +23,7 @@ FormMark for Android (new in v0.17.0) is the same window and engine as the deskt
 setup/build_android
 ```
 
-It writes release-dist/formmark-VERSION-android-arm64.apk. It needs Java 17, the Android SDK (`ANDROID_SDK_ROOT`), Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target; it installs NDK 28.2.13676358 unless `NDK_HOME` names one. The steps: the window, pydantic-core for Android, ttfautohint from formai-binaries' `aarch64-linux-android` release, the engine, window and demo projects staged for Chaquopy, the notices, then Gradle. If formai-binaries has no Android ttfautohint yet the build stops and says so; `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without it. The APK is signed with the family's release key when `FORMAI_ANDROID_KEYSTORE`, `FORMAI_ANDROID_KEYSTORE_PASSWORD`, `FORMAI_ANDROID_KEY_ALIAS` and `FORMAI_ANDROID_KEY_PASSWORD` are set (`FORMPDF_ANDROID_*` as fallbacks), with the debug key otherwise.
+It writes release-dist/formmark-VERSION-android-arm64.apk. It needs Java 17, the Android SDK (`ANDROID_SDK_ROOT`), Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target; it installs NDK 28.2.13676358 unless `NDK_HOME` names one. The steps: the window, pydantic-core for Android, ttfautohint from formai-binaries' `aarch64-linux-android` release, the engine, window and demo projects staged for Chaquopy, the notices, Gradle, then `setup/android_check.py`, which stops the build when a library in the APK needs one that neither the APK nor Android has. If formai-binaries has no Android ttfautohint yet the build stops and says so; `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without it. The APK is signed with the family's release key when `FORMAI_ANDROID_KEYSTORE`, `FORMAI_ANDROID_KEYSTORE_PASSWORD`, `FORMAI_ANDROID_KEY_ALIAS` and `FORMAI_ANDROID_KEY_PASSWORD` are set (`FORMPDF_ANDROID_*` as fallbacks), with the debug key otherwise.
 
 For releases, formcompiler's experimental `android` extra runs `setup/build_android "$FORMCOMPILER_VERSION"` on ubuntu-24.04 and uploads the APK ([[Releasing]]). It is a heavy build: run it under the shared build lock on a shared machine.
 

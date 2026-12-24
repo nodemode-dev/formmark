@@ -19,6 +19,8 @@ attrs==26.1.0
 ufo2ft==3.11.0
 fontMath==0.11.0
 pillow==11.0.0
+chaquopy-libjpeg==1.5.3
 cryptography==42.0.8
 cffi==1.17.1
+chaquopy-libffi==3.3
 pycparser==2.22

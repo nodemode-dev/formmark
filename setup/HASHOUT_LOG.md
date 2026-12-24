@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The Android build stops when the APK lacks a library · 0.23.2 (android_check.py, build_android, notices_android.py)
+
+The reasons are in `android/HASHOUT_LOG.md`. `android_check.py` reads the ELF dynamic section with `struct` alone, so it needs no NDK tool and runs on any APK, a published one too. `SYSTEM` is the list of libraries Android offers to apps; a library in `UNUSED` is one FormMark never loads, with the reason beside it.
+
 ## One MCP command, declared in the manifest · 0.21.0 (../formmark, ../formmark.bat, agents.py)
 
 `run mcp` is the family's command. The launchers match exactly the pair and hand it to the engine; `mcp` and `--mcp` stay for good, so the agent files already written on people's computers keep working and `.mcp.json` and its siblings still say `mcp`. `agents sync` writes `mcp.launch` into the manifest from the code: the folder Tauri bundles, the name the freeze gives the engine, and the `engine_start.prepare()` call; `agents check` fails when one of them goes missing.

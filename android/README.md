@@ -11,7 +11,9 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 setup/build_android            # release-dist/formmark-<version>-android-arm64.apk
 ```
 
-It needs Java 17, the Android SDK, Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target; the NDK (28.2.13676358) is installed by the script unless `NDK_HOME` names one. The steps: the window (`npm run build`), pydantic-core built for Android (`setup/android_wheels.py`), ttfautohint from formai-binaries' `aarch64-linux-android` release into `jniLibs` (`setup/android_binaries.py`), the engine, the window and the demo projects staged for Chaquopy, the notices (`setup/notices_android.py`), then Gradle.
+It needs Java 17, the Android SDK, Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target; the NDK (28.2.13676358) is installed by the script unless `NDK_HOME` names one. The steps: the window (`npm run build`), pydantic-core built for Android (`setup/android_wheels.py`), ttfautohint from formai-binaries' `aarch64-linux-android` release into `jniLibs` (`setup/android_binaries.py`), the engine, the window and the demo projects staged for Chaquopy, the notices (`setup/notices_android.py`), Gradle, then a check that every library in the APK has the libraries it needs (`setup/android_check.py`).
+
+Packages: `backend/requirements_android.txt` is installed with `--no-deps`, so it lists everything, including the `chaquopy-*` packages with the native libraries another package loads (libjpeg for Pillow, libffi for cffi). When one is missing the build stops and names it. `python3 setup/android_check.py FILE.apk` checks any APK.
 
 ttfautohint: while formai-binaries publishes no Android release of `ttfautohint-<release>`, the build stops with "formai-binaries has no aarch64-linux-android release of ttfautohint yet; publish it first". `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without it, and TrueType hinting then says it is not in this build.
 

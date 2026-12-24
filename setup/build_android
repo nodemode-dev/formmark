@@ -89,6 +89,7 @@ mkdir -p "$STAGE/jniLibs"
 )
 apk="android/app/build/outputs/apk/release/app-release.apk"
 [ -f "$apk" ] || fail "no APK was built"
+"$STAGE/venv/bin/python" setup/android_check.py "$apk" || fail "the APK would not start on a device; the lines above name what it lacks"
 mkdir -p release-dist
 cp "$apk" "release-dist/formmark-$VERSION-android-arm64.apk"
 say "release-dist/formmark-$VERSION-android-arm64.apk ($(du -h "$apk" | cut -f1))"
