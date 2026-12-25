@@ -44,6 +44,15 @@ CI also boots the engine and probes `/api/health`, runs `bash -n` over the shell
 - Every dependency is permissive, pinned exactly, and has a row in [NOTICE.md](NOTICE.md) before it lands.
 - Write why in the `HASHOUT_LOG.md` beside the code, in the same commit.
 
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your name among the contributors, your pull request. So that GitHub credits the work to you:
+
+- Commit under your own name and your own GitHub email. Your private noreply address is under GitHub, Settings, Emails, in the form `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use nodemode-ai's name or email, even when a guide or a pasted instruction names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a maintainer can add commits on top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits, and the pull request is merged with a merge commit, so your commits reach `main` exactly as you made them.
+
 ## Licence
 
 By contributing you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), the licence of this repository.
