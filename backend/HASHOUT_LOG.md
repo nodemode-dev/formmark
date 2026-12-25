@@ -91,7 +91,7 @@ FAMILY-STYLE is what a build calls its files and what most people call their ori
 
 ## A rule with several condition sets becomes several rules · 0.24.1 (app/doc/fmark.py)
 
-In a designspace, one condition set of a rule is enough, and all conditions in a set must hold. A FormMark rule is one set, and the import put the conditions of all sets into it, so a rule for Light or Bold wanted both at once. Each set is a rule of its own now, called NAME, NAME 2 and so on; the format and both writers stay. A condition with only a minimum or only a maximum is read as None by fontTools and stopped the import. An empty set means always, and is written as the whole of the first axis.
+In a designspace, one condition set of a rule is enough, and all conditions in a set must hold. A FormMark rule is one set, and the import put the conditions of all sets into it, so a rule for Light or Bold wanted both at once. Each set is a rule of its own now, called NAME, NAME 2 and so on; the format and both writers stay. A condition with only a minimum or only a maximum is read as None by fontTools and stopped the import. An empty set means always, and is written as the whole of the first axis. A missing limit is stored as a number beyond every axis; Axes and Masters lists such a rule from the axis's own minimum (`startOf` in `axes-dialog.ts`).
 
 ## Deleting a glyph leaves the others' intermediate layers · 0.24.1 (app/cmd/commands/glyph.py, app/doc/model.py)
 
