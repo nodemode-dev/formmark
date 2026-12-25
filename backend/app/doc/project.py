@@ -43,6 +43,7 @@ class Project:
         self.path: str | None = None
         self.revision = 0
         self.saved_revision = 0
+        self.opened = 0
         self.undo_stack: list[tuple[str, list]] = []
         self.redo_stack: list[tuple[str, list]] = []
         self._touched: dict | None = None
@@ -211,6 +212,7 @@ class Project:
             self.undo_stack.clear()
             self.redo_stack.clear()
             self.revision += 1
+            self.opened = self.revision
             self.saved_revision = self.revision if saved else -1
             self.restored = False
             if path and saved:

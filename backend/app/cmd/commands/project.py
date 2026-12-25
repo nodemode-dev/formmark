@@ -21,6 +21,11 @@ def _where(path: str) -> Path:
     return Path(text).expanduser()
 
 
+def _still_open(doc, revision: int | None) -> None:
+    if revision is not None and not doc.opened <= revision <= doc.revision:
+        raise CommandError("%s is not the project that was packed at revision %d, so it was not saved." % (doc.data["name"], revision))
+
+
 def other_project(doc, where: Path) -> str:
     fmark.put_back(where)
     if not (where / fmark.MANIFEST).is_file():
@@ -121,6 +126,7 @@ def open_(doc, path: str, cubic: bool = False, discard: bool = False) -> dict:
 )
 def save(doc, revision: int | None = None) -> dict:
     data = doc.need()
+    _still_open(doc, revision)
     if not doc.path:
         raise CommandError("%s has not been saved yet: use project.save_as with a folder path." % data["name"])
     where = fmark.save(data, Path(doc.path))
@@ -140,6 +146,7 @@ def save(doc, revision: int | None = None) -> dict:
 )
 def save_as(doc, path: str, replace: bool = False, revision: int | None = None) -> dict:
     data = doc.need()
+    _still_open(doc, revision)
     where = fmark.place(_where(path).resolve())
     taken = other_project(doc, where)
     if taken and not replace:

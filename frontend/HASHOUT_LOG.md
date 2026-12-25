@@ -4,7 +4,7 @@ Why the window is the way it is. Newest entry first.
 
 ## On Android a save counts for the revision that was written · 0.24.1 (src/ui/android.ts, ../backend/app/doc/project.py, ../backend/app/cmd/commands/project.py)
 
-Pack, write and `project.save` are three steps, and the write can take seconds in a cloud folder. A change made meanwhile, by hand or by an agent, was marked as saved without being in the person's file. `project.pack` answers the revision it holds, and `project.save` and `project.save_as` take it, so later changes stay unsaved. The window writes again when there are some, three rounds at most, and then says that the file is behind and answers false, so nothing is opened over them.
+Pack, write and `project.save` are three steps, and the write can take seconds in a cloud folder. A change made meanwhile, by hand or by an agent, was marked as saved without being in the person's file. `project.pack` answers the revision it holds, and `project.save` and `project.save_as` take it, so later changes stay unsaved. The window writes again when there are some, three rounds at most, and then says that the file is behind and answers false, so nothing is opened over them. The engine refuses a revision from before the open project was opened: when another file was opened during a slow write, that one was saved in the first one's place and tied to its file.
 
 ## Names from a file are text, and the window from source has the engine's policy · 0.24.1 (vite.config.ts, src/ui/font/font-view.ts, src/ui/font/kern-table.ts, src/ui/canvas/icon-panel.ts, src/ui/canvas/colour-panel.ts, src/ui/library.ts)
 
