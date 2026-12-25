@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A batch keeps every result, and never replaces what it reads · 0.24.1 (app/export/batch.py, app/cmd/commands/batch.py)
+
+`_place` knew the names of one row only, and deleted whatever lay at a target. Two versions of a family in one batch left one file, and a UFO exported into its own folder was replaced by the copy without its other layers and data.
+
+- `_targets` plans a row against `taken`, the paths of the whole job, and numbers a repeat. UFO sources and icon fonts refer to each other by name, so a repeat of those goes into a folder of its own with the names unchanged. A refused row takes its names too, or the next question would not name the file that comes after it.
+- `_refusals` keeps a row whole: when one target is taken, none of its files is written. `_origins` holds the files the batch reads, by path and by file number, so another spelling or a link does not get past it; `overwrite` does not either.
+- A place that cannot be written fails its row and no longer the rest of the batch.
+
 ## A build never writes over a file in the person's folder unasked · 0.24.1 (app/cmd/commands/build.py, app/cmd/commands/sourcefiles.py, app/cmd/commands/sfd_bdf_eot.py, app/export/sourcefiles.py, app/export/sfd.py, app/build/fonts.py)
 
 FAMILY-STYLE is what a build calls its files and what most people call their originals. An imported font built into its own folder was replaced, without the kerning, layers and data FormMark does not hold.

@@ -10,6 +10,8 @@ Save As offers the open project's own path or name each time it opens. It kept t
 
 Build Font asks once for each command it runs, not once for all: the first question names the OTFs, and a yes to those must not also replace a UFO of the same name that nobody mentioned. On Android `overwrite` is hidden in the command form, since every build there goes into a new folder.
 
+Batch Export (src/ui/batch-export.ts) runs in the background, so it can only ask when it is done: `offer` lists the files that were kept and runs the same batch again. It asks when the dialog is open, or when it is opened next, and only for a batch this dialog started.
+
 ## On Android nothing asks for a path, and nothing is said to be saved before it is · 0.24.0 (src/io/device.ts, src/io/host.ts, src/ui/android.ts, src/ui/ready-files.ts, src/ui/param-places.ts, src/ui/param-form.ts, src/ui/run.ts, src/ui/project-dialogs.ts, src/ui/batch-export.ts, src/ui/library.ts, src/ui/scripting.ts, src/ui/actions.ts, src/ui/font/build-dialog.ts, src/ui/font/compare-fonts.ts, src/ui/font/axes-dialog.ts, src/ui/command-palette.ts)
 
 - **`device.ts` is the one place that talks to the shell.** `ask` gives a call a token and waits for its answer; `answer` reads JSON and shows an `error`. There is no time limit: a save sheet can stay open for as long as the person likes. `host.ts` keeps the names the dialogs already used (`pickFont`, `pickFolder`) and sends them to Tauri or to the shell, and `canAsk` replaces the tests for the desktop app that hid Choose on Android.

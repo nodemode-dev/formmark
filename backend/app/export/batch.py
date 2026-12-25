@@ -8,6 +8,8 @@ import threading
 import time
 from pathlib import Path
 
+from fontTools.designspaceLib import DesignSpaceDocument
+
 from app.build import fonts, iconfont, jobs, validate
 from app.core import config
 from app.doc import events, fmark
@@ -396,26 +398,82 @@ def _final_name(kind: str, src: Path, profile: dict, tokens: dict) -> str | None
     return render(profile["naming"], values) + suffix
 
 
-def _place(made: list, profile: dict, tokens: dict, dest: Path) -> list:
-    dest.mkdir(parents=True, exist_ok=True)
-    used, out = set(), []
+def _key(path: Path) -> str:
+    return os.path.abspath(path).lower()
+
+
+def _targets(made: list, profile: dict, tokens: dict, dest: Path, taken: set) -> tuple:
+    out, notes, linked = [], [], {}
     for kind, src in made:
-        name = _final_name(kind, src, profile, tokens) or src.name
-        base, ext = (name[: -len(src.suffix)], src.suffix) if src.suffix and name.endswith(src.suffix) else (name, "")
-        n = 2
-        while name.lower() in used:
-            name = "%s-%d%s" % (base, n, ext)
-            n += 1
-        used.add(name.lower())
-        target = dest / name
-        if target.is_dir():
-            shutil.rmtree(target)
-        elif target.exists():
-            target.unlink()
-        shutil.move(str(src), str(target))
+        name = _final_name(kind, src, profile, tokens)
+        if name is None:
+            if kind not in linked:
+                folder, n = dest, 2
+                while any(_key(folder / s.name) in taken for k, s in made if k == kind):
+                    folder, n = dest / ("%s-%d" % (tokens["family"], n)), n + 1
+                linked[kind] = folder
+                if folder != dest:
+                    notes.append("%s in the folder %s, because this batch already uses the file names" % ({"ufo": "The UFO sources are", "iconfont": "The icon font is"}[kind], folder.name))
+            target = linked[kind] / src.name
+        else:
+            base, ext = (name[: -len(src.suffix)], src.suffix) if src.suffix and name.endswith(src.suffix) else (name, "")
+            target, n = dest / name, 2
+            while _key(target) in taken:
+                target, n = dest / ("%s-%d%s" % (base, n, ext)), n + 1
+            if target.name != name:
+                notes.append("%s has a number, because this batch already uses the name %s" % (target.name, name))
+        taken.add(_key(target))
+        out.append((kind, src, target))
+    return out, notes
+
+
+def _marks(path: Path) -> set:
+    marks = {os.path.normcase(os.path.realpath(path))}
+    try:
+        found = os.stat(path)
+    except OSError:
+        return marks
+    return marks | {(found.st_dev, found.st_ino)}
+
+
+def _origins(sources: list) -> set:
+    marks = set()
+    for path in (Path(s["path"]).expanduser() for s in sources if s.get("path")):
+        marks |= _marks(path)
+        if path.suffix.lower() == ".designspace":
+            try:
+                marks = marks.union(*(_marks(Path(s.path)) for s in DesignSpaceDocument.fromfile(str(path)).sources if s.path))
+            except Exception:
+                continue
+    return marks
+
+
+def _refusals(targets: list, dest: Path, origins: set, overwrite: bool) -> tuple:
+    own = [t for _, _, t in targets if origins & _marks(t)]
+    kept = [] if overwrite else [t for _, _, t in targets if t not in own and os.path.lexists(t)]
+    errors = []
+    if own:
+        errors.append("Nothing was written: it would replace %s in %s, which this batch reads. Choose another destination or file naming." % (fmark.listed([t.name for t in own]), dest))
+    if kept:
+        errors.append("Nothing was written: %s already has %s." % (dest, fmark.listed([os.path.relpath(t, dest) for t in kept])))
+    return errors, [str(t) for t in kept]
+
+
+def _place(targets: list) -> tuple:
+    out = []
+    for kind, src, target in targets:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.is_dir():
+                shutil.rmtree(target)
+            elif target.exists():
+                target.unlink()
+            shutil.move(str(src), str(target))
+        except OSError as exc:
+            return out, ["%s could not be written: %s" % (target, exc.strerror or exc)]
         ok, note = _opens(target)
-        out.append({"path": str(target), "name": name, "kind": kind, "ok": ok, "note": note})
-    return out
+        out.append({"path": str(target), "name": target.name, "kind": kind, "ok": ok, "note": note})
+    return out, []
 
 
 _lock = threading.Lock()
@@ -450,7 +508,7 @@ def _row(i: int, **kw) -> None:
         _job["rows"][i].update(kw)
 
 
-def start(sources: list, profiles: list, override: str) -> dict:
+def start(sources: list, profiles: list, override: str, overwrite: bool = False) -> dict:
     if not sources:
         raise ProfileError("Give files to export, or include the open project.")
     if len(sources) > SOURCES_MAX:
@@ -462,7 +520,7 @@ def start(sources: list, profiles: list, override: str) -> dict:
             raise ProfileError("A batch export is running; cancel it or wait for it to finish.")
         if jobs.state()["running"]:
             raise ProfileError("A %s is running; FormMark builds one thing at a time." % jobs.state()["running"])
-        rows = [{"source": s["label"], "path": s.get("path") or "", "profile": p["name"], "status": "waiting", "files": [], "notes": [], "errors": [], "folder": ""}
+        rows = [{"source": s["label"], "path": s.get("path") or "", "profile": p["name"], "status": "waiting", "files": [], "kept": [], "notes": [], "errors": [], "folder": ""}
                 for s in sources for p in profiles]
         job_id = "batch-%d" % int(time.time() * 1000)
         _cancel.clear()
@@ -471,7 +529,7 @@ def start(sources: list, profiles: list, override: str) -> dict:
                     profiles=[p["name"] for p in profiles], base="")
     base = Path(config.data_dir()) / "builds" / ("Batch-%s" % time.strftime("%Y%m%d-%H%M%S"))
     _set(base=str(base))
-    threading.Thread(target=_thread, args=(sources, profiles, override, base), name="formmark-batch", daemon=True).start()
+    threading.Thread(target=_thread, args=(sources, profiles, override, base, overwrite), name="formmark-batch", daemon=True).start()
     _publish()
     return state()
 
@@ -493,9 +551,9 @@ def _step(text: str) -> None:
     _publish()
 
 
-def _thread(sources: list, profiles: list, override: str, base: Path) -> None:
+def _thread(sources: list, profiles: list, override: str, base: Path, overwrite: bool) -> None:
     try:
-        jobs.run("batch export", lambda progress: _work(sources, profiles, override, base))
+        jobs.run("batch export", lambda progress: _work(sources, profiles, override, base, overwrite))
     except Cancelled:
         pass
     except jobs.Busy as exc:
@@ -519,8 +577,10 @@ def _thread(sources: list, profiles: list, override: str, base: Path) -> None:
         _publish(final=True)
 
 
-def _work(sources: list, profiles: list, override: str, base: Path) -> dict:
+def _work(sources: list, profiles: list, override: str, base: Path, overwrite: bool) -> dict:
     index = 0
+    taken: set = set()
+    origins = _origins(sources)
     for s in sources:
         rows = range(index, index + len(profiles))
         index += len(profiles)
@@ -529,7 +589,7 @@ def _work(sources: list, profiles: list, override: str, base: Path) -> dict:
         if data is None:
             try:
                 data, _ = fmark.load(Path(s["path"]))
-            except ModelError as exc:
+            except (ModelError, OSError) as exc:
                 for i in rows:
                     _row(i, status="failed", errors=[str(exc)])
                 with _lock:
@@ -544,10 +604,14 @@ def _work(sources: list, profiles: list, override: str, base: Path) -> dict:
                 made, notes, errors = _outputs(data, profile, Path(tmp), _step)
                 if _cancel.is_set():
                     raise Cancelled()
-                files = _place(made, profile, tokens, dest) if made else []
+                targets, named = _targets(made, profile, tokens, dest, taken)
+                refused, kept = _refusals(targets, dest, origins, overwrite)
+                files, unwritten = ([], []) if refused else _place(targets)
+            notes += named if files else []
+            errors += refused + unwritten
             bad = [f for f in files if not f["ok"]]
             errors += ["%s did not open again: %s" % (f["name"], f["note"]) for f in bad]
-            _row(i, status="done" if not errors else ("partial" if files else "failed"), files=files, notes=notes[:40], errors=errors[:20], folder=str(dest))
+            _row(i, status="done" if not errors else ("partial" if files else "failed"), files=files, kept=kept, notes=notes[:40], errors=errors[:20], folder=str(dest))
             with _lock:
                 _job["done"] += 1
             _publish()

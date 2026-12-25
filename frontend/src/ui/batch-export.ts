@@ -3,6 +3,7 @@ import { outbox } from '../io/device';
 import { canAsk, host, inDesktop } from '../io/host';
 import { live } from '../io/live';
 import { nameOf, onAndroid, systemPlaces } from './android';
+import { askFirst } from './ask';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setAttr, setDisabled, setHidden, setText } from './dom';
@@ -15,7 +16,8 @@ interface Profile {
   instances: string | string[]; bdfSizes: number[]; glyphsVersion: number; prefix: string;
 }
 interface FileRow { path: string; name: string; kind: string; ok: boolean; note: string }
-interface Row { source: string; path: string; profile: string; status: string; files: FileRow[]; notes: string[]; errors: string[]; folder: string }
+interface Row { source: string; path: string; profile: string; status: string; files: FileRow[]; kept: string[]; notes: string[]; errors: string[]; folder: string }
+interface Asked { profiles: string; files: string; project: boolean }
 interface Job { id: string; running: boolean; done?: number; total?: number; stage?: string; rows?: Row[]; cancelled?: boolean }
 
 const OUTPUTS: Array<[string, string]> = [['otf', 'OTF'], ['ttf', 'TTF'], ['woff', 'WOFF'], ['woff2', 'WOFF2'], ['variable', 'Variable TTF'], ['cff2', 'Variable OTF (CFF2)'],
@@ -207,11 +209,16 @@ class BatchDialog extends Dialog {
     const files = this.v('bfiles');
     const project = this.on('bproject');
     if (!project && !files) { setText(q(this.body, '.ui-batch-stage'), 'Tick the open project or give files to export.'); return; }
+    await this.start({ profiles: [...this.ticked].join(', '), files, project }, systemPlaces());
+  }
+
+  private async start(asked: Asked, overwrite: boolean): Promise<void> {
     this.runBtn.disabled = true;
     try {
       this.outFolder = systemPlaces() ? await outbox('FormMark export') : '';
-      const r = await api.run('export.batch', { profiles: [...this.ticked].join(', '), files, project, ...(this.outFolder ? { folder: `${this.outFolder}/{profile}/{family}` } : {}) }) as { result: Job };
+      const r = await api.run('export.batch', { ...asked, overwrite, ...(this.outFolder ? { folder: `${this.outFolder}/{profile}/{family}` } : {}) }) as { result: Job };
       this.shown = -1;
+      this.waiting = overwrite ? null : { id: r.result.id, asked };
       this.take(r.result);
     } catch (err) { setText(q(this.body, '.ui-batch-stage'), err instanceof Error ? err.message : 'The batch did not start.'); noticeError(err); }
     this.paintRun();
@@ -256,8 +263,19 @@ class BatchDialog extends Dialog {
       notice(job.cancelled ? `Batch export cancelled: ${done} of ${job.rows.length} finished, ${files} files written.` : `Batch export finished: ${done} of ${job.rows.length} done, ${files} files written.`, job.cancelled || done < job.rows.length ? 'info' : 'ok');
       if (this.outFolder && files) showReady('Batch Export', { folder: this.outFolder, files: job.rows.flatMap((r) => r.files.map((f) => f.path)) });
     }
+    if (!job.running && this.isOpen && this.waiting?.id === job.id) void this.offer(job, this.waiting.asked);
   }
 
+  private async offer(job: Job, asked: Asked): Promise<void> {
+    this.waiting = null;
+    const kept = [...new Set((job.rows ?? []).flatMap((r) => r.kept))];
+    if (!kept.length || job.cancelled) return;
+    const names = kept.slice(0, 6).map(nameOf).join(', ') + (kept.length > 6 ? ` and ${kept.length - 6} more` : '');
+    const text = `${kept.length === 1 ? 'A file was already there and was kept' : `${kept.length} files were already there and were kept`}: ${names}. Run the batch again and replace ${kept.length === 1 ? 'it' : 'them'}? This cannot be undone.`;
+    if (await askFirst('Replace what is there?', text, 'Replace')) await this.start(asked, true);
+  }
+
+  private waiting: { id: string; asked: Asked } | null = null;
   private outFolder = '';
   private reported = '';
 

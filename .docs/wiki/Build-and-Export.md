@@ -50,6 +50,10 @@ Set sizes, scales, a prefix and suffix, the naming case and a colour; export at 
 
 In the icon library, **Add to basket** collects icons from any set. Export the basket from Export Icons with From set to The export basket. Icons whose licence asks for credit are listed in a CREDITS.txt beside the files.
 
+## Batch export
+
+File, Batch Export runs saved export profiles over the open project and a list of files. It never replaces a file it reads. When a destination already has files of the same names, nothing of that row is written, and at the end FormMark names them and asks whether to run again and replace them. Two versions of one family in the same batch both stay: the later one gets a number in its file names, such as `Inter-Regular-2.ttf`, and its UFO sources or icon font a folder of their own, such as `Inter-2`.
+
 ## For agents
 
 The commands are `build.validate`, `build.hinters`, `build.font`, `build.iconfont`, `build.verify`, `build.install`, `build.uninstall`, `export.icons`, `export.basket`, `export.presets` and `export.preset`. See [[Agents-and-MCP]].
