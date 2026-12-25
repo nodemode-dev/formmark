@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Names from a file are text, and the window from source has the engine's policy · 0.24.1 (vite.config.ts, src/ui/font/font-view.ts, src/ui/font/kern-table.ts, src/ui/canvas/icon-panel.ts, src/ui/canvas/colour-panel.ts, src/ui/library.ts)
+
+A UFO may name a glyph anything, so names, marks and palette colours go through `escapeHtml` before they reach a template. The built window gets its Content-Security-Policy from the engine; the Vite server sent none. A small plugin now writes the same policy as the first tag of the head, only when serving, with the hash of the inline script taken from the page as it is sent, so an edit to `index.html` needs no restart. Vite's client connects and reloads under it.
+
 ## Unsaved work is asked about wherever it can be lost · 0.24.1 (src/ui/keep-changes.ts, src/ui/project-dialogs.ts, src/ui/open-from-system.ts, src/ui/android.ts, src/ui/run.ts)
 
 Only Android asked. On a computer a double-clicked project was refused with a sentence written for agents and then forgotten, Close Project had no way to close without saving, and Revert to Saved dropped everything, the undo list too, at one click.

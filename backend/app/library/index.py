@@ -8,12 +8,14 @@ from pathlib import Path
 
 from app.core import config
 from app.doc.model import ModelError
+from app.library import markup
 
 CORPUS = Path(__file__).resolve().parent / "corpus"
 DB_NAME = "library.sqlite"
 BACKUPS = "library-backups"
 BACKUP_KEEP = 10
 BACKUP_EVERY = 24 * 3600
+MARKUP = "1"
 PAGE_MAX = 500
 RECENT_MAX = 20
 FIELDS = {"set", "tag", "style", "category", "licence", "license", "name", "starred", "group", "format"}
@@ -68,11 +70,29 @@ def db() -> sqlite3.Connection:
         c.execute("pragma synchronous=normal")
         c.executescript(SCHEMA)
         c.create_function("regexp", 2, _regexp, deterministic=True)
+        _clean_imports(c)
         _conn.clear()
         _conn[str(path)] = c
         _register_corpus(c)
         _backup_if_due(c)
     return c
+
+
+def _clean_imports(c) -> None:
+    done = c.execute("select value from meta where key = 'markup'").fetchone()
+    if done and done["value"] == MARKUP:
+        return
+    rows = c.execute("select id, body from icons where format = 'svg' and set_id in (select id from sets where kind = 'import')").fetchall()
+    fresh = [(markup.clean_body(r["body"]), r["id"]) for r in rows]
+    c.execute("begin immediate")
+    try:
+        c.executemany("update icons set body = ? where id = ?", fresh)
+        c.execute("update icons set geo = null, sig = null where sig is not null")
+        c.execute("insert into meta(key, value) values ('markup', ?) on conflict(key) do update set value = excluded.value", (MARKUP,))
+        c.execute("commit")
+    except Exception:
+        c.execute("rollback")
+        raise
 
 
 def _register_corpus(c) -> None:

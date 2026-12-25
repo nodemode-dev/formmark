@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { defineConfig, type Plugin } from 'vite';
 
 const FRONTEND_PORT = 5440;
 const BACKEND_PORT = Number(process.env.FORMMARK_PORT) || 8440;
@@ -16,9 +17,35 @@ const proxy = {
   },
 };
 
+const policy: Plugin = {
+  name: 'formmark-policy',
+  apply: 'serve',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => {
+      const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+      const content = [
+        "default-src 'self'",
+        `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`,
+        "style-src-elem 'self' 'unsafe-inline'",
+        "style-src-attr 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data: blob:",
+        `connect-src 'self' ws://localhost:${FRONTEND_PORT} ws://127.0.0.1:${FRONTEND_PORT} ipc: http://ipc.localhost`,
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+      ].join('; ');
+      return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
+    },
+  },
+};
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',
+  plugins: [policy],
   server: {
     port: FRONTEND_PORT,
     host: false,

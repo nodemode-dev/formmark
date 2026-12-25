@@ -2,6 +2,17 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## An imported library icon is only its drawing · 0.24.1 (app/library/markup.py, app/library/imports.py, app/library/index.py, app/doc/svgsource.py)
+
+The window puts an icon's markup into its own page, where class rules and ids count for everything on it.
+
+- `markup.clean` keeps a list of drawing elements and drops the rest, with class, event, data and foreign attributes, outside links, and style properties that are not SVG's. Class rules are written onto the elements first (`svgstyle.inline`), so two files with their own `.cls-1` keep their own colours.
+- Ids that nothing refers to are dropped. The others are numbered behind a hash of the content, so equal ids in two icons no longer meet and the same icon shown twice does.
+- Nothing is cut with regular expressions any more: elements lose their namespace before they are written, so editor attributes no longer leave a prefix behind that made the icon unreadable when it was placed in a set.
+- A sprite's symbol keeps its own fill and stroke, like a file's root does.
+- Libraries from before are cleaned once when they are opened (`markup` in `meta`), after a restore too. The shape signatures are dropped at the same time, since the importer reads shapes better now and old and new would not match.
+- `svgsource` took `url("#a")` with quotes for an outside address and removed the paint.
+
 ## SVG import reads fill rules, style sheets, percent sizes and invisible paint · 0.24.1 (app/doc/svgimport.py, app/doc/svgstyle.py, app/doc/paths.py, app/doc/outline.py)
 
 - **Fill rules.** Fonts and the canvas fill nonzero, so an even-odd shape is turned into contours that fill the same way nonzero. `paths.settle_winding` first tries the contours as they are, then with their directions set by nesting, and compares the filled area with Skia's even-odd result; only shapes that cross themselves take Skia's points. It runs Skia on coordinates 100 times larger, because `from_skia` rounds to 0.01 and an SVG unit is about 40 font units.

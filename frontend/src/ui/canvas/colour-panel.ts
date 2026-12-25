@@ -1,5 +1,5 @@
 import { api } from '../../io/api';
-import { el, q, setAttr, setHidden, setText } from '../dom';
+import { el, escapeHtml, q, setAttr, setHidden, setText } from '../dom';
 import { icon } from '../icons';
 import { noticeError } from '../notice';
 import { projectStore } from '../project-store';
@@ -285,7 +285,7 @@ export function mountColourPanel(ed: Editor): void {
     const want = pal.join(',');
     if (sel.dataset.opts === want) return;
     sel.dataset.opts = want;
-    sel.replaceChildren(...pal.map((c, k) => el<HTMLOptionElement>(`<option value="${k}">${k} ${c}</option>`)));
+    sel.replaceChildren(...pal.map((c, k) => el<HTMLOptionElement>(`<option value="${k}">${k} ${escapeHtml(c)}</option>`)));
   };
 
   const paintPanel = (): void => {

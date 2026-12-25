@@ -45,7 +45,7 @@ Every icon shows its set's licence, and its link, in the detail pane and in its 
 
 ## Importing
 
-- **Import folder**: every SVG and PNG icon in a folder and its subfolders. Subfolder names and Finder tags become tags. PDF icons are not read yet; export them as SVG first.
+- **Import folder**: every SVG and PNG icon in a folder and its subfolders. Subfolder names and Finder tags become tags. PDF icons are not read yet; export them as SVG first. From an SVG, a sprite's too, only the drawing is kept: scripts, links, outside pictures and editor data are removed.
 - **Import icon font**: an OTF, TTF, WOFF or WOFF2 icon font becomes one icon per character, with its name and codepoint.
 - **Import sprite**: an SVG sprite of `symbol` elements, or a PNG sprite sheet with the cell size after the path.
 - **Add open project**: every drawn icon or glyph of the open project becomes a set you can search beside the others.
