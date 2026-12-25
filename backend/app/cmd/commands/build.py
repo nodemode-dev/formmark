@@ -84,7 +84,8 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
                 notes += r["notes"]
         for fmt, kind in (("variable", "ttf"), ("cff2", "otf")):
             if fmt in want:
-                r = fonts.build_variable(data, out, kind, woff, woff2, progress, cv, svg, varc)
+                web = fmt == "variable" or "variable" not in want
+                r = fonts.build_variable(data, out, kind, woff and web, woff2 and web, progress, cv, svg, varc)
                 files += r["files"]
                 notes += r["notes"]
                 if hinter == "formmark" and fmt == "variable":
