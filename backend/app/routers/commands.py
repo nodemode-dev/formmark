@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
@@ -24,9 +26,12 @@ async def run(body: RunBody) -> dict:
         answer = await run_in_threadpool(runner.run, body.name, body.params)
         actions.note(body.name, body.params)
         return answer
-    except LookupError as exc:
+    except registry.Unknown as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except registry.Exists as exc:
         raise HTTPException(status_code=409, detail={"message": str(exc), "code": "exists", "fact": exc.fact, "param": exc.param})
     except registry.CommandError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logging.getLogger("formmark").exception("%s failed", body.name)
+        raise HTTPException(status_code=500, detail="FormMark could not finish %s because of a fault of its own (%s: %s). The details are in its log." % (body.name, type(exc).__name__, exc))

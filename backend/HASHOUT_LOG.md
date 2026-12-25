@@ -2,6 +2,15 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A file error says which file and why · 0.24.1 (app/cmd/runner.py, app/cmd/registry.py, app/routers/commands.py, app/doc/fmark.py, app/cmd/commands/build.py, app/cmd/commands/library.py)
+
+Only `CommandError` had words. A full disk or a folder without rights came out as "Internal Server Error", and a KeyError as an unknown command, because the route took every LookupError for one.
+
+- `runner` turns an OSError into a CommandError with the path and the system's reason, for the window, the command line and agents alike. Where the error has no path the command's title stands there. `fmark.save` words its own, since the path in the error is its working folder's.
+- `registry.Unknown` is the unknown command and the only 404.
+- Any other exception is a fault in FormMark: it stays a 500 and goes into the log with its trace, and the reply names the command and the error.
+- `_check_manifest` looks at the fields of `formmark.json` before they are used and names the damaged ones.
+
 ## A batch keeps every result, and never replaces what it reads · 0.24.1 (app/export/batch.py, app/cmd/commands/batch.py)
 
 `_place` knew the names of one row only, and deleted whatever lay at a target. Two versions of a family in one batch left one file, and a UFO exported into its own folder was replaced by the copy without its other layers and data.

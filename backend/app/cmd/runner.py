@@ -1,20 +1,35 @@
+import logging
+import os
+
 from app.cmd import registry
 from app.cmd.registry import CommandError
 from app.doc import outline
 from app.doc.model import ModelError
 from app.doc.project import project as document
 
+log = logging.getLogger("formmark")
+
+
+def _said(title: str, exc: OSError) -> str:
+    reason = exc.strerror or str(exc) or type(exc).__name__
+    if isinstance(exc.filename, (str, os.PathLike)) and str(exc.filename):
+        return "%s could not be read or written: %s." % (exc.filename, reason)
+    return "%s did not finish: %s." % (title, reason)
+
 
 def run(name: str, params=None) -> dict:
     entry = registry.resolve(name)
     if entry is None:
-        raise LookupError("There is no command %s. The catalogue lists every command." % name)
+        raise registry.Unknown("There is no command %s. The catalogue lists every command." % name)
     clean = entry.clean(params)
     doc = document()
     try:
         return _run(entry, clean, doc)
     except ModelError as exc:
         raise CommandError(str(exc)) from None
+    except OSError as exc:
+        log.warning("%s: %s", name, exc)
+        raise CommandError(_said(entry.title, exc)) from None
 
 
 def _run(entry, clean: dict, doc) -> dict:
@@ -37,7 +52,7 @@ def run_batch(steps: list, label: str = "") -> dict:
     for i, step in enumerate(steps):
         entry = registry.resolve(step.get("command", ""))
         if entry is None:
-            raise LookupError("Step %d: there is no command %s." % (i + 1, step.get("command")))
+            raise registry.Unknown("Step %d: there is no command %s." % (i + 1, step.get("command")))
         if entry.session or entry.window_only or entry.unlocked:
             raise CommandError("Step %d: %s cannot run in a batch; run it on its own." % (i + 1, entry.name))
         entries.append((entry, entry.clean(step.get("params") or {})))
@@ -51,6 +66,9 @@ def run_batch(steps: list, label: str = "") -> dict:
                 results.append({"command": entry.name, "result": entry.run(d, **clean)})
             except (CommandError, ModelError) as exc:
                 raise CommandError("Step %d (%s): %s Nothing in the batch was changed." % (i + 1, entry.name, exc)) from None
+            except OSError as exc:
+                log.warning("%s: %s", entry.name, exc)
+                raise CommandError("Step %d (%s): %s Nothing in the batch was changed." % (i + 1, entry.name, _said(entry.title, exc))) from None
         return results
 
     try:

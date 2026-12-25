@@ -17,6 +17,7 @@ from app.export import icons as exporter
 FOLDER = Param("folder", "string", "Where to write; a new folder under FormMark's data folder when left out.", False, 1000)
 OVERWRITE = Param("overwrite", "boolean", "true replaces files of the same names that are already in the folder given, which may be the originals; when left out, nothing is written if there are any, and they are named. Ask the person first.", False)
 BASKET = "export-basket.json"
+HEX = re.compile(r"^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 
 def _folder(folder: str, label: str) -> Path:
@@ -196,6 +197,34 @@ def _records(doc, source: str, names: str, master: str, location: str) -> tuple:
     return recs, sf
 
 
+def _whole(value, least: int) -> bool:
+    try:
+        return int(value) >= least
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def _options(text: str, saved: dict) -> dict:
+    try:
+        given = json.loads(text) if text.strip() else {}
+    except ValueError:
+        raise CommandError("options is not JSON.") from None
+    if not isinstance(given, dict):
+        raise CommandError("options is a JSON object, like {\"sizes\": [24, 48]}.")
+    opts = {k: v for k, v in {**saved, **given}.items() if not (k in ("sizes", "scales") and v == [])}
+    if opts.get("case", "kebab") not in exporter.CASES:
+        raise CommandError("case is one of %s." % ", ".join(exporter.CASES))
+    for key in ("sizes", "scales"):
+        if key in opts and not (isinstance(opts[key], list) and all(_whole(v, 1) for v in opts[key])):
+            raise CommandError("%s is a list of whole numbers from 1, like [24, 48]." % key)
+    if "precision" in opts and not _whole(opts["precision"], 0):
+        raise CommandError("precision is a whole number from 0, the decimals of each point.")
+    for key in ("colour", "background"):
+        if opts.get(key) and not HEX.match(str(opts[key])):
+            raise CommandError("%s is a hex colour like #1F2937, not %s." % (key, opts[key]))
+    return opts
+
+
 @command("export.icons", "Export Icons",
          "Export icons as files and code: svg, png, webp, jpg, pdf, ico, icns, xcode, android, adaptive, sfsymbols, ts, react, vue, svelte, sprite and web. From the open project (all icons, or names), the export basket, or library icons. Options set sizes, scales, precision, colour, names and zipping; a saved preset gives them all.",
          params=(Param("formats", "string", "Formats separated by commas; svg when left out.", False, 400), FOLDER,
@@ -214,13 +243,7 @@ def export_icons(doc, formats: str = "svg", folder: str = "", names: str = "", s
         if not p:
             raise CommandError("There is no preset %s." % preset)
         fmts, opts = list(p["formats"]), dict(p["options"])
-    if options:
-        try:
-            opts.update(json.loads(options))
-        except ValueError:
-            raise CommandError("options is not JSON.") from None
-    if opts.get("case", "kebab") not in exporter.CASES:
-        raise CommandError("case is one of %s." % ", ".join(exporter.CASES))
+    opts = _options(options, opts)
     recs, sf = _records(doc, source, names, master, location)
     if not recs:
         raise CommandError("Nothing to export.")
@@ -265,10 +288,7 @@ def export_preset(doc, name: str, formats: str = "svg", options: str = "", remov
         bad = [f for f in fmts if f not in exporter.FORMATS]
         if bad:
             raise CommandError("Unknown formats: %s." % ", ".join(bad))
-        try:
-            opts = json.loads(options) if options else {}
-        except ValueError:
-            raise CommandError("options is not JSON.") from None
+        opts = _options(options, {})
         presets[name] = {"formats": fmts, "options": opts}
     doc.set(("exportPresets",), presets)
     return {"presets": presets}

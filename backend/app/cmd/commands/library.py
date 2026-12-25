@@ -1,4 +1,5 @@
 import re
+from xml.etree.ElementTree import ParseError
 
 from app.cmd.registry import CommandError, Param, command
 from app.library import imports, index
@@ -127,7 +128,10 @@ def import_font(doc, path: str, name: str = "", licence: str = "", group: str = 
                  Param("cell", "integer", "For a PNG sheet, one icon's size in pixels.", False), Param("name", "string", "The set's name.", False, 63), LICENCE, GROUP),
          session=True, destructive=False, idempotent=False)
 def import_sprite(doc, path: str = "", svg: str = "", cell: int = 0, name: str = "", licence: str = "", group: str = "My icons") -> dict:
-    return imports.import_sprite(path, svg, cell, name, licence, group or "My icons")
+    try:
+        return imports.import_sprite(path, svg, cell, name, licence, group or "My icons")
+    except ParseError as exc:
+        raise CommandError("%s is not a well-formed SVG: %s." % (path or "The sprite", exc)) from None
 
 
 @command("library.add_project", "Add Project to Library", "Add every drawn icon or glyph of the open project to the library as a set, so it can be searched beside the others.",

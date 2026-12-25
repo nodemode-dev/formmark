@@ -448,6 +448,33 @@ def _write(project: dict, work: Path) -> None:
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_master(entry) -> bool:
+    return (isinstance(entry, dict) and isinstance(entry.get("file"), str) and isinstance(entry.get("name") or "", str)
+            and isinstance(entry.get("location") or {}, dict) and all(map(_number, (entry.get("location") or {}).values())))
+
+
+def _is_axis(entry) -> bool:
+    pairs = entry.get("map") or [] if isinstance(entry, dict) else None
+    return (isinstance(pairs, list) and {"name", "tag"} <= set(entry) and all(_number(entry.get(k)) for k in ("minimum", "default", "maximum"))
+            and all(isinstance(p, list) and len(p) == 2 and all(map(_number, p)) for p in pairs))
+
+
+def _check_manifest(name: str, manifest: dict) -> None:
+    version = str(manifest.get("version", 0))
+    if version.isdigit() and int(version) > model.FORMAT_VERSION:
+        raise ModelError("%s was saved by a newer FormMark; update FormMark to open it." % name)
+    masters, axes = manifest.get("masters", []), manifest.get("axes") or []
+    wrong = [field for field, right in (
+        ("version", version.isdigit()), ("name", isinstance(manifest.get("name") or "", str)),
+        ("masters", isinstance(masters, list) and all(map(_is_master, masters))), ("axes", isinstance(axes, list) and all(map(_is_axis, axes)))) if not right]
+    if wrong:
+        raise ModelError("The formmark.json of %s is damaged (%s), so the project was not opened." % (name, ", ".join(wrong)))
+
+
 def open_fmark(folder: Path) -> dict:
     folder = Path(folder)
     try:
@@ -456,8 +483,7 @@ def open_fmark(folder: Path) -> dict:
         raise ModelError("%s has no readable formmark.json, so it is not a FormMark project." % folder.name) from None
     if not isinstance(manifest, dict) or manifest.get("format") != model.FORMAT:
         raise ModelError("%s is not a FormMark project." % folder.name)
-    if int(manifest.get("version", 0)) > model.FORMAT_VERSION:
-        raise ModelError("%s was saved by a newer FormMark; update FormMark to open it." % folder.name)
+    _check_manifest(folder.name, manifest)
     fonts = []
     for entry in manifest.get("masters", []):
         path = (folder / entry["file"]).resolve()
