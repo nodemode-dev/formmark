@@ -220,7 +220,7 @@ Ports are FormMark's own and no other Form app uses them; [docs/PORTS.md](docs/P
 The desktop app: `./formmark install-desktop`, then `./formmark desktop dev` to run it or `./build_app` to build and install it.
 
 > [!IMPORTANT]
-> **Status:** Live, 0.20.0. Built and released for macOS, Windows and Linux, and it runs from source on all three; the Android app is built by `setup/build_android`. See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** Live, in the version the badge above names. Built and released for macOS, Windows and Linux, and it runs from source on all three; the Android app is built by `setup/build_android`. See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** read [CLAUDE.md](CLAUDE.md) before changing anything; its laws bind people and agents alike. [CONTRIBUTING.md](CONTRIBUTING.md) says what CI runs, [docs/](docs) how a new app is made from this one and how it is released.
 
