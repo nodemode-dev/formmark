@@ -380,21 +380,28 @@ def remove_set(set_id: str) -> None:
         c.execute("delete from sets where id = ?", (set_id,))
 
 
-def backup(reason: str = "manual") -> dict:
+def _mark_backup(c) -> None:
+    c.execute("insert into meta(key, value) values ('backup', ?) on conflict(key) do update set value = excluded.value", (str(time.time()),))
+
+
+def backup(reason: str = "manual", keep: Path | None = None) -> dict:
     with _lock:
         c = db()
         folder = config.data_dir() / BACKUPS
         folder.mkdir(parents=True, exist_ok=True)
-        target = folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S"))
+        at = time.time()
+        while (target := folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S", time.localtime(at)))).exists():
+            at += 1
         dest = sqlite3.connect(str(target))
         try:
             c.backup(dest)
         finally:
             dest.close()
-        c.execute("insert into meta(key, value) values ('backup', ?) on conflict(key) do update set value = excluded.value", (str(time.time()),))
+        _mark_backup(c)
         kept = sorted(folder.glob("library-*.sqlite"))
         for old in kept[:-BACKUP_KEEP]:
-            old.unlink(missing_ok=True)
+            if keep is None or not old.samefile(keep):
+                old.unlink(missing_ok=True)
     return {"path": str(target), "reason": reason, "kept": min(len(kept), BACKUP_KEEP)}
 
 
@@ -431,7 +438,7 @@ def restore(path: str) -> dict:
     if not src.is_file() or src.resolve().parent != folder:
         raise ModelError("Restore one of the library's own backups, as library.backups lists them.")
     with _lock:
-        backup("before restore")
+        backup("before restore", keep=src)
         target = config.data_dir() / DB_NAME
         for c in _conn.values():
             c.close()
@@ -439,4 +446,9 @@ def restore(path: str) -> dict:
         shutil.copyfile(src, target)
         for extra in ("-wal", "-shm"):
             Path(str(target) + extra).unlink(missing_ok=True)
+        fresh = sqlite3.connect(str(target), isolation_level=None)
+        try:
+            _mark_backup(fresh)
+        finally:
+            fresh.close()
     return {"restored": str(src)}

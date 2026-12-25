@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A restore keeps the backup it restores · 0.24.1 (app/library/index.py)
+
+A restore backs the library up first, and the eleventh backup removed the oldest one, which was the file being restored when it stood last in the list. `backup` now leaves `keep` alone, so there can be eleven until the next backup. A restored index carries its own old backup time, which would start the daily backup at once and remove that same file, so the restore writes the time anew. Two backups within one second had one name and the second replaced the first; the later one takes the next free second.
+
 ## A file error says which file and why · 0.24.1 (app/cmd/runner.py, app/cmd/registry.py, app/routers/commands.py, app/doc/fmark.py, app/cmd/commands/build.py, app/cmd/commands/library.py)
 
 Only `CommandError` had words. A full disk or a folder without rights came out as "Internal Server Error", and a KeyError as an unknown command, because the route took every LookupError for one.
