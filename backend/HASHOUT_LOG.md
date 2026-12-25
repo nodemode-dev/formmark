@@ -17,7 +17,7 @@ Living record of decisions and removed context for the engine, newest first. Rea
 
 - Names were looked up by the icon's name, and `file_name` drops case and punctuation, so `lucide:x` and `tabler:x`, or `A` and `a`, wrote one file and counted as two. `_distinct` gives a list by position for each kind of name (file, drawable, constant, component, key), compared without case because of macOS and Windows. The icon whose name already is the file name keeps it, then the first; the others take their set's name in front when the icons come from several sets, or a number. A name that meets no other never changes, so an export made again gives the same files.
 - `add_icons` does the same for a font or project added to the library: its capitals were replaced by the small letters.
-- The archive is the folder's name with `.zip` after it. `with_suffix` cut off what follows the last dot.
+- The archive is the folder's name with `.zip` after it. `with_suffix` cut off what follows the last dot. It goes beside the folder as it was named, not beside the place a link leads to (`normpath` in `_hand_over`).
 
 ## Every icon export fills the way the canvas does · 0.24.1 (app/export/raster.py, app/export/icons.py)
 
@@ -29,7 +29,7 @@ Living record of decisions and removed context for the engine, newest first. Rea
 
 The window puts an icon's markup into its own page, where class rules and ids count for everything on it.
 
-- `markup.clean` keeps a list of drawing elements and drops the rest, with class, event, data and foreign attributes, outside links, and style properties that are not SVG's. Class rules are written onto the elements first (`svgstyle.inline`), so two files with their own `.cls-1` keep their own colours.
+- `markup.clean` keeps a list of drawing elements and drops the rest, with class, event, data and foreign attributes, outside links, and style properties that are not SVG's (`STYLES`; Figma writes `mask-type:alpha` as one, and without it the icon under the mask fades). Class rules are written onto the elements first (`svgstyle.inline`), so two files with their own `.cls-1` keep their own colours.
 - Ids that nothing refers to are dropped. The others are numbered behind a hash of the content, so equal ids in two icons no longer meet and the same icon shown twice does.
 - Nothing is cut with regular expressions any more: elements lose their namespace before they are written, so editor attributes no longer leave a prefix behind that made the icon unreadable when it was placed in a set.
 - A sprite's symbol keeps its own fill and stroke, like a file's root does.

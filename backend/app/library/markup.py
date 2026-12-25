@@ -7,7 +7,8 @@ from app.doc import svgsource, svgstyle
 KEEP = {"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "textPath", "defs", "use", "symbol", "switch",
         "clipPath", "mask", "pattern", "linearGradient", "radialGradient", "stop", "filter", "marker", "image"}
 WRAP = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "fill-rule", "clip-rule", "style", "color", "opacity")
-STYLES = svgstyle.PRESENTATION | {"mix-blend-mode", "isolation", "transform", "transform-origin", "transform-box"}
+STYLES = svgstyle.PRESENTATION | {"mix-blend-mode", "isolation", "transform", "transform-origin", "transform-box", "mask-type", "marker", "font", "white-space",
+                                  "shape-rendering", "text-rendering", "image-rendering"}
 PAGE = {"class", "role", "tabindex", "name", "lang", "autofocus", "accesskey", "popover", "slot", "part"}
 FETCHES = re.compile(r"\\|(?:image-set|cross-fade|image|element|src|paint)\(", re.I)
 LOCAL = re.compile(r"url\(\s*(['\"]?)#([^)'\"]+)\1\s*\)", re.I)
