@@ -538,9 +538,18 @@ def _extras(ds, project: dict, folder: Path | None = None) -> dict:
         project["instances"].append({"name": inst.styleName or inst.name or "Instance", "location": {k: v for k, v in loc.items() if k in names},
                                      "static": flags.get("static", True), "variable": flags.get("variable", True)})
     project["rules"] = []
+    called = {rule.name for rule in ds.rules}
     for rule in ds.rules:
-        conds = [{"axis": c["name"], "minimum": c.get("minimum", -1e9), "maximum": c.get("maximum", 1e9)} for cs in rule.conditionSets for c in cs]
-        project["rules"].append({"name": rule.name or "alternate", "conditions": conds, "subs": [list(s) for s in rule.subs]})
+        name, n = rule.name or "alternate", 1
+        for cs in rule.conditionSets:
+            conds = [{"axis": c["name"], "minimum": -1e9 if c.get("minimum") is None else c["minimum"], "maximum": 1e9 if c.get("maximum") is None else c["maximum"]} for c in cs]
+            if not cs and project["axes"]:
+                conds = [{"axis": project["axes"][0]["name"], "minimum": -1e9, "maximum": 1e9}]
+            project["rules"].append({"name": name, "conditions": conds, "subs": [list(s) for s in rule.subs]})
+            called.add(name)
+            while name in called:
+                n += 1
+                name = "%s %d" % (rule.name or "alternate", n)
     project["sparse"] = []
     for source in ds.sources:
         if not source.layerName:
