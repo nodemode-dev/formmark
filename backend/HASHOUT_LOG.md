@@ -43,6 +43,7 @@ The window puts an icon's markup into its own page, where class rules and ids co
 - **Style sheets.** `svgstyle.inline` writes the matching rules onto the elements and removes the style elements, so everything after it sees plain attributes. It knows elements, classes, ids, lists, and the space and `>` between them, with the usual order of precedence. A rule it cannot read that would change the drawing puts `style` in `dropped`.
 - **Sizes** in percent (of the viewBox) and in CSS units are worked out before fontTools sees them; its parser stopped the whole import at `100%`. What cannot be read is `broken shape` in `dropped`, for that shape alone.
 - **Paths** may go on after `z` without a new `M`, from the start of the part just closed. fontTools does not take that, and 31 bundled icons came in without the path or not at all. `CARRY_ON` writes the `m0 0` that is meant.
+- **Masks** are not drawn. Most stand in `defs`, which is skipped, so nothing said so; the element that uses one now puts `mask` in `dropped`, and `library.add_to_set` answers the list too.
 - **Paint** that is transparent, has no opacity or a stroke of no width is no paint. White beside another colour stays ink, as it was, and is named as `white shapes`: whether it is a hole or a light part cannot be told from the file.
 
 ## A restore keeps the backup it restores · 0.24.1 (app/library/index.py)

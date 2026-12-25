@@ -171,7 +171,7 @@ def add_to_set(doc, icon: str, name: str = "") -> dict:
     out = import_svg(doc, svg=item["svg"], name=name or item["name"], fit=True)
     index.used(item["id"])
     placed = out["added"][0]
-    return {"name": placed["name"], "live": placed["live"], "from": "%s:%s" % (item["set"], item["name"]), "licence": item["licence"], "credit": item["credit"]}
+    return {"name": placed["name"], "live": placed["live"], "dropped": placed["dropped"], "from": "%s:%s" % (item["set"], item["name"]), "licence": item["licence"], "credit": item["credit"]}
 
 
 @command("library.export", "Export Library Icons", "Write library icons to a folder as SVG files, one per icon: a whole set, or every icon a search finds (up to 5,000). Files that exist are left alone unless overwrite is true.",

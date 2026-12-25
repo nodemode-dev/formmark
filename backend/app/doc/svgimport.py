@@ -154,6 +154,8 @@ def parse(text: str) -> dict:
         st = _style(el, style)
         if st.get("display") == "none" or st.get("visibility") == "hidden" or _length(st.get("opacity")) == 0:
             return
+        if el.attrib.get("mask", "none") != "none":
+            dropped.add("mask")
         here = mul(m, parse_transform(el.attrib.get("transform", "")))
         if tag == "use":
             ref = el.attrib.get("{http://www.w3.org/1999/xlink}href") or el.attrib.get("href") or ""
