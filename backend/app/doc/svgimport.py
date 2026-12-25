@@ -102,12 +102,20 @@ def _sizes(el, view) -> dict:
 
 
 def _cancel(shapes: list) -> bool:
-    boxes = {True: [], False: []}
+    if len(shapes) < 2:
+        return False
+    boxes = []
     for i, shape in enumerate(shapes):
         for c in shape:
             xs, ys = [p["x"] for p in c], [p["y"] for p in c]
-            boxes[paths.signed_area(paths.flatten(c)) < 0].append((min(xs), min(ys), max(xs), max(ys), i))
-    return any(a[4] != b[4] and a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in boxes[True] for b in boxes[False])
+            boxes.append((min(xs), min(ys), max(xs), max(ys), i, paths.signed_area(paths.flatten(c)) < 0))
+    near: list = []
+    for b in sorted(boxes):
+        near = [a for a in near if b[0] < a[2]]
+        if any(a[4] != b[4] and a[5] != b[5] and a[0] < b[2] and a[1] < b[3] and b[1] < a[3] for a in near):
+            return True
+        near.append(b)
+    return False
 
 
 def parse(text: str) -> dict:
