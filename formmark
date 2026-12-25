@@ -22,8 +22,9 @@ usage: ./formmark [command] [options]
   run mcp [--check]     the engine's MCP server over stdio (mcp alone works too);
                         --check says how many tools it offers and leaves
   cli [command] [args]  run a catalogue command from the command line
-  script FILE.py [args] --project PATH.fmark [--output PATH] [--dry-run] [--json]
-                        run a Python script on a project with no window, then save it
+  script FILE.py [args] --project PATH.fmark [--output PATH] [--replace] [--dry-run] [--json]
+                        run a Python script on a project with no window, then save it;
+                        --replace lets --output replace a different project there
   agents sync|check|status|install [--dry-run]
                         mirror skills into .claude/skills and .agents/skills and write agents/manifest.json;
                         check the kit; say per program what FormMark has given it (status [--json]);

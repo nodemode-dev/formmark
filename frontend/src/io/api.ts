@@ -15,11 +15,13 @@ export interface Health { ok: boolean; version?: string; started?: number; resta
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  constructor(status: number, message: string, code = '') {
+  readonly there: { fact: string; param: string } | null;
+  constructor(status: number, message: string, code = '', there: { fact: string; param: string } | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.there = there;
   }
 }
 
@@ -85,20 +87,22 @@ export function socketUrl(path: string): string {
 async function failure(res: Response): Promise<ApiError> {
   let message = res.statusText || `Request failed (${res.status})`;
   let code = '';
+  let there: { fact: string; param: string } | null = null;
   try {
     const data = await res.json() as { detail?: unknown; message?: unknown; code?: unknown };
     const detail = data.detail;
     if (typeof detail === 'string') message = detail;
     else if (detail && typeof detail === 'object') {
-      const d = detail as { message?: unknown; code?: unknown };
+      const d = detail as { message?: unknown; code?: unknown; fact?: unknown; param?: unknown };
       if (typeof d.message === 'string') message = d.message;
       if (typeof d.code === 'string') code = d.code;
+      if (code === 'exists' && typeof d.fact === 'string' && typeof d.param === 'string') there = { fact: d.fact, param: d.param };
     } else if (typeof data.message === 'string') message = data.message;
     if (typeof data.code === 'string') code = data.code;
   } catch {
     return new ApiError(res.status, message, code);
   }
-  return new ApiError(res.status, message, code);
+  return new ApiError(res.status, message, code, there);
 }
 
 export async function call<T>(method: string, path: string, body?: unknown, wait = TIMEOUT_MS): Promise<T> {

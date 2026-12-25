@@ -358,14 +358,31 @@ def _swap(work: Path, folder: Path, replace: bool) -> None:
         shutil.rmtree(last, ignore_errors=True)
 
 
-def save(project: dict, folder: Path, replace: bool = False) -> Path:
+def place(folder: Path) -> Path:
     folder = Path(folder)
-    if folder.suffix != SUFFIX:
-        folder = folder.with_name(folder.name + SUFFIX)
+    if not folder.name:
+        raise ModelError("Give the project folder a name, like My Font.fmark.")
+    return folder if folder.suffix == SUFFIX else folder.with_name(folder.name + SUFFIX)
+
+
+def contents(folder: Path) -> tuple[str, list[str]]:
+    try:
+        name = json.loads((folder / MANIFEST).read_text(encoding="utf-8")).get("name")
+    except (OSError, ValueError, AttributeError):
+        name = None
+    return str(name or folder.stem), sorted(p.name for p in folder.iterdir() if p.name not in (MANIFEST, DESIGNSPACE, MASTERS, ".DS_Store", "Thumbs.db", "desktop.ini"))
+
+
+def listed(names: list, most: int = 6) -> str:
+    return ", ".join(names[:most]) + (" and %d more" % (len(names) - most) if len(names) > most else "")
+
+
+def save(project: dict, folder: Path, replace: bool = False) -> Path:
+    folder = place(folder)
     model.check_project(project)
     put_back(folder)
     if folder.exists() and not (folder / MANIFEST).is_file():
-        raise ModelError("%s exists and is not a FormMark project, so it was left alone." % folder)
+        raise ModelError("%s exists and is not a FormMark project folder, so it was left alone." % folder)
     work = folder.with_name(folder.name + ".saving")
     shutil.rmtree(work, ignore_errors=True)
     try:

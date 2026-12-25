@@ -26,5 +26,7 @@ async def run(body: RunBody) -> dict:
         return answer
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    except registry.Exists as exc:
+        raise HTTPException(status_code=409, detail={"message": str(exc), "code": "exists", "fact": exc.fact, "param": exc.param})
     except registry.CommandError as exc:
         raise HTTPException(status_code=422, detail=str(exc))

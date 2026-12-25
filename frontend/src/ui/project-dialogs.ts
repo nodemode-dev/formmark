@@ -188,7 +188,7 @@ class SaveAsDialog {
 
   open(): void {
     const doc = projectStore.doc;
-    if (!this.path.value) this.path.value = doc.path ?? `~/${doc.name ?? 'Untitled'}.fmark`;
+    this.path.value = doc.path ?? `~/${doc.name ?? 'Untitled'}.fmark`;
     setDisabled(this.go, !this.path.value.trim());
     this.dialog.open(this.path);
   }

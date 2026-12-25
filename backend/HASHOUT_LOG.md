@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Replacing something is refused first, and says what is there · 0.24.1 (app/cmd/registry.py, app/routers/commands.py, app/cmd/commands/project.py, app/automation/cli.py)
+
+`project.save_as` replaced any project at the path it was given. It refuses now, unless the project is the open one or `replace` is true.
+
+- `registry.Exists` is the one way to refuse for this reason. It carries the fact as a sentence and the parameter that allows it. An agent or script reads both in the error; the window gets them as `detail.code = "exists"` with status 409, asks the person and sends the parameter.
+- The sentence names what else lies in the folder, a `.git` for example, because it goes with the project.
+- `./formmark script --output` checks before the script runs, and `--replace` allows it.
+
 ## A rule with several condition sets becomes several rules · 0.24.1 (app/doc/fmark.py)
 
 In a designspace, one condition set of a rule is enough, and all conditions in a set must hold. A FormMark rule is one set, and the import put the conditions of all sets into it, so a rule for Light or Bold wanted both at once. Each set is a rule of its own now, called NAME, NAME 2 and so on; the format and both writers stay. A condition with only a minimum or only a maximum is read as None by fontTools and stopped the import. An empty set means always, and is written as the whole of the first axis.

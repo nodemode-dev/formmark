@@ -13,6 +13,13 @@ class CommandError(ValueError):
     pass
 
 
+class Exists(CommandError):
+    def __init__(self, fact: str, param: str) -> None:
+        super().__init__("%s Nothing was written; pass %s: true to replace what is there." % (fact, param))
+        self.fact = fact
+        self.param = param
+
+
 @dataclass(frozen=True)
 class Param:
     name: str

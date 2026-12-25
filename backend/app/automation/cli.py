@@ -14,9 +14,10 @@ HELP = """usage: formmark-engine <command> [options]
   batch FILE|-                       run a JSON list of {command, params} steps as one undo step
   prompt [NAME] [PARAMS]             list the agent prompts, or print one filled in
   resource list|URI                  list the formmark:// resources, or read one (PNG as base64)
-  script FILE.py [ARGS] [--project PATH] [--output PATH] [--dry-run] [--json]
+  script FILE.py [ARGS] [--project PATH] [--output PATH] [--replace] [--dry-run] [--json]
                                      run a Python script with no window: open the project, run
                                      the script, save the project (in place, or to --output);
+                                     --replace lets --output replace a different project there;
                                      ARGS are key=value words or a JSON object for formmark.args
   mcp [--connect HOST:PORT|auto] [--headless]
                                      MCP server on standard input and output: a bridge to the
@@ -328,9 +329,18 @@ def cmd_script(pos: list, opts: dict) -> dict | None:
     from app.scripting import engine as scripts
 
     project, output, dry, as_json = opts.get("--project"), opts.get("--output"), bool(opts.get("--dry-run")), bool(opts.get("--json"))
+    replace = bool(opts.get("--replace"))
     try:
         if project:
             runner.run("project.open", {"path": str(_here(project))})
+        if output and not dry and not replace:
+            from app.cmd.commands.project import other_project
+            from app.doc import fmark
+            from app.doc.project import project as document
+
+            taken = other_project(document(), fmark.place(_here(output)))
+            if taken:
+                raise Failed("%s The script was not run; add --replace to replace that project, or give --output another path." % taken)
         found, rest = scripts.parse_args(args_text)
         out, mistakes = sys.__stdout__, sys.__stderr__
 
@@ -357,7 +367,7 @@ def cmd_script(pos: list, opts: dict) -> dict | None:
         summary = item.view(0 if not as_json else scripts.OUTPUT_MAX)
         if item.state == "done" and item.paths and not dry:
             if output:
-                r = runner.run("project.save_as", {"path": str(_here(output))})
+                r = runner.run("project.save_as", {"path": str(_here(output)), "replace": replace})
             elif project:
                 r = runner.run("project.save", {})
             else:
@@ -394,7 +404,7 @@ def _quote(word: str) -> str:
 
 COMMANDS = {"commands": cmd_commands, "run": cmd_run, "doc": cmd_doc, "undo": history("undo"), "redo": history("redo"),
             "batch": cmd_batch, "prompt": cmd_prompt, "resource": cmd_resource, "script": cmd_script}
-SPLITS = {"script": (("--settings-dir", "--project", "--output"), ("--compact", "--dry-run", "--json"))}
+SPLITS = {"script": (("--settings-dir", "--project", "--output"), ("--compact", "--dry-run", "--json", "--replace"))}
 
 
 def main(argv: list) -> int:

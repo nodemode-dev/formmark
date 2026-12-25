@@ -1,6 +1,7 @@
+import os
 from pathlib import Path
 
-from app.cmd.registry import CommandError, Param, command
+from app.cmd.registry import CommandError, Exists, Param, command
 from app.doc import fmark, model
 
 PATH_MAX = 4096
@@ -17,6 +18,17 @@ def _where(path: str) -> Path:
     if not text:
         raise CommandError("Give the path of a file or folder.")
     return Path(text).expanduser()
+
+
+def other_project(doc, where: Path) -> str:
+    fmark.put_back(where)
+    if not (where / fmark.MANIFEST).is_file():
+        return ""
+    if doc.path and os.path.exists(doc.path) and os.path.samefile(where, doc.path):
+        return ""
+    name, others = fmark.contents(where)
+    more = " Its folder also holds %s, and replacing the project deletes that too." % fmark.listed(others) if others else ""
+    return "There is already a project, %s, at %s.%s" % (name, where, more)
 
 
 @command(
@@ -116,13 +128,20 @@ def save(doc) -> dict:
 
 @command(
     "project.save_as", "Save Project As",
-    "Save the open project as a .fmark folder at the given path (.fmark is added when missing). An existing folder is replaced only when it is a FormMark project.",
-    params=(Param("path", "string", "Where to save, for example ~/Projects/My Icons.fmark.", True, PATH_MAX),),
+    "Save the open project as a .fmark folder at the given path (.fmark is added when missing). A different FormMark project at that path is kept and the command refuses, unless replace is true; any other folder is never replaced.",
+    params=(
+        Param("path", "string", "Where to save, for example ~/Projects/My Icons.fmark.", True, PATH_MAX),
+        Param("replace", "boolean", "true deletes a different project at that path, with everything else in its folder, and saves this one there; ask the person first.", False),
+    ),
     destructive=False, idempotent=True, session=True,
 )
-def save_as(doc, path: str) -> dict:
+def save_as(doc, path: str, replace: bool = False) -> dict:
     data = doc.need()
-    where = fmark.save(data, _where(path).resolve())
+    where = fmark.place(_where(path).resolve())
+    taken = other_project(doc, where)
+    if taken and not replace:
+        raise Exists(taken, "replace")
+    where = fmark.save(data, where, bool(taken))
     doc.mark_saved(str(where))
     return {"path": str(where)}
 

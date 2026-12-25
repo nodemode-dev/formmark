@@ -68,7 +68,7 @@ export async function saveProjectAs(): Promise<boolean> {
   try {
     const name = await writeProject(place.id, place.name);
     if (!name) { notice('The project could not be saved there. Choose another place.', 'error'); return false; }
-    await api.run('project.save_as', { path: place.project });
+    await api.run('project.save_as', { path: place.project, replace: true });
     await ask((t) => b.link(t, place.id, place.project));
     notice(`Saved ${name} to this device.`, 'ok');
     return true;
@@ -112,7 +112,7 @@ export async function openPicked(from: Picked, options: { cubic?: boolean; disca
   const b = bridge();
   const project = PROJECT.test(from.name);
   if (!(await runCommand('project.open', { path: from.path, discard: options.discard === true, ...(project ? {} : { cubic: options.cubic === true }) }))) return false;
-  if (b && project && (await runCommand('project.save_as', { path: from.project })) && from.id) await ask((t) => b.link(t, from.id, from.project));
+  if (b && project && (await runCommand('project.save_as', { path: from.project, replace: true })) && from.id) await ask((t) => b.link(t, from.id, from.project));
   return true;
 }
 
