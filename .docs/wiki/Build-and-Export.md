@@ -1,6 +1,6 @@
 # Build and export
 
-FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to the builds folder in FormMark's data folder.
+FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to the builds folder in FormMark's data folder. When the folder you choose already has files of the same names, the originals you imported for example, FormMark names them and asks before it replaces them. Cancel leaves them as they are.
 
 ## Building a font
 

@@ -10,6 +10,7 @@ from app.doc import features, model
 
 PUA_START = 0xE001
 PUA_END = 0xF8FF
+ENDINGS = ("ttf", "woff2", "woff", "json", "css", "html")
 
 
 def icon_names(project: dict) -> list:

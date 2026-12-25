@@ -2,6 +2,15 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A build never writes over a file in the person's folder unasked · 0.24.1 (app/cmd/commands/build.py, app/cmd/commands/sourcefiles.py, app/cmd/commands/sfd_bdf_eot.py, app/export/sourcefiles.py, app/export/sfd.py, app/build/fonts.py)
+
+FAMILY-STYLE is what a build calls its files and what most people call their originals. An imported font built into its own folder was replaced, without the kerning, layers and data FormMark does not hold.
+
+- `build.*` and `export.*` take `overwrite` and refuse with `Exists` when a name is taken in a `folder` that was given. The builds folder makes a new one each time and is not checked.
+- The names are worked out before the build (`file_names`, `stems`), so the question comes at once and not after minutes. The writers use the same functions, so both lists stay the same.
+- `export.icons` has too many kinds of file for that. It writes into a temporary folder first and moves the files when none is taken.
+- `export.eot` takes `ttf: false`. Its plain TTF has the name of the one from Build Font and replaced that in the same run.
+
 ## Every style of a build has a file and a PostScript name of its own · 0.24.1 (app/build/fonts.py, app/cmd/commands/build.py)
 
 `safe` keeps ASCII letters and digits only, so Semi Bold and SemiBold became one file, and every style with a Cyrillic or Japanese name became Font. The last one built was the only one left. `stems` numbers a repeat (-2, -3), compared without case, in the order of `styles`, which is the order of `static_sources`. Names that were unique stay as they were. A note says which style is in a numbered file.

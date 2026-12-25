@@ -86,6 +86,14 @@ def stems(project: dict) -> list:
     return out
 
 
+def file_names(project: dict, want: set) -> list:
+    web = [f for f in ("woff", "woff2") if f in want]
+    static = [f for f in ("otf", "ttf") if f in want]
+    variable = [ending for f, ending in (("variable", "ttf"), ("cff2", "otf")) if f in want]
+    return (["%s.%s" % (stem, ending) for stem in stems(project) for ending in static + web if static]
+            + ["%s-VF.%s" % (safe(family(project)), ending) for ending in variable + web if variable])
+
+
 class PlainNames(OutlineOTFCompiler):
     def setupTable_CFF(self):
         super().setupTable_CFF()

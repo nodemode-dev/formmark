@@ -52,3 +52,4 @@ The answer has the folder, the files, notes and warnings. Report the folder and 
 - A build with validation errors is refused; the error lists what to fix.
 - A second build while one runs is refused; wait for the first.
 - Folders left out go under FormMark's data folder in `builds/`.
+- A build or export into a `folder` that already has a file of the same name writes nothing and names the files. They may be the person's originals, so ask before you send `overwrite: true`.

@@ -63,6 +63,23 @@ def _sparse_layers(font, project: dict) -> list[str]:
     return names
 
 
+def _master_files(project: dict) -> list[str]:
+    used, out = set(), []
+    for master in project["masters"]:
+        file = "%s-%s" % (stem(project), fmark.safe_name(master["name"]))
+        while file.lower() in used:
+            file += "_"
+        used.add(file.lower())
+        out.append(file)
+    return out
+
+
+def file_names(project: dict, kind: str) -> list[str]:
+    if kind != "ufo":
+        return ["%s.%s" % (stem(project), kind)]
+    return ([stem(project) + ".designspace"] if project["axes"] else []) + [file + ".ufo" for file in _master_files(project)]
+
+
 def designspace(project: dict, folder: Path) -> DesignSpaceDocument:
     ds = DesignSpaceDocument()
     for axis in project["axes"]:
@@ -71,13 +88,8 @@ def designspace(project: dict, folder: Path) -> DesignSpaceDocument:
     fam = family(project)
     base = stem(project)
     default = fmark._default_index(project)
-    used: set[str] = set()
     default_source = None
-    for index, master in enumerate(project["masters"]):
-        file = "%s-%s" % (base, fmark.safe_name(master["name"]))
-        while file.lower() in used:
-            file += "_"
-        used.add(file.lower())
+    for index, (master, file) in enumerate(zip(project["masters"], _master_files(project))):
         font = fmark.ufo_from_master(master, project)
         source = SourceDescriptor(filename=file + ".ufo", path=str(folder / (file + ".ufo")), font=font, location=dict(master["location"]),
                                   styleName=master["info"].get("styleName") or master["name"], familyName=master["info"].get("familyName") or fam, name=master["name"])

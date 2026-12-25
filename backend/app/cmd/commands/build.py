@@ -1,17 +1,21 @@
 import json
+import os
 import re
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
 from app.build import fonts, hinting, iconfont, install, jobs, validate
 from app.cmd.commands.autohint import project_hinting
 from app.cmd.commands.glyph import MASTER
-from app.cmd.registry import CommandError, Param, command
+from app.cmd.registry import CommandError, Exists, Param, command
 from app.core import config
-from app.doc import model
+from app.doc import fmark, model
 from app.export import icons as exporter
 
 FOLDER = Param("folder", "string", "Where to write; a new folder under FormMark's data folder when left out.", False, 1000)
+OVERWRITE = Param("overwrite", "boolean", "true replaces files of the same names that are already in the folder given, which may be the originals; when left out, nothing is written if there are any, and they are named. Ask the person first.", False)
 BASKET = "export-basket.json"
 
 
@@ -22,6 +26,20 @@ def _folder(folder: str, label: str) -> Path:
         out = Path(config.data_dir()) / "builds" / ("%s-%s" % (re.sub(r"[^A-Za-z0-9]+", "-", label).strip("-") or "build", time.strftime("%Y%m%d-%H%M%S")))
     out.mkdir(parents=True, exist_ok=True)
     return out
+
+
+def _refuse_taken(folder: str, out: Path, names, overwrite: bool) -> None:
+    there = [] if overwrite or not folder else [n for n in dict.fromkeys(names) if os.path.lexists(out / n)]
+    if there:
+        raise Exists("%s already has %s." % (out, fmark.listed(there)), "overwrite")
+
+
+def _hand_over(made: list, stage: Path, folder: str, out: Path, overwrite: bool) -> None:
+    names = [os.path.relpath(f, stage) for f in dict.fromkeys(made)]
+    _refuse_taken(folder, out, names, overwrite)
+    for name in names:
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(stage / name, out / name)
 
 
 def _job(kind: str, work):
@@ -54,9 +72,9 @@ def build_hinters(doc) -> dict:
                  Param("download", "boolean", "true lets FormMark download its checked ttfautohint when TTF hinting needs it.", False),
                  Param("colour", "string", "none, colr0 or colr1 for colour layers, with bitmap strikes (sbix, CBDT) and SVG glyph sources; colr1 adds gradients and variable colour and keeps flat layers as COLRv0; none when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour layers.", False),
                  Param("hinter", "string", "How static TTFs are hinted: none, ttfautohint, or formmark (each glyph's own TrueType hints, FormMark's autohinter for glyphs without them); ttfautohint when hint is true, none otherwise, when left out.", False, 12),
-                 Param("varc", "boolean", "true keeps variable components in the variable TTF as a VARC table, with glyph axes as hidden axes and decomposed outlines beside them; static fonts always have them decomposed.", False)),
+                 Param("varc", "boolean", "true keeps variable components in the variable TTF as a VARC table, with glyph axes as hidden axes and decomposed outlines beside them; static fonts always have them decomposed.", False), OVERWRITE),
          read_only=False, destructive=False, idempotent=False)
-def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool | None = None, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "", varc: bool = False) -> dict:
+def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool | None = None, download: bool = False, colour: str = "none", svg: bool = False, hinter: str = "", varc: bool = False, overwrite: bool = False) -> dict:
     data = doc.need()
     want = {f.strip().lower() for f in formats.split(",") if f.strip()}
     bad = want - {"otf", "ttf", "variable", "cff2", "woff", "woff2"}
@@ -71,6 +89,7 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
     if colour not in ("none", "colr0", "colr1"):
         raise CommandError("colour is none, colr0 or colr1.")
     out = _folder(folder, fonts.family(data))
+    _refuse_taken(folder, out, fonts.file_names(data, want), overwrite)
 
     def work(progress):
         files, notes = [], []
@@ -98,14 +117,15 @@ def build_font(doc, formats: str = "otf,ttf,woff2", folder: str = "", hint: bool
 @command("build.iconfont", "Build Icon Font",
          "Build the icon set as an icon font (TTF, WOFF2, WOFF) with Private Use Area code points that stay the same from build to build, ligature words, colour layers, a CSS file, a code point JSON and an HTML cheatsheet.",
          params=(FOLDER, Param("prefix", "string", "The CSS class prefix; icon when left out.", False, 40),
-                 Param("colour", "string", "none, colr0 or colr1; colr0 when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour icons.", False)),
+                 Param("colour", "string", "none, colr0 or colr1; colr0 when left out.", False, 10), Param("svg", "boolean", "true adds an SVG table for colour icons.", False), OVERWRITE),
          destructive=False, idempotent=False)
-def build_iconfont(doc, folder: str = "", prefix: str = "icon", colour: str = "colr0", svg: bool = False) -> dict:
+def build_iconfont(doc, folder: str = "", prefix: str = "icon", colour: str = "colr0", svg: bool = False, overwrite: bool = False) -> dict:
     data = doc.need()
     if not re.match(r"^[a-z][a-z0-9-]{0,39}$", prefix or ""):
         raise CommandError("The prefix is lowercase letters, digits and hyphens, starting with a letter.")
     cv = {"none": None, "colr0": 0, "colr1": 1}.get(colour, 0)
     out = _folder(folder, fonts.family(data) + " icon font")
+    _refuse_taken(folder, out, ["%s.%s" % (fonts.safe(fonts.family(data)), ending) for ending in iconfont.ENDINGS], overwrite)
     result = _job("icon font build", lambda progress: iconfont.build(data, out, prefix, cv, svg, progress))
     points = result.pop("codepoints")
     if points != (data.get("icons") or {}).get("codepoints"):
@@ -183,9 +203,10 @@ def _records(doc, source: str, names: str, master: str, location: str) -> tuple:
                  Param("source", "string", "project, basket or library; project when left out.", False, 10),
                  Param("options", "string", "JSON: sizes, scales, precision, currentColour, colour, background, prefix, suffix, case (kebab, snake, camel, pascal, keep), appName, zip.", False, 4000),
                  Param("preset", "string", "A saved preset's name; its formats and options are used.", False, 60), MASTER,
-                 Param("location", "string", "Export at a place on the axes, like Weight=600.", False, 2000)),
+                 Param("location", "string", "Export at a place on the axes, like Weight=600.", False, 2000), OVERWRITE),
          read_only=True, destructive=False, idempotent=False)
-def export_icons(doc, formats: str = "svg", folder: str = "", names: str = "", source: str = "project", options: str = "", preset: str = "", master: str = "", location: str = "") -> dict:
+def export_icons(doc, formats: str = "svg", folder: str = "", names: str = "", source: str = "project", options: str = "", preset: str = "", master: str = "", location: str = "",
+                 overwrite: bool = False) -> dict:
     opts = {}
     fmts = [f.strip() for f in formats.split(",") if f.strip()]
     if preset:
@@ -205,10 +226,17 @@ def export_icons(doc, formats: str = "svg", folder: str = "", names: str = "", s
         raise CommandError("Nothing to export.")
     label = (doc.data or {}).get("name", "icons") if source == "project" else source
     out = _folder(folder, label + " export")
-    try:
-        result = _job("export", lambda progress: exporter.export(recs, out, fmts, opts, sf))
-    except model.ModelError as exc:
-        raise CommandError(str(exc)) from None
+    with tempfile.TemporaryDirectory(prefix="formmark-icons-") as tmp:
+        stage = Path(tmp) / (out.name or "icons")
+        stage.mkdir()
+        try:
+            result = _job("export", lambda progress: exporter.export(recs, stage, fmts, opts, sf))
+        except model.ModelError as exc:
+            raise CommandError(str(exc)) from None
+        _hand_over(result["files"] + ([result["zip"]] if result.get("zip") else []), stage, folder, out, overwrite)
+    result["files"] = [str(out / Path(f).relative_to(stage)) for f in result["files"]]
+    if result.get("zip"):
+        result["zip"] = str(out.with_name(Path(result["zip"]).name))
     result["folder"] = str(out)
     result["files"] = result["files"][:500]
     return result

@@ -47,7 +47,7 @@ The script starts with these names ready: `font` (the open project, or `None` wi
 | `groups` | Glyph groups: `font.groups["public.kern1.O"] = ["O", "Q"]` |
 | `features.text`, `features.check()` | Your feature code, and whether it compiles |
 | `selectedGlyphNames`, `selectedGlyphs` | The glyphs selected in the window; set them to select others when the script ends |
-| `build(formats="otf,ttf,woff2", folder="", **more)` | Build the font (`build.font`), or an icon set's icon font, from the project as the script left it |
+| `build(formats="otf,ttf,woff2", folder="", **more)` | Build the font (`build.font`), or an icon set's icon font, from the project as the script left it. Files of the same names already in the folder stop it, unless you add `overwrite=True` |
 
 ### Master
 
@@ -138,7 +138,7 @@ import formmark
 report = formmark.run("build.validate")
 if report["errors"]:
     raise SystemExit("; ".join(e["text"] for e in report["errors"]))
-for path in font.build(formats="otf,woff2", folder="/Users/me/Fonts/Build")["files"]:
+for path in font.build(formats="otf,woff2", folder="/Users/me/Fonts/Build", overwrite=True)["files"]:
     print(path)
 ```
 

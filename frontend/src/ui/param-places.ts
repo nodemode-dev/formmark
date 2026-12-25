@@ -31,7 +31,7 @@ export function placeOf(cmd: CatalogueCommand, p: CommandParam): Place | null {
   const at = `${cmd.name} ${p.name}`;
   if (MADE[cmd.name]?.param === p.name || at === 'script.save path') return HIDDEN;
   if (FOLDERS_IN.has(at)) return { hidden: false, button: 'Choose folder...', pick: async () => (await pickFolderIn())?.path ?? null };
-  if (p.name === 'folder') return HIDDEN;
+  if (p.name === 'folder' || (p.name === 'overwrite' && /^(build|export)\./.test(cmd.name))) return HIDDEN;
   if (KEPT.has(at)) return null;
   if (FILES_IN[at]) return file(FILES_IN[at]);
   if (p.name === 'image') return file(PICTURES);

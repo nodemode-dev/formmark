@@ -2,11 +2,13 @@
 
 Why the window is the way it is. Newest entry first.
 
-## One question before anything is replaced · 0.24.1 (src/ui/ask.ts, src/ui/run.ts, src/io/api.ts, src/ui/project-dialogs.ts, src/ui/android.ts)
+## One question before anything is replaced · 0.24.1 (src/ui/ask.ts, src/ui/run.ts, src/io/api.ts, src/ui/project-dialogs.ts, src/ui/android.ts, src/ui/font/build-dialog.ts, src/ui/param-places.ts)
 
 `runAsking` runs a command, and when the engine answers that something is there already it shows the engine's own sentence, with Cancel focused, and sends the command again with the parameter the answer names. `runCommand` goes through it, so a command that learns to refuse this way needs nothing here.
 
 Save As offers the open project's own path or name each time it opens. It kept the last path typed, which after making a second project was the first one's. On Android the window sends `replace` itself: the working folder belongs to the document the person chose, and Android's sheet has asked already.
+
+Build Font asks once for each command it runs, not once for all: the first question names the OTFs, and a yes to those must not also replace a UFO of the same name that nobody mentioned. On Android `overwrite` is hidden in the command form, since every build there goes into a new folder.
 
 ## On Android nothing asks for a path, and nothing is said to be saved before it is · 0.24.0 (src/io/device.ts, src/io/host.ts, src/ui/android.ts, src/ui/ready-files.ts, src/ui/param-places.ts, src/ui/param-form.ts, src/ui/run.ts, src/ui/project-dialogs.ts, src/ui/batch-export.ts, src/ui/library.ts, src/ui/scripting.ts, src/ui/actions.ts, src/ui/font/build-dialog.ts, src/ui/font/compare-fonts.ts, src/ui/font/axes-dialog.ts, src/ui/command-palette.ts)
 

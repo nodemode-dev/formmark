@@ -1,5 +1,6 @@
 import { api } from '../../io/api';
 import { live } from '../../io/live';
+import { runAsking } from '../ask';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
 import { onAndroid, saveFolderToDevice, saveToDevice, shareFromDevice } from '../android';
@@ -12,6 +13,8 @@ const SFD_BDF_EOT: Array<[string, string]> = [['sfd', 'SFD source'], ['bdf', 'BD
 const SOURCE_FORMATS: Array<[string, string]> = [['ufo', 'UFO 3 and designspace'], ['glyphs', '.glyphs file (version 3)'], ['vfj', 'VFJ']];
 const ICON_FORMATS: Array<[string, string]> = [['svg', 'SVG'], ['png', 'PNG'], ['webp', 'WebP'], ['jpg', 'JPEG'], ['pdf', 'PDF'], ['ico', 'ICO'], ['icns', 'ICNS'], ['xcode', 'Xcode asset catalogue'], ['android', 'Android vectors'],
   ['adaptive', 'Android adaptive icon'], ['sfsymbols', 'SF Symbols'], ['ts', 'TypeScript'], ['react', 'React'], ['vue', 'Vue'], ['svelte', 'Svelte'], ['sprite', 'SVG sprite'], ['web', 'Web favicons']];
+
+const KEPT = 'The files that were already in the folder were kept, and the new ones of those names were not written';
 
 interface Result { folder: string; files: string[]; notes?: string[]; warnings?: string[]; icons?: number; zip?: string }
 
@@ -79,6 +82,7 @@ class BuildDialog extends Dialog {
     const extra = [...this.body.querySelectorAll<HTMLInputElement>('[data-xfmt]:checked')].map((b) => b.dataset.xfmt ?? '');
     const all: Result = { folder: this.v('bfolder'), files: [], notes: [], warnings: [] };
     const take = (r: unknown): void => {
+      if (r === null) { all.notes!.push(KEPT); return; }
       const got = (r as { result: Result }).result;
       all.folder = all.folder || got.folder;
       all.files.push(...got.files);
@@ -86,10 +90,10 @@ class BuildDialog extends Dialog {
       all.warnings!.push(...(got.warnings ?? []));
     };
     const hinter = this.v('bhinter');
-    if (this.formats() || !extra.length) take(await api.run('build.font', { formats: this.formats(), folder: all.folder, hint: hinter !== 'none', hinter, download: this.on('bdownload'), colour: this.v('bcolour'), varc: this.on('bvarc') }));
+    if (this.formats() || !extra.length) take(await runAsking('build.font', { formats: this.formats(), folder: all.folder, hint: hinter !== 'none', hinter, download: this.on('bdownload'), colour: this.v('bcolour'), varc: this.on('bvarc') }));
     for (const x of extra) {
-      const more = x === 'bdf' ? { sizes: this.v('bsizes') } : x === 'eot' ? { hint: hinter === 'ttfautohint', download: this.on('bdownload') } : {};
-      take(await api.run(`export.${x}`, { folder: all.folder, ...more }));
+      const more = x === 'bdf' ? { sizes: this.v('bsizes') } : x === 'eot' ? { hint: hinter === 'ttfautohint', download: this.on('bdownload'), ttf: !this.formats().split(',').includes('ttf') } : {};
+      take(await runAsking(`export.${x}`, { folder: all.folder, ...more }));
     }
     return { result: all };
   }
@@ -100,21 +104,21 @@ class BuildDialog extends Dialog {
     try {
       let r: unknown;
       if (this.mode === 'font') r = await this.buildFont();
-      else if (this.mode === 'icons') r = await api.run('build.iconfont', { folder: this.v('bfolder'), prefix: this.v('bprefix') || 'icon', colour: this.v('bcolour'), svg: this.on('bsvg') });
+      else if (this.mode === 'icons') r = await runAsking('build.iconfont', { folder: this.v('bfolder'), prefix: this.v('bprefix') || 'icon', colour: this.v('bcolour'), svg: this.on('bsvg') });
       else {
         const list = (s: string): number[] => s.split(/[\s,]+/).map(Number).filter((n) => n > 0);
         const options = { sizes: list(this.v('esizes')), scales: list(this.v('escales')), prefix: this.v('eprefix'), suffix: this.v('esuffix'), case: this.v('ecase'), colour: this.v('ecolour'), zip: this.on('ezip') };
         if (this.v('epname')) await api.run('export.preset', { name: this.v('epname'), formats: this.formats(), options: JSON.stringify(options) });
         const place = this.v('eplace') ? { location: this.v('eplace') } : {};
-        r = await api.run('export.icons', this.v('epreset') ? { preset: this.v('epreset'), source: this.v('esource'), folder: this.v('bfolder'), ...place } : { formats: this.formats(), source: this.v('esource'), folder: this.v('bfolder'), options: JSON.stringify(options), ...place });
+        r = await runAsking('export.icons', this.v('epreset') ? { preset: this.v('epreset'), source: this.v('esource'), folder: this.v('bfolder'), ...place } : { formats: this.formats(), source: this.v('esource'), folder: this.v('bfolder'), options: JSON.stringify(options), ...place });
       }
-      const res = (r as { result: Result }).result;
+      const res = r === null ? { folder: '', files: [], notes: [KEPT] } : (r as { result: Result }).result;
       let verified = '';
       if (this.mode !== 'export' && res.files.some((f) => /\.(otf|ttf|woff2?)$/.test(f))) {
         const v = await api.run('build.verify', { paths: res.folder }) as { result: { ok: boolean; fonts: Array<{ ok: boolean }> } };
         verified = v.result.ok ? `All ${v.result.fonts.length} fonts reopen and round trip through TTX` : `${v.result.fonts.filter((f) => !f.ok).length} fonts failed to round trip`;
       }
-      setText(q(this.body, '.ui-build-stage'), [onAndroid() ? `${res.files.length} file${res.files.length === 1 ? '' : 's'} ready. Save them to this device, or only FormMark can see them` : `${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
+      setText(q(this.body, '.ui-build-stage'), [!res.files.length && res.notes?.includes(KEPT) ? '' : onAndroid() ? `${res.files.length} file${res.files.length === 1 ? '' : 's'} ready. Save them to this device, or only FormMark can see them` : `${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
       const saveAll = q<HTMLButtonElement>(this.body, '[data-saveall]');
       saveAll.dataset.folder = res.folder;
       setHidden(saveAll, !onAndroid());
