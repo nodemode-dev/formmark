@@ -3,10 +3,11 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, features
 
 from app.doc.kerning import _Flat
-from app.doc import outline
+from app.doc import outline, paths
 from app.doc.model import ModelError
 
 SUPER = 4
+LEVEL = 128
 
 
 def _polys(contours: list, k: float, ox: float, oy: float) -> list:
@@ -25,18 +26,30 @@ def _polys(contours: list, k: float, ox: float, oy: float) -> list:
     return [[((x - ox) * k, (y - oy) * k) for x, y in p] for p in polys]
 
 
+def _merged(polys: list) -> list:
+    if not paths.available():
+        return polys
+    try:
+        clean = paths.remove_overlap([[{"x": x, "y": y, "type": "line"} for x, y in p] for p in polys])
+    except ModelError:
+        return polys
+    clean = [[(p["x"], p["y"]) for p in c] for c in clean if len(c) > 2]
+    area = sum(paths.signed_area(p) for p in clean)
+    return polys if abs(area - abs(sum(paths.signed_area(p) for p in polys))) <= 1 + area / 100000 else clean
+
+
 def mask(contours: list, view: tuple, size: int, pad: float = 0.0) -> Image.Image:
     x, y, w, h = view
     side = size * SUPER
     k = side * (1 - 2 * pad) / max(w, h)
     ox = x - (side / k - w) / 2
     oy = y - (side / k - h) / 2
-    acc = Image.new("L", (side, side), 0)
-    for poly in _polys(contours, k, ox, oy):
+    winding = Image.new("L", (side, side), LEVEL)
+    for poly in _merged(_polys(contours, k, ox, oy)):
         m = Image.new("L", (side, side), 0)
-        ImageDraw.Draw(m).polygon(poly, fill=255)
-        acc = ImageChops.logical_xor(acc.convert("1"), m.convert("1")).convert("L")
-    return acc.resize((size, size), Image.LANCZOS)
+        ImageDraw.Draw(m).polygon(poly, fill=1)
+        winding = (ImageChops.add if paths.signed_area(poly) > 0 else ImageChops.subtract)(winding, m)
+    return winding.point([0 if v == LEVEL else 255 for v in range(256)]).resize((size, size), Image.LANCZOS)
 
 
 def _rgb(colour: str) -> tuple:

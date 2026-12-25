@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Every icon export fills the way the canvas does · 0.24.1 (app/export/raster.py, app/export/icons.py)
+
+- The canvas, SVG and the fonts fill nonzero, while pictures, PDF and the Android drawable were filled even-odd, so overlapping parts left holes there. All of them are nonzero now. The outlines themselves are not merged: every format shows the same picture without that, and the SVG keeps the points as drawn.
+- `raster.mask` counts the winding in an 8-bit picture around `LEVEL`, one contour at a time, up or down by its direction. Pillow fills one polygon even-odd, so a contour that crosses itself goes through Skia first, and only when the areas show that something overlaps: Pillow draws edges a little wide, and cutting shapes apart for no reason would show. Icons without overlaps come out byte for byte as before. Android has no Skia, so there a contour crossing itself still leaves its hole.
+- The PDF is drawn through a fontTools pen, which splits TrueType curves and starts contours without an on-curve point. The control points were taken for cubic ones before. Cubic outlines write the same numbers as before.
+
 ## An imported library icon is only its drawing · 0.24.1 (app/library/markup.py, app/library/imports.py, app/library/index.py, app/doc/svgsource.py)
 
 The window puts an icon's markup into its own page, where class rules and ids count for everything on it.

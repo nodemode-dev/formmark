@@ -3,6 +3,7 @@ import re
 import zipfile
 from pathlib import Path
 
+from fontTools.pens.basePen import BasePen
 from fontTools.pens.pointPen import PointToSegmentPen
 from fontTools.pens.svgPathPen import SVGPathPen
 
@@ -107,34 +108,45 @@ def svg_doc(rec: dict, precision: int = 2, current_colour: bool = True, size: in
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"%s fill="%s">%s</svg>' % (_num(x, 3), _num(y, 3), _num(w, 3), _num(h, 3), dims, fill, body)
 
 
+class _PdfPen(BasePen):
+    def __init__(self, place) -> None:
+        super().__init__(None)
+        self.place = place
+        self.ops: list[str] = []
+        self._start = None
+
+    def _write(self, op: str, *pts) -> None:
+        self.ops.append(" ".join(["%.3f %.3f" % self.place(*p) for p in pts] + [op]))
+
+    def _moveTo(self, pt) -> None:
+        self._start = pt
+        self._write("m", pt)
+
+    def _lineTo(self, pt) -> None:
+        self._write("l", pt)
+
+    def _curveToOne(self, p1, p2, p3) -> None:
+        self._write("c", p1, p2, p3)
+
+    def _closePath(self) -> None:
+        self._write("h")
+
+    def _endPath(self) -> None:
+        self._write("l", self._start)
+        self._write("h")
+
+
 def pdf_doc(rec: dict, size: float = 24.0) -> bytes:
     x0, y0, w, h = rec["view"]
     k = size / max(w, h)
-    ops = []
+    pen = _PdfPen(lambda px, py: ((px - x0) * k, (h - (py - y0)) * k))
+    pp = PointToSegmentPen(pen, outputImpliedClosingLine=True)
     for c in rec["contours"]:
-        pts = [(p["x"], p["y"], p.get("type")) for p in c]
-        if not pts:
-            continue
-        start = next((i for i, p in enumerate(pts) if p[2]), 0)
-        pts = pts[start:] + pts[:start]
-        tr = lambda px, py: ((px - x0) * k, (h - (py - y0)) * k)
-        sx, sy = tr(pts[0][0], pts[0][1])
-        ops.append("%.3f %.3f m" % (sx, sy))
-        buf = []
-        for px, py, t in pts[1:] + [pts[0]]:
-            if t is None:
-                buf.append(tr(px, py))
-                continue
-            ex, ey = tr(px, py)
-            if t in ("curve",) and len(buf) == 2:
-                ops.append("%.3f %.3f %.3f %.3f %.3f %.3f c" % (*buf[0], *buf[1], ex, ey))
-            elif t == "qcurve" and buf:
-                ops.append("%.3f %.3f %.3f %.3f %.3f %.3f c" % (*buf[0], *buf[-1], ex, ey))
-            else:
-                ops.append("%.3f %.3f l" % (ex, ey))
-            buf = []
-        ops.append("h")
-    stream = ("0 g\n" + "\n".join(ops) + "\nf*\n").encode("ascii")
+        pp.beginPath()
+        for p in c:
+            pp.addPoint((p["x"], p["y"]), segmentType=p.get("type"), smooth=bool(p.get("smooth")))
+        pp.endPath()
+    stream = ("0 g\n" + "\n".join(pen.ops) + "\nf\n").encode("ascii")
     objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             ("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.3f %.3f] /Contents 4 0 R >>" % (size, size)).encode("ascii"),
             b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"endstream"]
@@ -163,7 +175,7 @@ def android_vector(rec: dict, dp: int = 24, colour: str = "#FF000000", inset: fl
     vw, vh = side + 2 * pad, side + 2 * pad
     group = '<group android:translateX="%s" android:translateY="%s">' % (_num(pad - x + (side - w) / 2, 2), _num(pad - y + (side - h) / 2, 2))
     return ('<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="%ddp"\n    android:height="%ddp"\n    android:viewportWidth="%s"\n    android:viewportHeight="%s">\n'
-            '  %s\n    <path android:fillColor="%s" android:fillType="evenOdd" android:pathData="%s"/>\n  </group>\n</vector>\n') % (dp, dp, _num(vw, 2), _num(vh, 2), group, colour, path_d(rec["contours"]))
+            '  %s\n    <path android:fillColor="%s" android:pathData="%s"/>\n  </group>\n</vector>\n') % (dp, dp, _num(vw, 2), _num(vh, 2), group, colour, path_d(rec["contours"]))
 
 
 SF_COLUMNS = {"Ultralight-S": 559.0, "Regular-S": 1449.0, "Black-S": 2359.0}
