@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A photo is placed and traced upright, and 16-bit scans have their greys · 0.24.1 (app/doc/autotrace.py)
+
+`_opened` reads a picture for both the tracer and the stored copy, so the trace lies on what is shown. It turns the picture by its EXIF orientation and divides 16-bit greys by 257; Pillow's own conversion cuts every value over 255 to white. The file's own bytes are stored only for an upright 8-bit PNG. A damaged file now gives the same answer when it is placed as when it is traced.
+
 ## Every icon of an export has its own name · 0.24.1 (app/export/icons.py, app/library/index.py, app/cmd/commands/build.py)
 
 - Names were looked up by the icon's name, and `file_name` drops case and punctuation, so `lucide:x` and `tabler:x`, or `A` and `a`, wrote one file and counted as two. `_distinct` gives a list by position for each kind of name (file, drawable, constant, component, key), compared without case because of macOS and Windows. The icon whose name already is the file name keeps it, then the first; the others take their set's name in front when the icons come from several sets, or a number. A name that meets no other never changes, so an export made again gives the same files.
