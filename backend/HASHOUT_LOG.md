@@ -2,6 +2,16 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A save changes only what FormMark wrote · 0.24.1 (app/doc/fmark.py, app/cmd/commands/project.py, app/export/sourcefiles.py, app/export/sfd.py)
+
+`save` used to rename the whole project folder away, put a new one in its place and delete the old one. A `.git` folder, notes and anything else in it went too, a terminal open in the folder was left in a deleted place, and a rename that failed left no project under its name.
+
+- The folder stays. `_write` makes the new parts in `NAME.fmark.saving`; `_swap` moves the manifest, designspace and masters into `NAME.fmark.last-save` and the new ones in. The manifest leaves first and comes back last, so a folder without one is a swap that stopped, never a mix that looks whole.
+- `put_back` undoes such a swap. It runs when a step fails, and before the next save or `load` for a power cut. A stopped save of 0.24.0 left `NAME.fmark.old`; that name is also what a person calls a backup, so it is only named in the error and never touched.
+- In `masters` the last manifest says which UFOs are FormMark's. Others are copied into the new folder before the swap; a master that was removed is in the manifest, so it does not come back.
+- `replace` swaps the folder as a whole, for a different project of the same name: its files must not end up in this one.
+- Two masters called Bold and bold get two file names, since macOS and Windows see one.
+
 ## A project can be one packed file · 0.24.0 (app/doc/fmark.py, app/cmd/commands/project.py, app/automation/forms.py)
 
 A `.fmark` project stays a folder of UFO sources. The same name can now also be a file: that folder zipped, for the places that take files and not folders, which on Android is every place the person can see.

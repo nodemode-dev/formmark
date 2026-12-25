@@ -161,7 +161,7 @@ def revert(doc) -> dict:
     data = doc.need()
     if not doc.path:
         raise CommandError("%s has never been saved, so there is nothing to revert to." % data["name"])
-    saved = fmark.open_fmark(Path(doc.path))
+    saved, _ = fmark.load(Path(doc.path))
     doc.replace(saved, doc.path, True)
     return {"name": saved["name"], "glyphs": len(saved["glyphOrder"])}
 

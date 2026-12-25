@@ -249,9 +249,9 @@ def export(project: dict, folder: Path, progress=None) -> dict:
     for i, m in enumerate(project["masters"]):
         style = fonts.safe(m["info"].get("styleName") or m["name"])
         name = "%s-%s" % (fam, style)
-        while name in used:
+        while name.lower() in used:
             name += "_"
-        used.add(name)
+        used.add(name.lower())
         if progress:
             progress("Writing %s.sfd" % name)
         r = write(project, i, folder / (name + ".sfd"))

@@ -75,9 +75,9 @@ def designspace(project: dict, folder: Path) -> DesignSpaceDocument:
     default_source = None
     for index, master in enumerate(project["masters"]):
         file = "%s-%s" % (base, fmark.safe_name(master["name"]))
-        while file in used:
+        while file.lower() in used:
             file += "_"
-        used.add(file)
+        used.add(file.lower())
         font = fmark.ufo_from_master(master, project)
         source = SourceDescriptor(filename=file + ".ufo", path=str(folder / (file + ".ufo")), font=font, location=dict(master["location"]),
                                   styleName=master["info"].get("styleName") or master["name"], familyName=master["info"].get("familyName") or fam, name=master["name"])
