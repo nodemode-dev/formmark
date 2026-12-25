@@ -216,6 +216,14 @@ def delete(doc, name: str) -> dict:
     doc.set(("glyphOrder",), [n for n in data["glyphOrder"] if n != name])
     if any(name in members for members in data.get("groups", {}).values()):
         doc.set(("groups",), {k: [n for n in v if n != name] for k, v in data["groups"].items()})
+    sparse = data.get("sparse") or []
+    if any(name in s.get("glyphs", {}) for s in sparse):
+        left = [{**s, "glyphs": {n: g for n, g in s["glyphs"].items() if n != name}} for s in sparse]
+        doc.set(("sparse",), [s for s in left if s["glyphs"]])
+    rules = data.get("rules") or []
+    if any(name in pair for r in rules for pair in r.get("subs", [])):
+        left = [{**r, "subs": [pair for pair in r["subs"] if name not in pair]} for r in rules]
+        doc.set(("rules",), [r for r in left if r["subs"]])
     return {"deleted": name}
 
 

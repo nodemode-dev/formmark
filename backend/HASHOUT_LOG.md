@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Deleting a glyph leaves the others' intermediate layers · 0.24.1 (app/cmd/commands/glyph.py, app/doc/model.py)
+
+`glyph.delete` did not look at `sparse` or `rules`, so the clean-up fell to `check_project` at the next save. It dropped a whole intermediate layer when one of its glyphs was gone, and it does that outside the undo history. The command takes the glyph out of both itself, in its own undo step. `check_project` now takes out single glyphs too, for projects that were left in that state.
+
 ## A save changes only what FormMark wrote · 0.24.1 (app/doc/fmark.py, app/cmd/commands/project.py, app/export/sourcefiles.py, app/export/sfd.py)
 
 `save` used to rename the whole project folder away, put a new one in its place and delete the old one. A `.git` folder, notes and anything else in it went too, a terminal open in the folder was left in a deleted place, and a rename that failed left no project under its name.
