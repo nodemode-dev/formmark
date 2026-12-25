@@ -6,6 +6,7 @@ from app.doc import fmark, model
 
 PATH_MAX = 4096
 DISCARD = Param("discard", "boolean", "true to drop unsaved changes in the open project; without it, a project with unsaved changes is kept and the command refuses.", False)
+PACKED = Param("revision", "integer", "When a packed copy is the person's file: the revision project.pack answered for it. Changes made since then stay marked as unsaved. Left out in every other case.", False)
 
 
 def _guard(doc, discard: bool) -> None:
@@ -115,15 +116,16 @@ def open_(doc, path: str, cubic: bool = False, discard: bool = False) -> dict:
 @command(
     "project.save", "Save Project",
     "Save the open project to its .fmark folder. A project that has never been saved needs project.save_as.",
+    params=(PACKED,),
     destructive=False, idempotent=True, session=True,
 )
-def save(doc) -> dict:
+def save(doc, revision: int | None = None) -> dict:
     data = doc.need()
     if not doc.path:
         raise CommandError("%s has not been saved yet: use project.save_as with a folder path." % data["name"])
     where = fmark.save(data, Path(doc.path))
-    doc.mark_saved(str(where))
-    return {"path": str(where)}
+    doc.mark_saved(str(where), revision)
+    return {"path": str(where), "unsaved": doc.dirty}
 
 
 @command(
@@ -132,18 +134,19 @@ def save(doc) -> dict:
     params=(
         Param("path", "string", "Where to save, for example ~/Projects/My Icons.fmark.", True, PATH_MAX),
         Param("replace", "boolean", "true deletes a different project at that path, with everything else in its folder, and saves this one there; ask the person first.", False),
+        PACKED,
     ),
     destructive=False, idempotent=True, session=True,
 )
-def save_as(doc, path: str, replace: bool = False) -> dict:
+def save_as(doc, path: str, replace: bool = False, revision: int | None = None) -> dict:
     data = doc.need()
     where = fmark.place(_where(path).resolve())
     taken = other_project(doc, where)
     if taken and not replace:
         raise Exists(taken, "replace")
     where = fmark.save(data, where, bool(taken))
-    doc.mark_saved(str(where))
-    return {"path": str(where)}
+    doc.mark_saved(str(where), revision)
+    return {"path": str(where), "unsaved": doc.dirty}
 
 
 @command(
@@ -154,7 +157,7 @@ def save_as(doc, path: str, replace: bool = False) -> dict:
 )
 def pack(doc, path: str) -> dict:
     where = fmark.pack(doc.need(), _where(path).resolve())
-    return {"path": str(where), "bytes": where.stat().st_size}
+    return {"path": str(where), "bytes": where.stat().st_size, "revision": doc.revision}
 
 
 @command(

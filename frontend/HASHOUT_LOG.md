@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## On Android a save counts for the revision that was written · 0.24.1 (src/ui/android.ts, ../backend/app/doc/project.py, ../backend/app/cmd/commands/project.py)
+
+Pack, write and `project.save` are three steps, and the write can take seconds in a cloud folder. A change made meanwhile, by hand or by an agent, was marked as saved without being in the person's file. `project.pack` answers the revision it holds, and `project.save` and `project.save_as` take it, so later changes stay unsaved. The window writes again when there are some, three rounds at most, and then says that the file is behind and answers false, so nothing is opened over them.
+
 ## Names from a file are text, and the window from source has the engine's policy · 0.24.1 (vite.config.ts, src/ui/font/font-view.ts, src/ui/font/kern-table.ts, src/ui/canvas/icon-panel.ts, src/ui/canvas/colour-panel.ts, src/ui/library.ts)
 
 A UFO may name a glyph anything, so names, marks and palette colours go through `escapeHtml` before they reach a template. The built window gets its Content-Security-Policy from the engine; the Vite server sent none. A small plugin now writes the same policy as the first tag of the head, only when serving, with the hash of the inline script taken from the page as it is sent, so an edit to `index.html` needs no restart. Vite's client connects and reloads under it.

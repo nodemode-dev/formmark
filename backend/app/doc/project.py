@@ -218,14 +218,14 @@ class Project:
             self._schedule_work()
             events.publish({"type": "doc", "revision": self.revision, "changed": ["*"], "dirty": self.dirty})
 
-    def mark_saved(self, path: str) -> None:
+    def mark_saved(self, path: str, revision: int | None = None) -> None:
         with self.lock:
             self.path = path
-            self.saved_revision = self.revision
+            self.saved_revision = self.revision if revision is None else revision
             self.restored = False
             self.note_recent(path)
             self._schedule_work()
-            events.publish({"type": "doc", "revision": self.revision, "changed": ["path"], "dirty": False})
+            events.publish({"type": "doc", "revision": self.revision, "changed": ["path"], "dirty": self.dirty})
 
     def note_recent(self, path: str) -> None:
         self.recent = [path] + [p for p in self.recent if p != path]
