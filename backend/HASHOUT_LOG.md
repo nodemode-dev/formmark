@@ -79,7 +79,7 @@ FAMILY-STYLE is what a build calls its files and what most people call their ori
 `safe` keeps ASCII letters and digits only, so Semi Bold and SemiBold became one file, and every style with a Cyrillic or Japanese name became Font. The last one built was the only one left. `stems` numbers a repeat (-2, -3), compared without case, in the order of `styles`, which is the order of `static_sources`. Names that were unique stay as they were. A note says which style is in a numbered file.
 
 - `PlainNames`: the CFF table holds Latin-1 names only, and ufo2ft puts the full and family names in as they are, so an OTF with such a style stopped with an encoding error. It gets the PostScript name there; the name table keeps the real one.
-- The variable TTF and the CFF2 font share the name of their WOFF2. As for static fonts, web fonts come from the TTF when both are built.
+- The variable TTF and the CFF2 font share the name of their WOFF2. As for static fonts, web fonts come from the TTF when both are built, in a batch too.
 
 ## Replacing something is refused first, and says what is there · 0.24.1 (app/cmd/registry.py, app/routers/commands.py, app/cmd/commands/project.py, app/automation/cli.py)
 

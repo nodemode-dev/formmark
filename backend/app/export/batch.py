@@ -319,7 +319,8 @@ def _outputs(data: dict, profile: dict, tmp: Path, step) -> tuple:
             def variable(kind=kind, fmt=fmt):
                 out = tmp / fmt
                 out.mkdir()
-                r = fonts.build_variable(data, out, kind, woff, woff2, step, cv, profile["svg"])
+                web = fmt == "variable" or "variable" not in font_wanted
+                r = fonts.build_variable(data, out, kind, woff and web, woff2 and web, step, cv, profile["svg"])
                 made.extend(("variable", Path(f)) for f in r["files"])
                 notes.extend(r["notes"])
             group("Variable font" if fmt == "variable" else "Variable CFF2 font", variable)
