@@ -2,6 +2,7 @@ import { onShellMounted } from '../app';
 import { api } from '../io/api';
 import { answer, ask, bridge, onAndroid, onDeviceTrouble, outbox, type Picked } from '../io/device';
 import { live } from '../io/live';
+import { mayReplace } from './keep-changes';
 import { notice, noticeError } from './notice';
 import { projectStore } from './project-store';
 import { runCommand } from './run';
@@ -151,7 +152,11 @@ async function openShared(items: Shared[]): Promise<void> {
     }
   }
   const font = fonts[fonts.length - 1];
-  if (font) await openPicked(font);
+  if (font && (await mayReplace(font.name, saveProject))) await openPicked(font, { discard: true });
+}
+
+export async function openKeptAsking(path: string): Promise<void> {
+  if (await mayReplace(nameOf(path), saveProject)) await openKept(path, true);
 }
 
 function paintForm(): void {

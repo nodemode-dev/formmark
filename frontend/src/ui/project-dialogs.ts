@@ -1,7 +1,7 @@
 import { catalogue } from '../io/catalogue';
 import { pickFile, pickFolderIn, type Picked } from '../io/device';
 import { canAsk, host, inDesktop } from '../io/host';
-import { nameOf, onAndroid, openKept, openPicked, placeText, saveProject, saveProjectAs, saveProjectCopy } from './android';
+import { nameOf, onAndroid, openKept, openKeptAsking, openPicked, placeText, saveProject, saveProjectAs, saveProjectCopy } from './android';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setAttr, setDisabled, setHidden, setText } from './dom';
@@ -213,7 +213,7 @@ let saver: SaveAsDialog | null = null;
 export const openNew = (kind: 'icons' | 'font'): void => { newer ??= new NewProjectDialog(); newer.open(kind); };
 export const openOpen = (): void => { opener ??= new OpenDialog(); opener.open(); };
 export const openSaveAs = (): void => { if (onAndroid()) { void saveProjectAs(); return; } saver ??= new SaveAsDialog(); saver.open(); };
-export const openRecent = (path: string): void => { void (onAndroid() ? openKept(path) : runCommand('project.open', { path, discard: false })); };
+export const openRecent = (path: string): void => { void (onAndroid() ? openKeptAsking(path) : runCommand('project.open', { path, discard: false })); };
 
 async function savePacked(): Promise<void> {
   if (onAndroid()) { await saveProjectCopy(); return; }
