@@ -1,12 +1,14 @@
 import copy
 import json
+import unicodedata
 
 from fontTools import agl
 from fontTools.pens.pointPen import SegmentToPointPen
 
 from app.cmd.registry import CommandError, Param, command
-from app.doc import metrickeys, model, outline
+from app.doc import metrickeys, model, namegen, outline
 
+UNICODE_CATEGORY = {"L": "Letter", "N": "Number", "P": "Punctuation", "S": "Symbol", "Z": "Separator", "M": "Mark", "C": "Other"}
 NAME = Param("name", "string", "The glyph's name, as project.info lists it.", True, 63)
 MASTER = Param("master", "string", "The master's name; the first master when left out.", False, 63)
 UNICODES_MAX = 400
@@ -30,9 +32,19 @@ def _owner_of(doc, code: int, but: str = "") -> str | None:
     return None
 
 
+def _plain_data(name: str) -> dict:
+    code = None if namegen.split(name)[1] else namegen.known(name)
+    if code is None:
+        return {"unicode": None, "category": None, "subCategory": None, "productionName": None}
+    return {"unicode": "%04X" % code, "category": UNICODE_CATEGORY[unicodedata.category(chr(code))[0]], "subCategory": None, "productionName": name_for(code)}
+
+
 def glyph_data(name: str) -> dict:
     try:
         from glyphsLib import glyphdata
+    except ImportError:
+        return _plain_data(name)
+    try:
         info = glyphdata.get_glyph(name)
     except Exception:
         return {}

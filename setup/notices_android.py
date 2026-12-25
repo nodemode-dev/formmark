@@ -35,11 +35,18 @@ RUNTIME = (
     ("Kotlin standard library", "2.2.21", "Apache-2.0", "https://kotlinlang.org/"),
 )
 LICENCE_NAMES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "AUTHORS")
+LIBRARIES = {
+    "chaquopy-libffi": "MIT (libffi, loaded by cffi)",
+    "chaquopy-libjpeg": "IJG AND BSD-3-Clause AND Zlib (libjpeg-turbo, loaded by Pillow; based in part on the work of the Independent JPEG Group)",
+}
+NOT_CARRIED = ("LICENSE-BUILDTOOLS",)
 RULE = "=" * 78
 
 
 def licence(dist: md.Distribution) -> str:
     meta = dist.metadata
+    if meta["Name"] in LIBRARIES:
+        return LIBRARIES[meta["Name"]]
     expr = meta.get("License-Expression")
     if expr:
         return expr
@@ -54,7 +61,7 @@ def texts(dist: md.Distribution) -> list[tuple[str, str]]:
     out = []
     for f in dist.files or []:
         name = Path(str(f)).name.upper()
-        if any(name.startswith(k) for k in LICENCE_NAMES):
+        if name not in NOT_CARRIED and any(name.startswith(k) for k in LICENCE_NAMES):
             try:
                 out.append((str(f), Path(dist.locate_file(f)).read_text(encoding="utf-8", errors="replace").strip()))
             except OSError:

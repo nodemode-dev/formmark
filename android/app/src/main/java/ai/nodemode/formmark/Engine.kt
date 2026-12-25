@@ -40,6 +40,13 @@ class Engine(private val context: Context) {
         }
     }
 
+    fun windowScript(done: (String) -> Unit) {
+        worker.execute {
+            val script = runCatching { Python.getInstance().getModule("formmark_android").callAttr("window_script").toString() }.getOrDefault("")
+            main.post { done(script) }
+        }
+    }
+
     fun whenReady(done: (Result<Address>) -> Unit) {
         outcome?.let { done(it); return }
         waiting.add(done)

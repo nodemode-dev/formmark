@@ -9,6 +9,7 @@ import { addHandles, balanced, canPull, type HandleLine, handleLines, isCubic, l
 
 const DRAG_PX = 3;
 const LINE_PX = 5;
+const FINGER_LINE_PX = 14;
 const CLEAR_PX = 9;
 const MOST_PICKED = 8;
 const LINES_KEY = 'formmark.handleLines';
@@ -129,7 +130,7 @@ function mountHandleLines(ed: Editor): void {
     return handleLines(cs).filter((l) => { const sp = spans(cs[l.c])[l.span]; return [sp.s, ...sp.offs, sp.e].some((i) => ed.sel.has(key({ c: l.c, i }))); });
   };
   const near = (p: Pointer): HandleLine | null => {
-    let best: HandleLine | null = null, bd = LINE_PX;
+    let best: HandleLine | null = null, bd = ed.reach(LINE_PX, FINGER_LINE_PX);
     for (const l of drawn()) {
       const [a, b] = ends(l);
       const len = Math.hypot(b.x - a.x, b.y - a.y);

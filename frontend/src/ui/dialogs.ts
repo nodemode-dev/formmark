@@ -44,6 +44,7 @@ export class Dialog {
   open(focus?: HTMLElement): void {
     if (this.isOpen) return;
     this.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (this.scrim.nextElementSibling) this.scrim.parentElement?.append(this.scrim);
     this.scrim.hidden = false;
     openCount++;
     (focus ?? this.frame).focus();
@@ -56,5 +57,6 @@ export class Dialog {
     this.onClose?.();
     this.lastFocus?.focus();
     this.lastFocus = null;
+    if (openCount && (document.activeElement === document.body || this.scrim.contains(document.activeElement))) Array.from(document.querySelectorAll<HTMLElement>('.ui-scrim:not([hidden]) > .ui-dialog')).pop()?.focus();
   }
 }

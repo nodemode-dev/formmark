@@ -2,6 +2,34 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A project can be one packed file · 0.24.0 (app/doc/fmark.py, app/cmd/commands/project.py, app/automation/forms.py)
+
+A `.fmark` project stays a folder of UFO sources. The same name can now also be a file: that folder zipped, for the places that take files and not folders, which on Android is every place the person can see.
+
+- `pack` writes the project as `write_folder` would, into a temporary folder, zips it beside the target and moves it into place, so a stopped save leaves the old file whole. It never replaces a folder: a project saved in the usual way cannot be lost to a packed copy of the same name.
+- `open_packed` unpacks into a temporary folder and loads that. A `.fmark` can come from anybody, so the number of files and the total size are checked against limits before unpacking; Python's `zipfile` keeps every name inside the folder (it drops `..`, roots and drives) and writes a link as a plain file. The project opened that way has no path, so Save asks for a place instead of writing into a temporary folder.
+- `project.pack` is `read_only`, because the open project, its path and its saved mark do not change. It is listed in `DISK` in `automation/forms.py` with the other commands that write files, so action sets treat it as one.
+
+## The window's settings live in the data folder on Android, and the port stays · 0.24.0 (app/services/window_store.py, app/routers/system.py, app/core/runtime.py, formmark_android.py)
+
+A browser keeps localStorage per origin, and the port is part of the origin. The engine took a new free port at every start on Android, so theme, language, layout, recent commands and starred things were gone each time. Desktop builds are not affected: Tauri's window has an origin of its own there.
+
+- `steady_port` keeps the port in `window-port.txt` and takes it again when it is free. That alone brings the settings back almost always.
+- When the port is taken, `window_store` does it: a script at document start copies what the data folder holds into localStorage once for each run of the engine, before the page reads any of it, and sends changes back 250 ms after them and when the page is hidden. The run's mark sits in sessionStorage, so a reload keeps what the page has.
+- Names that look like a key, token or password are left out, and so is any value that holds the window's or an agent tab's key.
+
+## The live link answers a ping · 0.24.0 (app/routers/live.py)
+
+Android can freeze the app with the socket open: neither side sees a close, and the window shows an old project. The window asks `{"type": "ping", "n": …}` and the engine answers `pong` with the same number. Sends have 5 seconds and run side by side, so one frozen window no longer holds up the others. A socket that missed a message is closed at its next ping instead of answered, or it would look alive and never hear of a change again.
+
+## WebP and glyph names on Android · 0.23.2 (app/export/raster.py, app/export/icons.py, app/cmd/commands/glyph.py, app/cmd/commands/fontcore.py, app/doc/namegen.py)
+
+Found while running the engine on Android for issue #32.
+
+- The Pillow Chaquopy publishes is built without WebP, so a WebP export ended in an error. `raster.save_webp` hands the pixels to Android's own encoder there, lossless, which every Android the app installs on has. Where neither can write it, the export says so.
+- glyphsLib is not on Android, and `glyph_data` answered nothing without it, so `glyph.add` with a name alone left A without its code point and `glyph.info` knew no name at all. Without glyphsLib it now reads the Adobe Glyph List and Unicode, as `namegen.known` did already.
+- The two sources disagree on 4 of the 593 names they share: Delta, Omega, mu and perpendicular (the Adobe list has the increment, ohm and micro signs). `NOT_AGL` gives glyphsLib's answer, so a font gets the same code points on every system.
+
 ## TrueType curves build and preview, with their points kept · 0.23.1 (app/build/overlaps.py, app/build/fonts.py, app/build/tthint.py, app/doc/paths.py, app/doc/outline.py)
 
 The hinting preview failed on any glyph with TrueType curves, and so did every OTF and TTF built from such a font: ufo2ft removes overlaps with booleanOperations, which knows cubic curves only. ufo2ft can use skia-pathops for the whole font instead, but that changes cubic fonts that build well today, and it drops an on-curve point that lies midway between its two handles. The bottom of an o is such a point, and hand hints name it.

@@ -2,6 +2,9 @@ import copy
 import json
 import re
 import shutil
+import tempfile
+import zipfile
+import zlib
 from pathlib import Path
 
 import ufoLib2
@@ -16,7 +19,9 @@ MANIFEST = "formmark.json"
 DESIGNSPACE = "project.designspace"
 MASTERS = "masters"
 FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
-IMPORT_KINDS = ("fmark", "ufo", "designspace", "glyphs", "vfj", "binary")
+PACKED_FILES = 400_000
+PACKED_BYTES = 2 << 30
+IMPORT_KINDS = ("fmark", "packed", "ufo", "designspace", "glyphs", "vfj", "binary")
 ICON_LIB = "ai.formmark.icon"
 KEYS_LIB = "ai.formmark.metricsKeys"
 COMPONENTS_LIB = "ai.formmark.components"
@@ -374,6 +379,43 @@ def open_fmark(folder: Path) -> dict:
     return project
 
 
+def pack(project: dict, file: Path) -> Path:
+    file = Path(file)
+    if file.suffix != SUFFIX:
+        file = file.with_name(file.name + SUFFIX)
+    if file.is_dir():
+        raise ModelError("%s is a project folder, so it was left alone. Give the packed copy another name." % file)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    work = file.with_name(file.name + ".packing")
+    with tempfile.TemporaryDirectory(prefix="formmark-pack-") as temp:
+        folder = save(project, Path(temp) / file.name)
+        with zipfile.ZipFile(work, "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+                archive.write(path, "%s/%s" % (file.name, path.relative_to(folder).as_posix()))
+    work.replace(file)
+    return file
+
+
+def open_packed(file: Path) -> dict:
+    file = Path(file)
+    try:
+        archive = zipfile.ZipFile(file)
+    except (OSError, zipfile.BadZipFile):
+        raise ModelError("%s is not a FormMark project." % file.name) from None
+    with archive, tempfile.TemporaryDirectory(prefix="formmark-open-") as temp:
+        entries = archive.infolist()
+        if len(entries) > PACKED_FILES or sum(e.file_size for e in entries) > PACKED_BYTES:
+            raise ModelError("%s is too large to open." % file.name)
+        found = [e.filename for e in entries if e.filename.rsplit("/", 1)[-1] == MANIFEST and e.filename.count("/") <= 1]
+        if len(found) != 1:
+            raise ModelError("%s is not a FormMark project." % file.name)
+        try:
+            archive.extractall(temp)
+        except (OSError, RuntimeError, zipfile.BadZipFile, zlib.error) as exc:
+            raise ModelError("%s is damaged and could not be opened: %s" % (file.name, exc)) from None
+        return open_fmark((Path(temp) / found[0]).parent)
+
+
 def _open_ufo(path: Path):
     try:
         return ufoLib2.Font.open(path)
@@ -566,6 +608,8 @@ def load(path: Path, cubic: bool = False) -> tuple[dict, str]:
     if not p.exists():
         raise ModelError("%s does not exist." % p)
     kind = kind_of(p)
+    if kind == "fmark" and p.is_file():
+        return open_packed(p), "packed"
     if kind == "fmark":
         return open_fmark(p), kind
     if kind == "ufo":

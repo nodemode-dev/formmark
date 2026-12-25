@@ -1,5 +1,6 @@
 import { api } from '../../io/api';
-import { host, inDesktop } from '../../io/host';
+import { canAsk, host } from '../../io/host';
+import { chooseOnly, onAndroid, pathOf, setPath } from '../android';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
 import { el, escapeHtml, patchList, q, setText } from '../dom';
@@ -26,7 +27,7 @@ const BODY = `<div class="ui-axes-dialog">
 <section><h3 class="ui-insp-head">Masters</h3>
 <div class="ui-ax-add"><input class="ui-input" name="vname" list="ax-styles" placeholder="Condensed, Bold, Light Expanded" aria-label="Style name"><datalist id="ax-styles"><option value="Thin"><option value="Light"><option value="Bold"><option value="Black"><option value="Condensed"><option value="Expanded"><option value="Bold Condensed"><option value="Oblique"></datalist>
 <label class="ui-check" title="Change the width and the stems towards the name, with the same points, as a first sketch to correct"><input type="checkbox" name="vshape" checked>Sketch it</label><button class="ui-btn" type="button" data-do="add-variation" title="The name says which axis it is on and where; the axis is added when the font does not have it">Add variation</button></div>
-<div class="ui-ax-add"><input class="ui-input" name="vpath" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Fonts/MyFont-Bold.otf, a font file of the same family" aria-label="Font file">${inDesktop() ? '<button class="ui-btn" type="button" data-do="browse-master">Browse...</button>' : ''}<button class="ui-btn" type="button" data-do="import-master" title="Its style name says where it sits; glyphs are taken by name">Add as master</button></div>
+<div class="ui-ax-add"><input class="ui-input" name="vpath" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="~/Fonts/MyFont-Bold.otf, a font file of the same family" aria-label="Font file">${canAsk() ? '<button class="ui-btn" type="button" data-do="browse-master">Browse...</button>' : ''}<button class="ui-btn" type="button" data-do="import-master" title="Its style name says where it sits; glyphs are taken by name">Add as master</button></div>
 <div class="ui-ax-list" data-list="masters"></div>
 <div class="ui-ax-add"><input class="ui-input" name="mname" placeholder="Bold"><input class="ui-input" name="mloc" placeholder="Weight=700"><select class="ui-input" name="msource" aria-label="Start from"></select><button class="ui-btn" type="button" data-do="add-master">Add master</button><button class="ui-btn" type="button" data-do="extrapolate" title="Make a master beyond the others from their interpolation">Extrapolate</button></div></section>
 <section><h3 class="ui-insp-head">Change width and weight</h3><div class="ui-ax-add"><select class="ui-input" name="jmaster" aria-label="Master to change"></select><label class="ui-ax-pct">Width %<input class="ui-input ui-ax-num" name="jwidth" inputmode="decimal" value="100"></label><label class="ui-ax-pct">Stems %<input class="ui-input ui-ax-num" name="jstems" inputmode="decimal" value="100"></label><label class="ui-ax-pct">Bars %<input class="ui-input ui-ax-num" name="jbars" inputmode="decimal" value="100"></label><button class="ui-btn" type="button" data-do="adjust" title="Every glyph of this master, keeping its points so it still interpolates">Change master</button></div>
@@ -47,6 +48,7 @@ class AxesDialog extends Dialog {
   constructor() {
     super('Axes and Masters', 'axes');
     this.body.append(el(BODY));
+    chooseOnly(q<HTMLInputElement>(this.body, '[name="vpath"]'), 'A font file of the same family');
     this.body.addEventListener('click', (e) => void this.click(e));
     this.body.addEventListener('change', (e) => this.change(e));
     q(this.body, '.ui-ax-curve').addEventListener('pointerdown', (e) => this.drag(e as PointerEvent));
@@ -129,12 +131,12 @@ class AxesDialog extends Dialog {
     }
     if (act === 'browse-master') {
       const got = await host.pickFont();
-      if (typeof got === 'string' && got) q<HTMLInputElement>(this.body, '[name="vpath"]').value = got;
+      if (typeof got === 'string' && got) setPath(q<HTMLInputElement>(this.body, '[name="vpath"]'), got);
       return;
     }
     if (act === 'import-master') {
-      const path = this.field('vpath');
-      if (!path) { setText(q(this.body, '[data-ax="summary"]'), 'Write the path of the font file first.'); q<HTMLInputElement>(this.body, '[name="vpath"]').focus(); return; }
+      const path = pathOf(q<HTMLInputElement>(this.body, '[name="vpath"]'));
+      if (!path) { setText(q(this.body, '[data-ax="summary"]'), onAndroid() ? 'Choose the font file first.' : 'Write the path of the font file first.'); q<HTMLInputElement>(this.body, '[name="vpath"]').focus(); return; }
       const r = await this.run('master.import_font', { path }) as { result: { master: string; glyphs: number; missing: string[]; incompatible: number } } | null;
       if (r) setText(q(this.body, '[data-ax="summary"]'), `Added ${r.result.master} with ${r.result.glyphs} glyphs${r.result.missing.length ? `; ${r.result.missing.length} are not in that file` : ''}. ${r.result.incompatible ? `${r.result.incompatible} do not interpolate yet: press Match masters.` : 'All of them interpolate.'}`);
     }

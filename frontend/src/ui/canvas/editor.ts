@@ -44,6 +44,7 @@ export interface CommitExtras { sidebearings?: boolean; guidelines?: string }
 export interface Background { url: string; opacity: number; locked: boolean; x: number; y: number; scale: number; ratio: number; file?: string }
 
 const NODE_PX: Record<NodeSize, number> = { small: 3, medium: 4.5, large: 6 };
+const FINGER_PX = 20;
 const VIEW_KEY = 'formmark.canvasView';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAGE = `<div class="ui-stage"><svg class="ui-ruler ui-ruler-top" aria-hidden="true"></svg><svg class="ui-ruler ui-ruler-left" aria-hidden="true"></svg><span class="ui-ruler-corner"></span>
@@ -185,7 +186,9 @@ export class Editor {
   get ascender(): number { return this.doc.ascender ?? this.upm; }
   get descender(): number { return this.doc.descender ?? 0; }
   get gridStep(): number { return this.doc.kind === 'icons' && this.doc.grid ? this.upm / this.doc.grid : 0; }
-  get tol(): number { return (NODE_PX[this.nodeSize] + 3) / this.camera.scale; }
+  finger = false;
+  get tol(): number { return this.reach(NODE_PX[this.nodeSize] + 3, FINGER_PX) / this.camera.scale; }
+  reach(mouse: number, finger: number): number { return this.finger ? Math.max(mouse, finger) : mouse; }
 
   onRender(fn: (what: Set<Layer>) => void): void { this.listeners.add(fn); }
 

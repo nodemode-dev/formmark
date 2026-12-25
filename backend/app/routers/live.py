@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
@@ -6,6 +7,7 @@ from app.doc.project import project as document
 
 router = APIRouter(tags=["live"])
 MAX_CLIENTS = 32
+SEND_LIMIT = 5.0
 
 
 class Hub:
@@ -29,11 +31,13 @@ class Hub:
         task.add_done_callback(self.tasks.discard)
 
     async def send(self, message: dict) -> None:
-        for client in list(self.clients):
-            try:
-                await client.send_json(message)
-            except Exception:
-                self.clients.discard(client)
+        await asyncio.gather(*(self.give(client, message) for client in list(self.clients)))
+
+    async def give(self, client: WebSocket, message: dict) -> None:
+        try:
+            await asyncio.wait_for(client.send_json(message), SEND_LIMIT)
+        except Exception:
+            self.clients.discard(client)
 
 
 hub = Hub()
@@ -49,7 +53,16 @@ async def live(socket: WebSocket) -> None:
     try:
         await socket.send_json({"type": "doc", "revision": document().revision})
         while True:
-            await socket.receive_text()
+            text = await socket.receive_text()
+            try:
+                said = json.loads(text)
+            except ValueError:
+                continue
+            if isinstance(said, dict) and said.get("type") == "ping":
+                if socket not in hub.clients:
+                    await socket.close(code=1011)
+                    return
+                await hub.give(socket, {"type": "pong", "n": said.get("n")})
     except WebSocketDisconnect:
         pass
     finally:

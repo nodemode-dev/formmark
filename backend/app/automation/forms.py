@@ -38,7 +38,7 @@ def command_hints(entry) -> dict:
     return hints(title=entry.title, read_only=entry.read_only, destructive=destructive, idempotent=idempotent, open_world=False)
 
 
-DISK = ("build.", "export.icons", "export.sfd", "export.bdf", "export.eot", "export.ufo", "export.glyphs", "export.vfj", "project.save", "project.save_as", "library.export", "library.backup", "library.restore",
+DISK = ("build.", "export.icons", "export.sfd", "export.bdf", "export.eot", "export.ufo", "export.glyphs", "export.vfj", "project.save", "project.save_as", "project.pack", "library.export", "library.backup", "library.restore",
         "script.run", "script.save", "script.delete", "export.batch", "export.profiles_save", "export.profiles_delete", "actions.export")
 READS_ONLY = ("build.validate", "build.hinters", "build.verify")
 SAMPLES = {

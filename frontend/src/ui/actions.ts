@@ -1,6 +1,8 @@
 import { api } from '../io/api';
-import { host, inDesktop } from '../io/host';
+import { outbox } from '../io/device';
+import { canAsk, host } from '../io/host';
 import { live } from '../io/live';
+import { saveToDevice, systemPlaces } from './android';
 import { glyphEditor } from './canvas';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
@@ -367,8 +369,16 @@ class ActionsDialog extends Dialog {
     } catch (err) { noticeError(err); }
   }
 
+  private async exportOnDevice(): Promise<void> {
+    try {
+      const r = await api.run('actions.export', { path: await outbox(`${this.chosen || 'FormMark actions'}.json`), names: this.chosen }) as { result: { path: string } };
+      await saveToDevice(r.result.path);
+    } catch (err) { noticeError(err); }
+  }
+
   private async askFile(mode: 'import' | 'export'): Promise<void> {
-    if (inDesktop()) {
+    if (mode === 'export' && systemPlaces()) { await this.exportOnDevice(); return; }
+    if (canAsk()) {
       const got = mode === 'import' ? await host.pickJson('Import action sets') : await host.pickJsonSave('Export action sets', `${this.chosen || 'FormMark actions'}.json`);
       if (!got) return;
       this.fileMode = mode;

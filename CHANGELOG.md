@@ -2,6 +2,50 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.24.0
+
+On Android, projects and exports are saved where you choose and show up in the Files app. No permission is needed.
+
+For the person using it:
+
+### New
+- A project can be one `.fmark` file: **File, Save Packed Copy** on every system. FormMark opens it like any project, on a computer, a tablet or a phone.
+- Android: Save As asks where to put the project and writes one `.fmark` file there. Save writes to that file again. Projects also open from the Files app and from other apps, and FormMark asks first when the open project has unsaved changes.
+- Android: after any export, a list shows the files with Save, Share and Save All. This covers Build Font, icon fonts, Export Icons, Batch Export, UFO, VFJ, SFD, BDF and EOT, library icons, scripts and action sets.
+
+### Fixed
+- Android: saved projects and most exports went into FormMark's own folder, which the Files app cannot see.
+- Android: Save All on exported icons saved nothing, because the icons lie in subfolders.
+- Android: FormMark no longer says a file is saved before it is, or when you cancel.
+- Android: the theme, language, layout and other settings are still there after a restart.
+- Android: after a while in the background the window shows the project as it is now, not as it was.
+- Android: a list with a search field stays open when the keyboard comes, and the field you type in stays in view.
+- Android: points, handles, guides and buttons are easier to catch with a finger. A mouse or trackpad is as exact as before.
+- Phones: Undo, Redo, search and Preferences are back on screen, and the glyph editor has room to draw, with the inspector under it.
+- Your own change shows at once even when the window lost touch with the engine, and long builds and exports are no longer reported as "did not answer in time".
+- Build Font no longer shows a "Save All to This Device" button on computers, where it did nothing.
+
+For developers:
+
+- New command `project.pack`: 285 commands and 292 MCP tools. `project.open` takes a packed `.fmark` file.
+- No storage permission is declared, and none should be: `MANAGE_EXTERNAL_STORAGE` is not needed for any of this. `frontend/src/io/device.ts` is the bridge to the Android shell; a command that answers `files` gets the list of files by itself.
+- The engine keeps its port between starts on Android (`window-port.txt`) and a copy of the window's settings (`window-store.json`, never a key). The live link answers `ping` with `pong`.
+- No new dependencies.
+
+## 0.23.2
+
+A small fix release: FormMark starts on Android. For issue #32.
+
+### Fixed
+- Android: FormMark opens. Every earlier Android release stopped at "FormMark could not start its engine", because two libraries it needs (`libjpeg_chaquopy.so` and `libffi.so`) were left out of the app.
+- Android: icons export as WebP. Before, that export ended in an error.
+- Android: a glyph added by name, such as A or aacute, gets its Unicode value, as on a computer.
+
+For developers:
+
+- `setup/build_android` ends with `setup/android_check.py`: the build stops when a library in the APK needs one that neither the APK nor Android has, and names both. `python3 setup/android_check.py FILE.apk` checks any APK.
+- New in the APK, as Chaquopy builds them: libjpeg-turbo 1.5.3 (IJG, BSD-3-Clause, Zlib) and libffi 3.3 (MIT). The desktop app is unchanged.
+
 ## 0.23.1
 
 A small fix release: imported OTF and TTF fonts build as they come in.

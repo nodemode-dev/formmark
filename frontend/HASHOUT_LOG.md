@@ -2,6 +2,33 @@
 
 Why the window is the way it is. Newest entry first.
 
+## On Android nothing asks for a path, and nothing is said to be saved before it is · 0.24.0 (src/io/device.ts, src/io/host.ts, src/ui/android.ts, src/ui/ready-files.ts, src/ui/param-places.ts, src/ui/param-form.ts, src/ui/run.ts, src/ui/project-dialogs.ts, src/ui/batch-export.ts, src/ui/library.ts, src/ui/scripting.ts, src/ui/actions.ts, src/ui/font/build-dialog.ts, src/ui/font/compare-fonts.ts, src/ui/font/axes-dialog.ts, src/ui/command-palette.ts)
+
+- **`device.ts` is the one place that talks to the shell.** `ask` gives a call a token and waits for its answer; `answer` reads JSON and shows an `error`. There is no time limit: a save sheet can stay open for as long as the person likes. `host.ts` keeps the names the dialogs already used (`pickFont`, `pickFolder`) and sends them to Tauri or to the shell, and `canAsk` replaces the tests for the desktop app that hid Choose on Android.
+- **`setPath` and `pathOf`.** A field shows a file's name and keeps its path in `data-path`. A path under `/data/` means nothing to the person and cannot be typed.
+- **Every command that writes files ends in one dialog** (`ready-files.ts`): Save, Share and Save All. `run.ts` opens it for any engine command whose answer has `files`, so an export added later needs no code here. Its sentence says that only FormMark can see the files until they are saved.
+- **`param-places.ts` is a table, not a guess**, of what each path in the command form is: written (hidden, and filled with a folder in the outbox where the command insists on one), picked as a file or folder, or left as text. A form with nothing left to ask runs at once. The palette leaves out the engine's own project and batch commands on Android, since the window's commands of the same names ask Android for the place.
+- **A dialog opened from a dialog** comes to the top of the overlay whichever was made first, and gives the focus back to the one under it, so Escape works there (`dialogs.ts`). `.ui-btn[hidden]` hides: `.ui-btn` sets `display`, so the attribute did nothing, and Build Font showed "Save All to This Device" on computers.
+- **Saving a project** is pack, write, `project.save_as` into the working folder, link. The order matters: the document is written first, so a place that refuses leaves the project unsaved and says so.
+
+## The live link is asked whether it is alive · 0.24.0 (src/io/live.ts, src/io/api.ts, src/ui/project-store.ts)
+
+`live.ts` only made a new link when the old one closed, and a frozen one never does. It now pings every 20 seconds while the page is visible and at once on return (`visibilitychange`, `pageshow`, `focus`, `online`, `form-resume`), and replaces a link that gives no answer in 3 seconds. When the timer itself fires late the page was frozen, not the link, so it asks once more. The store loads the project on `open`, as before.
+
+Command replies carry `revision`, which nothing read: `told` passes it on, and the store loads the project when the live event has not brought it within 250 ms. So the person's own change shows even over a dead link. Builds, exports, imports and scripts wait 15 minutes for their answer instead of 30 seconds; a build that took longer than that ended in "The engine did not answer in time" while it went on.
+
+Measured in Chrome through a relay that keeps the link open and drops its bytes: own change 0.3 s, a change from outside 3.1 s after `form-resume` and at most 23 s without it.
+
+## Lists and fields stay open when the keyboard comes · 0.24.0 (src/ui/dropdown.ts, src/ui/typing.ts)
+
+A list with a search field closed on any resize, and Android's keyboard is a resize, so the list was gone as soon as the search was tapped. It now closes only when the width changes, is placed again when the height does, and a scroll does not close it while its search is being typed in. `typing.ts` also brings the focused field back into view after a resize.
+
+## Sizes for a finger · 0.24.0 (src/ui/canvas/editor.ts, src/ui/canvas/index.ts, src/ui/canvas/magnet-guides.ts, src/ui/canvas/node-grabs.ts, src/ui/canvas/hint-panel.ts, src/styles/android.css)
+
+`Editor.reach(mouse, finger)` takes the finger's distance when the last pointer on the canvas was a touch: 20 px for a point or handle, 16 for a guide, 14 for a handle's line, 22 for a hint. A mouse on the same tablet keeps its precision. The nearest hit still wins, so close points stay apart.
+
+`android.css` raises the control tokens to 36 px and more on tablets and phones, which reaches every button, field and list that uses them. The tool column scrolls instead of squeezing its buttons. The side panel's fold tab was 14 px wide and lay over the tool column; it is a button beside the name there, and at the panel's foot when folded. On a phone the inspector sits under the canvas (beside it, the canvas had 100 px), and the top bar keeps Undo, Redo, Commands and Preferences on screen: its four buttons at the right used to be cut off. The theme and the dock stay in Preferences and the Window menu.
+
 ## Axes and Masters makes masters from a name or a file · 0.23.0 (src/ui/font/axes-dialog.ts)
 
 Issue #31. Add variation, Add as master, Change width and weight, Make from stops and Match masters each send one engine command and say in words what came of it. The path of a font file is typed, with Browse in the desktop app, as in Compare Fonts: the browser cannot give a path. Percentages go back to 100 after a change, since pressing the button again would otherwise apply them twice.

@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.23.1" src="https://img.shields.io/badge/version-0.23.1-eef0f4?style=flat-square">
+  <img alt="version 0.24.0" src="https://img.shields.io/badge/version-0.24.0-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux, Android" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Android-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.23.1" src="https://img.shields.io/badge/status-Live%20--%20v0.23.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.24.0" src="https://img.shields.io/badge/status-Live%20--%20v0.24.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -161,7 +161,7 @@ One command list feeds the menus, the shortcuts, Search Commands and the Assista
 
 ## Android
 
-FormMark for Android (Android 14 and newer, arm64) is the same window and engine in an Android app: the engine runs inside the app on 127.0.0.1 and a WebView shows the window, with the desktop layout on a wide window with a mouse and a touch-sized one on tablets and phones, the whole menu row scrolling sideways when it does not fit. Fonts and SVG icons open from other apps (Share or Open with), and builds are saved or shared to the device. The dock has the Assistant, Claude Code, Codex, OpenCode and Grok Build started in Termux when Termux has them, and Ollama by its address.
+FormMark for Android (Android 14 and newer, arm64) is the same window and engine in an Android app: the engine runs inside the app on 127.0.0.1 and a WebView shows the window, with the desktop layout on a wide window with a mouse and a touch-sized one on tablets and phones, the whole menu row scrolling sideways when it does not fit. Projects, builds and every export are saved through Android's own save sheet or folder picker, with no storage permission; a project is one `.fmark` file that FormMark on a computer opens too. Projects, fonts and SVG icons open from other apps (Share or Open with). The dock has the Assistant, Claude Code, Codex, OpenCode and Grok Build started in Termux when Termux has them, and Ollama by its address.
 
 Some of FormMark's engine is compiled code that is not built for Android yet: removing overlaps, path booleans, offset and turning strokes into outlines (so stroked SVGs and stroked library icons stay out), PostScript hinting and `.glyphs` import say so in the app, and font builds keep overlaps. TrueType hinting works when the APK carries ttfautohint from formai-binaries. Build it with `setup/build_android`; [`android/README.md`](android/README.md) has the details.
 
@@ -170,7 +170,7 @@ Some of FormMark's engine is compiled code that is not built for Android yet: re
 - **Window:** vanilla TypeScript and Vite, no framework; colours, spacing and layers from one tokens file; 26 themes with FORM-DARK by default, an accent colour, and an interface size from 50% to 200%.
 - **Engine:** Python and FastAPI, bound to 127.0.0.1; every route that changes something needs the window's key. Fonts are built with ufo2ft and fontTools and shaped with HarfBuzz.
 - **Desktop:** a Tauri 2 shell that starts the frozen engine beside the window and ends it with the window. The Linux AppImage adds itself to the applications menu, which you can turn off in Preferences.
-- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself. 284 commands and 291 MCP tools.
+- **Commands:** a registry in `backend/app/cmd/`; a command is a module that registers itself. 285 commands and 292 MCP tools.
 
 ## What FormMark sends over the network
 

@@ -1,5 +1,6 @@
 import { api } from '../../io/api';
-import { host, inDesktop } from '../../io/host';
+import { canAsk, host } from '../../io/host';
+import { chooseOnly, onAndroid, pathOf, setPath } from '../android';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setAttr, setDisabled, setText, store, stored } from '../dom';
@@ -38,7 +39,7 @@ const BODY = `<div class="ui-cmp">
 <label class="ui-field">This master<select class="ui-input" name="cmaster"></select></label>
 <label class="ui-field">Other master<input class="ui-input" name="cother" maxlength="63" autocomplete="off" spellcheck="false" placeholder="Same name"></label>
 </div>
-${inDesktop() ? '<div class="ui-form-row ui-form-tight"><button class="ui-btn" type="button" data-pick="file">Choose file...</button><button class="ui-btn" type="button" data-pick="folder">Choose project...</button></div>' : ''}
+${canAsk() ? '<div class="ui-form-row ui-form-tight"><button class="ui-btn" type="button" data-pick="file">Choose file...</button><button class="ui-btn" type="button" data-pick="folder">Choose project...</button></div>' : ''}
 <p class="ui-note ui-cmp-summary" aria-live="polite">Compare the open font with another project or with a font file you built.</p>
 <div class="ui-seg ui-cmp-filters" role="group" aria-label="Show">${FILTERS.map(([f, t]) => `<button class="ui-btn" type="button" data-f="${f}" aria-pressed="${f === 'all'}"><span>${t}</span> <span class="ui-cmp-count">0</span></button>`).join('')}</div>
 <input class="ui-input ui-cmp-search" name="csearch" type="search" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-label="Filter by name">
@@ -82,7 +83,8 @@ class CompareDialog extends Dialog {
     this.search = q<HTMLInputElement>(this.body, '[name="csearch"]');
     this.go = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Compare</button>');
     this.foot.append(this.go);
-    this.path.value = stored(PATH_KEY) ?? '';
+    this.path.value = onAndroid() ? '' : stored(PATH_KEY) ?? '';
+    chooseOnly(this.path, 'Choose a file or a project');
     this.go.addEventListener('click', () => void this.run());
     this.path.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void this.run(); } });
     this.body.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => void this.pick(b.dataset.pick === 'folder')));
@@ -108,12 +110,12 @@ class CompareDialog extends Dialog {
 
   private async pick(folder: boolean): Promise<void> {
     const got = folder ? await host.pickProject() : await host.pickFont();
-    if (typeof got === 'string' && got) this.path.value = got;
+    if (typeof got === 'string' && got) setPath(this.path, got);
   }
 
   private async run(): Promise<void> {
-    const path = this.path.value.trim();
-    if (!path) { setText(this.summary, 'Name the other font first: a path to a project or a font file.'); this.path.focus(); return; }
+    const path = pathOf(this.path);
+    if (!path) { setText(this.summary, onAndroid() ? 'Choose the other font first.' : 'Name the other font first: a path to a project or a font file.'); this.path.focus(); return; }
     store(PATH_KEY, path);
     setDisabled(this.go, true);
     setText(this.summary, 'Comparing...');

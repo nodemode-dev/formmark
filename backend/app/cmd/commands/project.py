@@ -81,7 +81,7 @@ def open_demo(doc, id: str, discard: bool = False) -> dict:
 
 @command(
     "project.open", "Open Project",
-    "Open a .fmark project, or import a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
+    "Open a .fmark project, or import a packed .fmark file, a UFO, designspace, .glyphs, .glyphspackage, VFJ, OTF, TTF, WOFF or WOFF2 as a new unsaved project. The file is read and checked in full before the open project is replaced.",
     params=(
         Param("path", "string", "The path of the .fmark folder or the file to import.", True, PATH_MAX),
         Param("cubic", "boolean", "For a TrueType font, true turns its quadratic outlines into exact cubic ones; they stay quadratic when left out.", False),
@@ -125,6 +125,17 @@ def save_as(doc, path: str) -> dict:
     where = fmark.save(data, _where(path).resolve())
     doc.mark_saved(str(where))
     return {"path": str(where)}
+
+
+@command(
+    "project.pack", "Save Packed Copy",
+    "Write the open project as it is now, saved or not, into one .fmark file: easy to send, and to keep where a folder is awkward. FormMark opens it with project.open as a new unsaved project; other font tools need it unzipped first. The open project's own place does not change.",
+    params=(Param("path", "string", "The file to write, for example ~/Desktop/My Icons.fmark; a packed file of that name is replaced, a project folder never.", True, PATH_MAX),),
+    read_only=True, destructive=False, idempotent=True,
+)
+def pack(doc, path: str) -> dict:
+    where = fmark.pack(doc.need(), _where(path).resolve())
+    return {"path": str(where), "bytes": where.stat().st_size}
 
 
 @command(

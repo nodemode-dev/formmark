@@ -5,12 +5,11 @@ import re
 import unicodedata
 from functools import lru_cache
 
-from app.cmd.commands.glyph import MASTER, NAME, _have
+from app.cmd.commands.glyph import MASTER, NAME, UNICODE_CATEGORY, _have
 from app.cmd.commands.glyph import add as add_glyph
 from app.cmd.registry import CommandError, Param, command
 from app.doc import charsets, compile, metrickeys, model, outline, textoutline
 
-UNICODE_CATEGORY = {"L": "Letter", "N": "Number", "P": "Punctuation", "S": "Symbol", "Z": "Separator", "M": "Mark", "C": "Other"}
 NAMES = Param("names", "string", "Glyph names separated by commas or spaces.", True, 40000)
 
 

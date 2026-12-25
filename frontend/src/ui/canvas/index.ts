@@ -133,6 +133,7 @@ function mount(main: HTMLElement): Editor {
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     const f = ed.camera.toFont(sx, sy);
     const pe = e instanceof PointerEvent ? e : null;
+    if (pe) ed.finger = pe.pointerType === 'touch';
     const samples = pe && pe.type === 'pointermove' && typeof pe.getCoalescedEvents === 'function'
       ? pe.getCoalescedEvents().map((c) => { const q = ed.camera.toFont(c.clientX - r.left, c.clientY - r.top); return { x: q.x, y: q.y, pressure: c.pressure }; })
       : undefined;

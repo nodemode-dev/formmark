@@ -335,7 +335,7 @@ class HintPanel {
   }
 
   hitMark(sx: number, sy: number): number {
-    let best = -1, gap = 10;
+    let best = -1, gap = this.ed.reach(10, 22);
     for (const m of this.marks) { const d = Math.hypot(m.x - sx, m.y - sy); if (d < gap) { gap = d; best = m.index; } }
     return best;
   }

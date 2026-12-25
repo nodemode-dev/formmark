@@ -3,6 +3,10 @@
     <string name="app_name">FormMark</string>
     <string name="engine_failed">FormMark could not start its engine: %1$s</string>
     <string name="webview_old">FormMark needs a newer Android System WebView. Update it from the Play Store, then open FormMark again.</string>
-    <string name="open_failed">FormMark could not read that file. It opens OTF, TTF, WOFF and WOFF2 fonts and SVG icons shared from other apps.</string>
+    <string name="open_failed">FormMark could not read that file. It opens .fmark projects, OTF, TTF, WOFF and WOFF2 fonts and SVG icons from other apps.</string>
+    <string name="pick_failed">FormMark cannot open that kind of file here.</string>
+    <string name="folder_failed">That folder is empty or could not be read in full.</string>
+    <string name="save_failed">The file could not be saved there. Choose another place.</string>
+    <string name="download_unhandled">This file was not saved. Please report it.</string>
     <string name="share_title">Share</string>
 </resources>

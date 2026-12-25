@@ -3,6 +3,7 @@ import { commands, keyLabel } from './commands';
 import { Dialog } from './dialogs';
 import { el, q, setAttr, setClass, setHidden, setHtml, setText, setTitle, store, stored } from './dom';
 import { icon } from './icons';
+import { windowAsks } from './param-places';
 import { invoke } from './run';
 
 export function fuzzyScore(query: string, text: string): number | null {
@@ -106,6 +107,7 @@ export class CommandPalette extends Dialog {
       return query || i < 0 ? 0 : 1000 - i;
     };
     for (const c of catalogue.all()) {
+      if (windowAsks(c.name)) continue;
       const score = Math.max(fuzzyScore(query, c.title) ?? -Infinity, fuzzyScore(query, c.name) ?? -Infinity);
       if (!Number.isFinite(score)) continue;
       const key = `engine:${c.name}`;

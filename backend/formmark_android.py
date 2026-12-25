@@ -1,19 +1,12 @@
 import importlib
 import logging
 import os
-import socket
 import threading
 import time
 from pathlib import Path
 
 START_LIMIT = 90.0
 _HELD: dict = {}
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
 
 
 def _staged(name: str) -> Path | None:
@@ -23,7 +16,7 @@ def _staged(name: str) -> Path | None:
         return None
 
 
-def _environment(home: str, native: str, port: int) -> Path:
+def _environment(home: str, native: str) -> Path:
     demos = _staged("formmark_demo")
     if demos is not None:
         os.environ["FORMMARK_DEMOS"] = str(demos)
@@ -31,7 +24,6 @@ def _environment(home: str, native: str, port: int) -> Path:
     data.mkdir(parents=True, exist_ok=True)
     os.environ["HOME"] = home
     os.environ["FORMMARK_DATA_DIR"] = str(data)
-    os.environ["FORMMARK_PORT"] = str(port)
     os.environ["FORMMARK_PLATFORM"] = "android"
     os.environ["FORMMARK_DESKTOP"] = "1"
     os.environ["FORMMARK_WINDOW_KEY_STDOUT"] = "1"
@@ -49,15 +41,18 @@ def _environment(home: str, native: str, port: int) -> Path:
 def start(home: str, native: str, secrets_key) -> str:
     if _HELD.get("address"):
         return _HELD["address"]
-    port = _free_port()
-    data = _environment(home, native, port)
+    data = _environment(home, native)
+    from app.core import runtime
+
+    port = runtime.steady_port(data)
+    os.environ["FORMMARK_PORT"] = str(port)
     from app.services import providers
 
     providers.use_android_key(bytes(secrets_key))
 
     import uvicorn
 
-    from app.core import guard, runtime
+    from app.core import guard
     from app.main import app
 
     log = logging.getLogger("formmark")
@@ -85,8 +80,16 @@ def start(home: str, native: str, secrets_key) -> str:
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
-    _HELD.update(server=server, thread=thread, address=f"http://127.0.0.1:{port}\n{guard.WINDOW_KEY}")
+    _HELD.update(server=server, thread=thread, data=data, address=f"http://127.0.0.1:{port}\n{guard.WINDOW_KEY}")
     return _HELD["address"]
+
+
+def window_script() -> str:
+    if not _HELD.get("address"):
+        return ""
+    from app.services import window_store
+
+    return window_store.script(_HELD["data"], _HELD["address"].split("\n", 1)[0])
 
 
 def alive() -> bool:

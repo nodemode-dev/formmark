@@ -5,6 +5,7 @@ import { type Contour, copyContours, hitPoint, hitSegment, isOn, key, round, wit
 import { moveAdaptive } from './handles';
 
 const REACH_PX = 4;
+const FINGER_PX = 16;
 const ON_GUIDE = 0.5;
 const DRAG_PX = 3;
 const MARK = 5;
@@ -39,7 +40,7 @@ export function mountMagnetGuides(ed: Editor, adaptive: () => boolean): void {
 
   const guideAt = (p: Pointer): number => {
     const list = ed.glyph?.guidelines ?? [];
-    let best = -1, bd = REACH_PX;
+    let best = -1, bd = ed.reach(REACH_PX, FINGER_PX);
     list.forEach((g, i) => {
       const n = normal(g);
       const d = Math.abs((p.x - g.x) * n.x + (p.y - g.y) * n.y) * ed.camera.scale;

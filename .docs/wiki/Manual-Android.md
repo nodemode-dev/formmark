@@ -22,12 +22,14 @@ Removing overlaps, path booleans, turning strokes into outlines (so stroked SVGs
 
 ## Opening files
 
-Open or share OTF, TTF, WOFF, WOFF2 and SVG files to FormMark from any app. A shared font opens as a project; shared SVGs are imported into the open icon set (open or make one first).
+Tap Open or Import, then Choose File for a `.fmark` project, a font or a VFJ file, or Choose Folder for a project folder from a computer or a `.ufo`. You can also open or share OTF, TTF, WOFF, WOFF2 and SVG files to FormMark from any app, and tap a `.fmark` file in the Files app. In its Downloads view Android does not pass the file's name on, so FormMark is not offered for a `.fmark` there: use Choose File. A shared font opens as a project; shared SVGs are imported into the open icon set (open or make one first).
 
 ## Saving to the device
 
-- **Builds and exports.** When Build Font, Build Icon Font or Export Icons finishes, each file in the result has **Save** (Android's save sheet: pick a folder and a name), **Share** (Android's share sheet), and **Save all** writes the whole build folder to a folder you pick.
-- **Projects.** File > Save keeps the project inside the app. There is no command yet to save a project to the device; this is a known gap. Batch Export and the source exports from the File menu also write inside the app as far as the code shows.
+FormMark needs no permission for your files. Android's own sheet asks where each one goes: Documents, Downloads, a card, or a cloud folder.
+
+- **Projects.** File > Save As asks for a place and writes the project as one `.fmark` file. Save writes to that file again. FormMark on a computer opens it as it is (File > Open or Import).- **Builds and exports.** When Build Font, Build Icon Font, Export Icons, Batch Export or a source export finishes, a list shows the files. **Save** puts one where you choose, **Share** hands it to another app, and **Save All** writes them all to a folder you pick. Until then only FormMark can see them.
+- **Scripts and action sets.** Save as File and Export open the save sheet.
 
 ## Agents on the device (Termux)
 
@@ -39,4 +41,4 @@ Ollama is reached by its address.
 
 ## Touch
 
-Tap a tool, then tap or drag on the canvas. Hold-to-measure and snap keys need a keyboard; plug one in for them.
+Tap a tool, then tap or drag on the canvas. Points, handles and guides catch a finger from about 20 pixels away; a mouse or trackpad keeps its fine aim. On a phone the inspector is under the canvas. Hold-to-measure and snap keys need a keyboard; plug one in for them.

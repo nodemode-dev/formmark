@@ -3,15 +3,31 @@
 :root[data-platform="android"] .ui-menubar { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 :root[data-platform="android"] .ui-menubar::-webkit-scrollbar { display: none; }
 :root[data-platform="android"] .ui-menubar-btn { flex: none; }
-:root[data-platform="android"][data-form="tablet"], :root[data-platform="android"][data-form="phone"] { --topbar-h: 48px; --status-h: 32px; }
+:root[data-platform="android"][data-form="tablet"], :root[data-platform="android"][data-form="phone"] { --topbar-h: 48px; --status-h: 32px; --ctl-sm: 36px; --ctl-md: 36px; --ctl: 40px; --ctl-lg: 44px; }
 :root[data-platform="android"][data-form="tablet"] .ui-menubar-btn, :root[data-platform="android"][data-form="phone"] .ui-menubar-btn { height: var(--touch-ctl); padding: 0 var(--space-3); font-size: var(--fs-13); }
 :root[data-platform="android"][data-form="tablet"] .ui-topbar-tools > .ui-icon-btn, :root[data-platform="android"][data-form="phone"] .ui-topbar-tools > .ui-icon-btn { width: var(--touch-ctl); height: var(--touch-ctl); }
 :root[data-platform="android"][data-form="tablet"] .ui-pop-item, :root[data-platform="android"][data-form="phone"] .ui-pop-item { height: auto; min-height: var(--touch-ctl); }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-nav { height: auto; min-height: var(--ctl); }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-rail > * { flex: none; }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-check { min-height: var(--ctl-md); }
+:root[data-platform="android"]:not([data-form="desktop"]) input[type="range"] { min-height: var(--ctl-md); }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-side-fold { top: 14px; left: auto; right: var(--space-2); width: var(--ctl-md); height: var(--ctl-md); margin: 0; border: 0; border-radius: var(--radius); background: transparent; }
+:root[data-platform="android"]:not([data-form="desktop"])[data-side="rail"] .ui-side-fold { top: auto; right: auto; bottom: var(--space-2); left: calc((var(--minirail-w) - var(--ctl-md)) / 2); }
+:root[data-platform="android"]:not([data-form="desktop"])[data-side="rail"] .ui-side-scroll { height: calc(100% - var(--ctl-md) - var(--space-4)); }
+:root[data-platform="android"]:not([data-form="desktop"]) :is(.ui-stems-btn, .ui-wordmark) { min-width: var(--ctl-md); }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-editor-bar { overflow-x: auto; scrollbar-width: none; }
+:root[data-platform="android"]:not([data-form="desktop"]) .ui-editor-bar-inner > :not(.ui-editor-status) { flex: none; }
+@media (max-width: 719px) {
+  :root[data-platform="android"] .ui-editor-body { grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  :root[data-platform="android"] .ui-inspector { grid-column: 1 / -1; border-left: 0; border-top: var(--line-w) solid var(--line-1); }}
 :root[data-platform="android"][data-form="phone"] .ui-top-title, :root[data-platform="android"][data-form="phone"] .ui-wordmark > span { display: none; }
 :root[data-platform="android"][data-form="phone"] .ui-topbar-gap { display: none; }
+:root[data-platform="android"][data-form="phone"] .ui-topbar { grid-template-columns: minmax(0, 1fr) auto; }
+:root[data-platform="android"][data-form="phone"] .ui-topbar-tools > :is([data-part="theme"], [data-cmd="dock.toggle"]) { display: none; }
 .ui-termux { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-2) var(--space-3); overflow-y: auto; box-sizing: border-box; }
 .ui-termux p, .ui-termux ol, .ui-termux ul { margin: 0; }
 .ui-termux ol[hidden], .ui-termux .ui-btn[hidden] { display: none; }
 .ui-termux-acts, .ui-termux-agents { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; list-style: none; }
 .ui-termux-steps { padding-left: var(--space-5); color: var(--text-secondary); font-size: var(--fs-12); }
-.ui-build-file-acts { display: inline-flex; gap: var(--space-1); }
+.ui-build-file-acts { display: inline-flex; flex: none; gap: var(--space-1); font-family: var(--font-ui); }
+.ui-build-file > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

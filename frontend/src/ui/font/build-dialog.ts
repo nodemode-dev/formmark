@@ -35,7 +35,7 @@ class BuildDialog extends Dialog {
     const go = el<HTMLButtonElement>(`<button class="ui-btn ui-btn-primary" type="button">${mode === 'export' ? 'Export' : 'Build'}</button>`);
     this.foot.append(go);
     go.addEventListener('click', () => void this.run(go));
-    if (onAndroid()) this.body.querySelector<HTMLInputElement>('[name="bdownload"]')?.closest('label')?.setAttribute('hidden', '');
+    if (onAndroid()) for (const name of ['bdownload', 'bfolder']) this.body.querySelector<HTMLInputElement>(`[name="${name}"]`)?.closest('label')?.setAttribute('hidden', '');
     this.body.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const saved = t.closest<HTMLElement>('[data-save]')?.dataset.save;
@@ -114,7 +114,7 @@ class BuildDialog extends Dialog {
         const v = await api.run('build.verify', { paths: res.folder }) as { result: { ok: boolean; fonts: Array<{ ok: boolean }> } };
         verified = v.result.ok ? `All ${v.result.fonts.length} fonts reopen and round trip through TTX` : `${v.result.fonts.filter((f) => !f.ok).length} fonts failed to round trip`;
       }
-      setText(q(this.body, '.ui-build-stage'), [`${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
+      setText(q(this.body, '.ui-build-stage'), [onAndroid() ? `${res.files.length} file${res.files.length === 1 ? '' : 's'} ready. Save them to this device, or only FormMark can see them` : `${res.files.length} files in ${res.folder}`, verified, ...(res.notes ?? []), ...(res.warnings ?? []).slice(0, 5)].filter(Boolean).join('. '));
       const saveAll = q<HTMLButtonElement>(this.body, '[data-saveall]');
       saveAll.dataset.folder = res.folder;
       setHidden(saveAll, !onAndroid());

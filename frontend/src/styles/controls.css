@@ -2,6 +2,7 @@
 .ui-icon > svg { width: 100%; height: 100%; }
 
 .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-3); border: var(--line-w) solid var(--line-2); border-radius: var(--radius); background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: var(--fs-12); white-space: nowrap; cursor: pointer; }
+.ui-btn[hidden] { display: none; }
 .ui-btn:hover { background: var(--surface-raised); }
 .ui-btn:disabled { opacity: 0.45; cursor: default; }
 .ui-btn-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
