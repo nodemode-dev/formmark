@@ -20,7 +20,7 @@ Before building, FormMark checks the family name, metrics, duplicate code points
 
 File, Build Icon Font (Ctrl+Alt+B, Command+Option+B) builds the set as TTF, WOFF2 and WOFF with:
 
-- a Private Use Area code point per icon, kept in the project so it never changes between builds;
+- a Private Use Area code point per icon, the icon's own if it has one, kept in the project so it never changes between builds;
 - ligature words, so typing an icon's name shows it;
 - colour icons as COLR tables;
 - a CSS file with `@font-face` and a class per icon, such as `icon icon-arrow-left`;

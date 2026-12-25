@@ -2,6 +2,13 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## An icon keeps the Private Use value it came with · 0.24.1 (app/build/iconfont.py)
+
+- `assign` only knew the code points it had given out, so it could give an icon the value another one carries as its Unicode value, and ufo2ft stopped at the double. An icon's own Private Use value, of any plane, is now its code point, and nobody's value is given to another. Kept code points stay as they are.
+- In the font a value belongs to one glyph: an icon's code point first, then the first glyph that has it as an extra value. Projects with an old clash, and icons that carry the code of a letter their words need, build again.
+- With values from elsewhere the highest one can be the last of the area, so the search for a free one starts over at U+E001 before it says the area is full.
+- `arrow.left` and `arrow-left` had one CSS class. The name with the hyphen keeps it, the other gets a number.
+
 ## A photo is placed and traced upright, and 16-bit scans have their greys · 0.24.1 (app/doc/autotrace.py)
 
 `_opened` reads a picture for both the tracer and the stored copy, so the trace lies on what is shown. It turns the picture by its EXIF orientation and divides 16-bit greys by 257; Pillow's own conversion cuts every value over 255 to white. The file's own bytes are stored only for an upright 8-bit PNG. A damaged file now gives the same answer when it is placed as when it is traced.
