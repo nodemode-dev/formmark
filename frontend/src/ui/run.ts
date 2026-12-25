@@ -31,10 +31,20 @@ export async function redo(): Promise<void> {
   try { await api.redo(); } catch (err) { noticeError(err); }
 }
 
+const OPENING: Record<string, string> = { 'project.new': 'the new project', 'project.open': 'the other project', 'project.open_demo': 'the demo' };
+
+async function invokeAsking(name: string, params: Record<string, unknown> = {}, made?: Made): Promise<boolean> {
+  if (name === 'project.revert') return (await import('./project-dialogs')).revertAsking();
+  if (params.discard === true || !(name in OPENING || name === 'project.close')) return runCommand(name, params, made);
+  const { mayOpen, mayShut } = await import('./project-dialogs');
+  const go = await (name === 'project.close' ? mayShut() : mayOpen(OPENING[name]));
+  return go ? runCommand(name, { ...params, discard: go.discard }) : false;
+}
+
 let form: ParamForm | null = null;
 
 export function invoke(cmd: CatalogueCommand): void {
-  if (!cmd.params.length || (systemPlaces() && cmd.params.every((p) => placeOf(cmd, p)?.hidden))) { void runCommand(cmd.name); return; }
-  form ??= new ParamForm(runCommand);
+  if (!cmd.params.length || (systemPlaces() && cmd.params.every((p) => placeOf(cmd, p)?.hidden))) { void invokeAsking(cmd.name); return; }
+  form ??= new ParamForm(invokeAsking);
   form.show(cmd);
 }

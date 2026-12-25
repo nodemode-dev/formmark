@@ -2,6 +2,15 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Unsaved work is asked about wherever it can be lost · 0.24.1 (src/ui/keep-changes.ts, src/ui/project-dialogs.ts, src/ui/open-from-system.ts, src/ui/android.ts, src/ui/run.ts)
+
+Only Android asked. On a computer a double-clicked project was refused with a sentence written for agents and then forgotten, Close Project had no way to close without saving, and Revert to Saved dropped everything, the undo list too, at one click.
+
+- `mayReplace` and `mayClose` ask the engine whether there is unsaved work, not the store: the store is empty for a moment after a start, and that is when a file opened from the system arrives.
+- They answer null for stay, or whether to discard. Only "without Saving" discards. After a save the engine is still asked to refuse, so a change an agent made in between is not dropped.
+- `saveOpen` answers when Save As is finished, so a project that was never saved is saved first and the other file opens after it.
+- `take` runs once more for a file that comes while the question is open.
+
 ## One question before anything is replaced · 0.24.1 (src/ui/ask.ts, src/ui/run.ts, src/io/api.ts, src/ui/project-dialogs.ts, src/ui/android.ts, src/ui/font/build-dialog.ts, src/ui/param-places.ts)
 
 `runAsking` runs a command, and when the engine answers that something is there already it shows the engine's own sentence, with Cancel focused, and sends the command again with the parameter the answer names. `runCommand` goes through it, so a command that learns to refuse this way needs nothing here.

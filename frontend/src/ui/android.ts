@@ -152,11 +152,13 @@ async function openShared(items: Shared[]): Promise<void> {
     }
   }
   const font = fonts[fonts.length - 1];
-  if (font && (await mayReplace(font.name, saveProject))) await openPicked(font, { discard: true });
+  const go = font ? await mayReplace(font.name, saveProject) : null;
+  if (font && go) await openPicked(font, go);
 }
 
 export async function openKeptAsking(path: string): Promise<void> {
-  if (await mayReplace(nameOf(path), saveProject)) await openKept(path, true);
+  const go = await mayReplace(nameOf(path), saveProject);
+  if (go) await openKept(path, go.discard);
 }
 
 function paintForm(): void {

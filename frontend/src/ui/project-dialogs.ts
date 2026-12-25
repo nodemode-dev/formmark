@@ -2,9 +2,11 @@ import { catalogue } from '../io/catalogue';
 import { pickFile, pickFolderIn, type Picked } from '../io/device';
 import { canAsk, host, inDesktop } from '../io/host';
 import { nameOf, onAndroid, openKept, openKeptAsking, openPicked, placeText, saveProject, saveProjectAs, saveProjectCopy } from './android';
+import { askFirst } from './ask';
 import { commands } from './commands';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setAttr, setDisabled, setHidden, setText } from './dom';
+import { mayClose, mayReplace, type Go } from './keep-changes';
 import { notice } from './notice';
 import { projectStore } from './project-store';
 import { invoke, runCommand } from './run';
@@ -168,6 +170,7 @@ class SaveAsDialog {
   private readonly dialog = new Dialog('Save Project As', 'project');
   private readonly path: HTMLInputElement;
   private readonly go: HTMLButtonElement;
+  private settle: ((saved: boolean) => void) | null = null;
 
   constructor() {
     const browse = inDesktop() ? '<div class="ui-form-row ui-form-tight"><button class="ui-btn" type="button" data-pick>Choose place...</button></div>' : '';
@@ -184,6 +187,20 @@ class SaveAsDialog {
     this.path.addEventListener('input', () => setDisabled(this.go, !this.path.value.trim()));
     body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !this.go.disabled) { e.preventDefault(); void this.submit(); } });
     body.querySelector<HTMLButtonElement>('[data-pick]')?.addEventListener('click', () => void this.pick());
+    this.dialog.onClose = () => this.finish(false);
+  }
+
+  ask(): Promise<boolean> {
+    this.finish(false);
+    this.open();
+    return new Promise((done) => { this.settle = done; });
+  }
+
+  private finish(saved: boolean): void {
+    const done = this.settle;
+    this.settle = null;
+    this.dialog.close();
+    done?.(saved);
   }
 
   open(): void {
@@ -202,7 +219,7 @@ class SaveAsDialog {
     setDisabled(this.go, true);
     const ok = await runCommand('project.save_as', { path: this.path.value.trim() });
     setDisabled(this.go, false);
-    if (ok) this.dialog.close();
+    if (ok) this.finish(true);
   }
 }
 
@@ -213,7 +230,35 @@ let saver: SaveAsDialog | null = null;
 export const openNew = (kind: 'icons' | 'font'): void => { newer ??= new NewProjectDialog(); newer.open(kind); };
 export const openOpen = (): void => { opener ??= new OpenDialog(); opener.open(); };
 export const openSaveAs = (): void => { if (onAndroid()) { void saveProjectAs(); return; } saver ??= new SaveAsDialog(); saver.open(); };
-export const openRecent = (path: string): void => { void (onAndroid() ? openKeptAsking(path) : runCommand('project.open', { path, discard: false })); };
+
+function saveOpen(): Promise<boolean> {
+  if (onAndroid()) return saveProject();
+  if (projectStore.doc.path) return runCommand('project.save');
+  saver ??= new SaveAsDialog();
+  return saver.ask();
+}
+
+export const mayOpen = (opening: string): Promise<Go | null> => mayReplace(opening, saveOpen);
+
+export async function openAsking(path: string): Promise<boolean> {
+  const go = await mayOpen(nameOf(path));
+  return go ? runCommand('project.open', { path, discard: go.discard }) : false;
+}
+
+export const openRecent = (path: string): void => { void (onAndroid() ? openKeptAsking(path) : openAsking(path)); };
+
+export const mayShut = (): Promise<Go | null> => mayClose(saveOpen);
+
+async function closeAsking(): Promise<void> {
+  const go = await mayShut();
+  if (go) await runCommand('project.close', { discard: go.discard });
+}
+
+export async function revertAsking(): Promise<boolean> {
+  const doc = projectStore.doc;
+  const text = `Throw away the changes to ${doc.name ?? 'the open project'} since its last save? This cannot be undone.`;
+  return !doc.path || (await askFirst('Revert to Saved', text, 'Revert')) ? runCommand('project.revert') : false;
+}
 
 async function savePacked(): Promise<void> {
   if (onAndroid()) { await saveProjectCopy(); return; }
@@ -231,12 +276,12 @@ commands.add(
   { id: 'file.open', title: 'Open or Import', summary: 'Open a .fmark project, or import a UFO, designspace, Glyphs file or font file.', icon: 'open', group: 'File', keys: 'Mod+O', run: openOpen },
   {
     id: 'file.save', title: 'Save', summary: 'Save the open project; a project never saved asks where.', icon: 'save', group: 'File', keys: 'Mod+S', enabled: isOpen,
-    run: () => { if (onAndroid()) void saveProject(); else if (projectStore.doc.path) void runCommand('project.save'); else openSaveAs(); },
+    run: () => { void saveOpen(); },
   },
   { id: 'file.save_as', title: 'Save As', summary: onAndroid() ? 'Save the open project as a new .fmark file in a place you choose.' : 'Save the open project as a new .fmark folder.', icon: 'save', group: 'File', keys: 'Mod+Shift+S', enabled: isOpen, run: openSaveAs },
   { id: 'file.save_packed', title: 'Save Packed Copy...', summary: 'Save a copy of the open project as one .fmark file, to send or to open on another computer, tablet or phone.', icon: 'save', group: 'File', enabled: isOpen, run: () => { void savePacked(); } },
-  { id: 'file.revert', title: 'Revert to Saved', summary: 'Throw away unsaved changes and reopen the last save.', icon: 'undo', group: 'File', enabled: () => isOpen() && !!projectStore.doc.path && !!projectStore.doc.dirty, run: () => { void runCommand('project.revert'); } },
-  { id: 'file.close', title: 'Close Project', summary: 'Close the open project. Unsaved changes keep it open.', icon: 'close', group: 'File', enabled: isOpen, run: () => { void runCommand('project.close'); } },
+  { id: 'file.revert', title: 'Revert to Saved', summary: 'Throw away unsaved changes and reopen the last save.', icon: 'undo', group: 'File', enabled: () => isOpen() && !!projectStore.doc.path && !!projectStore.doc.dirty, run: () => { void revertAsking(); } },
+  { id: 'file.close', title: 'Close Project', summary: 'Close the open project. FormMark asks first when it has unsaved changes.', icon: 'close', group: 'File', enabled: isOpen, run: () => { void closeAsking(); } },
 );
 
 export const SHADOWED_ENGINE = new Set(['project.new', 'project.open', 'project.save', 'project.save_as', 'project.pack', 'project.close', 'project.revert',
