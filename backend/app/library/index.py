@@ -375,10 +375,15 @@ def add_icons(set_id: str, rows: list) -> int:
     with _lock:
         c = db()
         c.execute("begin")
+        seen = set()
         try:
             for r in rows:
+                name, n = r["name"], 2
+                while name in seen:
+                    name, n = "%s-%d" % (r["name"], n), n + 1
+                seen.add(name)
                 c.execute("insert or replace into icons(set_id, name, body, w, h, style, category, tags, description, codepoint, format) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                          (set_id, r["name"], r["body"], r.get("w", 24), r.get("h", 24), r.get("style", "default"), r.get("category", ""), " ".join(r.get("tags", [])),
+                          (set_id, name, r["body"], r.get("w", 24), r.get("h", 24), r.get("style", "default"), r.get("category", ""), " ".join(r.get("tags", [])),
                            r.get("description", ""), r.get("codepoint", ""), r.get("format", "svg")))
             c.execute("update sets set count = (select count(*) from icons where set_id = ?) where id = ?", (set_id, set_id))
             c.execute("commit")

@@ -174,9 +174,9 @@ def _records(doc, source: str, names: str, master: str, location: str) -> tuple:
         recs = (exporter.library_records(lib) if lib else []) + (exporter.project_records(data, [n for n in own if data and n in data["masters"][0]["glyphs"]]) if data and own else [])
         return recs, sf
     if source == "library":
-        return exporter.library_records([s.strip() for s in names.split(",") if s.strip()]), sf
+        return exporter.library_records(list(dict.fromkeys(s.strip() for s in names.split(",") if s.strip()))), sf
     data = doc.need()
-    targets = [n for n in re.split(r"[\s,]+", names) if n]
+    targets = list(dict.fromkeys(n for n in re.split(r"[\s,]+", names) if n))
     if not targets:
         targets = iconfont.icon_names(data) if data.get("kind") == "icons" else [n for n in data["glyphOrder"] if n != ".notdef"]
     for n in targets:

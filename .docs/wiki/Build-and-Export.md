@@ -44,7 +44,7 @@ File, Export Icons (Ctrl+Shift+E, Command+Shift+E) exports from the project or f
 | SVG sprite | one file of symbols |
 | Web favicons | favicon.ico, PNG sizes, apple-touch-icon, an SVG favicon and a web manifest |
 
-Set sizes, scales, a prefix and suffix, the naming case and a colour; export at any place on the axes, like `Weight=600`; zip the result. Save the settings as a preset to use again; presets are kept with the project.
+Set sizes, scales, a prefix and suffix, the naming case and a colour; export at any place on the axes, like `Weight=600`; zip the result. Two icons whose names give the same file, like `lucide:x` and `tabler:x` or `A` and `a`, each get their own; the note after the export lists them. Save the settings as a preset to use again; presets are kept with the project.
 
 ## The export basket
 

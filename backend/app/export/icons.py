@@ -1,6 +1,7 @@
 import json
 import re
 import zipfile
+from itertools import chain, count
 from pathlib import Path
 
 from fontTools.pens.basePen import BasePen
@@ -12,6 +13,7 @@ from app.export import raster
 
 FORMATS = ("svg", "png", "webp", "jpg", "pdf", "ico", "icns", "xcode", "android", "adaptive", "sfsymbols", "ts", "react", "vue", "svelte", "sprite", "web")
 CASES = ("kebab", "snake", "camel", "pascal", "keep")
+NAMED = 10
 
 
 def _num(v: float, precision: int) -> str:
@@ -73,7 +75,7 @@ def library_records(items: list) -> list:
         view = art["view"] or (0, 0, 24, 24)
         made = svgimport.to_icon(art, view[3], 1.0, False, live=False)
         contours = [[{**p, "y": view[3] - p["y"] + view[1], "x": p["x"]} for p in c] for c in made["contours"]]
-        out.append({"name": item["name"], "contours": contours, "view": (view[0], view[1], view[2], view[3]), "licence": item.get("licence"), "credit": item.get("credit")})
+        out.append({"name": item["name"], "set": item["set"], "contours": contours,"view": (view[0], view[1], view[2], view[3]), "licence": item.get("licence"), "credit": item.get("credit")})
     return out
 
 
@@ -95,6 +97,23 @@ def file_name(name: str, prefix: str = "", suffix: str = "", case: str = "kebab"
 def _pascal(name: str) -> str:
     out = file_name(name, case="pascal")
     return ("Icon" + out) if out[:1].isdigit() else out
+
+
+def _distinct(recs: list, form, fold=str.lower) -> list:
+    out, taken = [form(r["name"]) for r in recs], set()
+    mixed = len({r["set"] for r in recs if r.get("set")}) > 1
+    late = []
+    for i in sorted(range(len(recs)), key=lambda i: recs[i]["name"] not in out[i]):
+        if fold(out[i]) in taken:
+            late.append(i)
+        taken.add(fold(out[i]))
+    for i in late:
+        name, source = recs[i]["name"], recs[i].get("set")
+        stem = name if re.search(r"[A-Za-z0-9]", name) else "icon"
+        tries = chain(["%s-%s" % (source, stem)] if mixed and source else [], ("%s-%d" % (stem, n) for n in count(2)))
+        out[i] = next(v for v in map(form, tries) if fold(v) not in taken)
+        taken.add(fold(out[i]))
+    return out
 
 
 def svg_doc(rec: dict, precision: int = 2, current_colour: bool = True, size: int | None = None) -> str:
@@ -206,8 +225,8 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
     precision = int(options.get("precision", 2))
     current = options.get("currentColour", True)
     colour = options.get("colour", "#000000")
-    sizes = [int(s) for s in options.get("sizes", [24])]
-    scales = [int(s) for s in options.get("scales", [1])]
+    sizes = list(dict.fromkeys(int(s) for s in options.get("sizes", [24])))
+    scales = list(dict.fromkeys(int(s) for s in options.get("scales", [1])))
     written = []
 
     def put(rel: str, data) -> None:
@@ -222,18 +241,22 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
     for fmt in formats:
         if fmt not in FORMATS:
             raise model.ModelError("Unknown export format %s; choose from %s." % (fmt, ", ".join(FORMATS)))
-    names = {r["name"]: file_name(r["name"], prefix, suffix, case) for r in recs}
+    plain = {"file": lambda n: file_name(n, prefix, suffix, case), "drawable": lambda n: file_name(n, "ic_", "", "snake"),
+             "const": lambda n: file_name(n, "icon", "", "pascal"), "component": lambda n: _pascal(n) + "Icon"}
+    given = {k: _distinct(recs, form) for k, form in plain.items()}
+    given["key"] = _distinct(recs, str, str)
+    recs = [{**r, **{k: v[i] for k, v in given.items()}} for i, r in enumerate(recs)]
     for fmt in formats:
         if fmt == "svg":
             for r in recs:
-                put("svg/%s.svg" % names[r["name"]], svg_doc(r, precision, current) + "\n")
+                put("svg/%s.svg" % r["file"], svg_doc(r, precision, current) + "\n")
         if fmt in ("png", "webp", "jpg"):
             for r in recs:
                 for s in sizes:
                     for sc in scales:
                         img = raster.render(r, s * sc, colour, "#ffffff" if fmt == "jpg" else None)
                         tail = "" if sc == 1 else "@%dx" % sc
-                        rel = "%s/%s-%d%s.%s" % (fmt, names[r["name"]], s, tail, fmt)
+                        rel = "%s/%s-%d%s.%s" % (fmt, r["file"], s, tail, fmt)
                         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
                         if fmt == "jpg":
                             img.convert("RGB").save(folder / rel, quality=92)
@@ -244,11 +267,11 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
                         written.append(str(folder / rel))
         if fmt == "pdf":
             for r in recs:
-                put("pdf/%s.pdf" % names[r["name"]], pdf_doc(r, float(sizes[0])))
+                put("pdf/%s.pdf" % r["file"], pdf_doc(r, float(sizes[0])))
         if fmt in ("ico", "icns"):
             for r in recs:
                 big = raster.render(r, 1024, colour)
-                rel = "%s/%s.%s" % (fmt, names[r["name"]], fmt)
+                rel = "%s/%s.%s" % (fmt, r["file"], fmt)
                 (folder / rel).parent.mkdir(parents=True, exist_ok=True)
                 if fmt == "ico":
                     big.save(folder / rel, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
@@ -258,7 +281,7 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
         if fmt == "xcode":
             put("xcode/Icons.xcassets/Contents.json", _contents([]))
             for r in recs:
-                n = names[r["name"]]
+                n = r["file"]
                 put("xcode/Icons.xcassets/%s.imageset/%s.pdf" % (n, n), pdf_doc(r, float(sizes[0])))
                 put("xcode/Icons.xcassets/%s.imageset/Contents.json" % n, _contents([{"idiom": "universal", "filename": "%s.pdf" % n}],
                                                                                     {"preserves-vector-representation": True, "template-rendering-intent": "template"}))
@@ -270,7 +293,7 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
             put("xcode/Icons.xcassets/AppIcon.appiconset/Contents.json", _contents([{"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}]))
         if fmt == "android":
             for r in recs:
-                put("android/res/drawable/%s.xml" % file_name(r["name"], "ic_", "", "snake"), android_vector(r, sizes[0]))
+                put("android/res/drawable/%s.xml" % r["drawable"], android_vector(r, sizes[0]))
         if fmt == "adaptive":
             r = recs[0]
             put("android/res/drawable/ic_launcher_foreground.xml", android_vector(r, 108, "#FFFFFFFF", 0.25))
@@ -281,25 +304,25 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
         if fmt == "sfsymbols":
             for r in recs:
                 weights = (sf_weights or {}).get(r["name"]) or {"Ultralight-S": r, "Regular-S": r, "Black-S": r}
-                put("sfsymbols/%s.svg" % names[r["name"]], sf_template(weights, r["name"]))
+                put("sfsymbols/%s.svg" % r["file"], sf_template(weights, r["name"]))
         if fmt == "ts":
             body = "".join("export const %s = { name: %s, viewBox: %s, d: %s } as const;\n" % (
-                file_name(r["name"], "icon", "", "pascal"), json.dumps(r["name"]), json.dumps(" ".join(_num(v, 3) for v in r["view"])), json.dumps(path_d(r["contours"], precision))) for r in recs)
-            body += "\nexport const icons = { %s } as const;\nexport type IconName = keyof typeof icons;\n" % ", ".join("%s: %s" % (json.dumps(r["name"]), file_name(r["name"], "icon", "", "pascal")) for r in recs)
+                r["const"], json.dumps(r["name"]), json.dumps(" ".join(_num(v, 3) for v in r["view"])), json.dumps(path_d(r["contours"], precision))) for r in recs)
+            body += "\nexport const icons = { %s } as const;\nexport type IconName = keyof typeof icons;\n" % ", ".join("%s: %s" % (json.dumps(r["key"]), r["const"]) for r in recs)
             put("ts/icons.ts", body)
         if fmt == "react":
             for r in recs:
-                comp = _pascal(r["name"]) + "Icon"
+                comp = r["component"]
                 put("react/%s.tsx" % comp, "import type { SVGProps } from 'react';\n\nexport function %s(props: SVGProps<SVGSVGElement>) {\n  return (\n    <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%s\" fill=\"currentColor\" width=\"1em\" height=\"1em\" aria-hidden=\"true\" {...props}>\n      <path d=\"%s\" />\n    </svg>\n  );\n}\n" % (comp, " ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)))
-            put("react/index.ts", "".join("export { %sIcon } from './%sIcon';\n" % (_pascal(r["name"]), _pascal(r["name"])) for r in recs))
+            put("react/index.ts", "".join("export { %s } from './%s';\n" % (r["component"], r["component"]) for r in recs))
         if fmt == "vue":
             for r in recs:
-                put("vue/%sIcon.vue" % _pascal(r["name"]), '<template>\n  <svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" fill="currentColor" width="1em" height="1em" aria-hidden="true">\n    <path d="%s" />\n  </svg>\n</template>\n' % (" ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)))
+                put("vue/%s.vue" % r["component"],'<template>\n  <svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" fill="currentColor" width="1em" height="1em" aria-hidden="true">\n    <path d="%s" />\n  </svg>\n</template>\n' % (" ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)))
         if fmt == "svelte":
             for r in recs:
-                put("svelte/%sIcon.svelte" % _pascal(r["name"]), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" fill="currentColor" width="1em" height="1em" aria-hidden="true" {...$$restProps}>\n  <path d="%s" />\n</svg>\n' % (" ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)))
+                put("svelte/%s.svelte" % r["component"],'<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" fill="currentColor" width="1em" height="1em" aria-hidden="true" {...$$restProps}>\n  <path d="%s" />\n</svg>\n' % (" ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)))
         if fmt == "sprite":
-            symbols = "".join('<symbol id="%s" viewBox="%s"><path d="%s"/></symbol>' % (names[r["name"]], " ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)) for r in recs)
+            symbols = "".join('<symbol id="%s" viewBox="%s"><path d="%s"/></symbol>' % (r["file"], " ".join(_num(v, 3) for v in r["view"]), path_d(r["contours"], precision)) for r in recs)
             put("sprite/sprite.svg", '<svg xmlns="http://www.w3.org/2000/svg" style="display:none">%s</svg>\n' % symbols)
         if fmt == "web":
             r = recs[0]
@@ -316,8 +339,14 @@ def export(recs: list, folder: Path, formats: list, options: dict, sf_weights: d
     if credits:
         put("CREDITS.txt", "\n".join(credits) + "\n")
     out = {"files": written, "count": len(written)}
+    kinds = {"android": "drawable", "ts": "const", "react": "component", "vue": "component", "svelte": "component"}
+    used = list(dict.fromkeys(kinds.get(f, "file") for f in formats if f not in ("adaptive", "web")))
+    renamed = [(r, next((r[k] for k in used if r[k] != plain[k](r["name"])), None)) for r in recs]
+    told = ["%s as %s" % ("%s:%s" % (r["set"], r["name"]) if r.get("set") else r["name"], new) for r, new in renamed if new]
+    if told:
+        out["notes"] = ["Icons with the same file name got names of their own: %s%s" % (", ".join(told[:NAMED]), " and %d more" % (len(told) - NAMED) if len(told) > NAMED else "")]
     if options.get("zip"):
-        archive = folder.with_suffix(".zip") if folder.suffix != ".zip" else folder
+        archive = folder.with_name(folder.name + ".zip")
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             for f in written:
                 z.write(f, Path(f).relative_to(folder))

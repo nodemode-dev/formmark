@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Every icon of an export has its own name · 0.24.1 (app/export/icons.py, app/library/index.py, app/cmd/commands/build.py)
+
+- Names were looked up by the icon's name, and `file_name` drops case and punctuation, so `lucide:x` and `tabler:x`, or `A` and `a`, wrote one file and counted as two. `_distinct` gives a list by position for each kind of name (file, drawable, constant, component, key), compared without case because of macOS and Windows. The icon whose name already is the file name keeps it, then the first; the others take their set's name in front when the icons come from several sets, or a number. A name that meets no other never changes, so an export made again gives the same files.
+- `add_icons` does the same for a font or project added to the library: its capitals were replaced by the small letters.
+- The archive is the folder's name with `.zip` after it. `with_suffix` cut off what follows the last dot.
+
 ## Every icon export fills the way the canvas does · 0.24.1 (app/export/raster.py, app/export/icons.py)
 
 - The canvas, SVG and the fonts fill nonzero, while pictures, PDF and the Android drawable were filled even-odd, so overlapping parts left holes there. All of them are nonzero now. The outlines themselves are not merged: every format shows the same picture without that, and the SVG keeps the points as drawn.
