@@ -105,6 +105,7 @@ In a designspace, one condition set of a rule is enough, and all conditions in a
 - `put_back` undoes such a swap. It runs when a step fails, and before the next save or `load` for a power cut. A stopped save of 0.24.0 left `NAME.fmark.old`; that name is also what a person calls a backup, so it is only named in the error and never touched.
 - In `masters` the last manifest says which UFOs are FormMark's. Others are copied into the new folder before the swap; a master that was removed is in the manifest, so it does not come back.
 - `replace` swaps the folder as a whole, for a different project of the same name: its files must not end up in this one.
+- Windows does not delete read-only files, and git makes its objects read-only. A replaced project with a history left its `last-save` folder behind, and every save after it stopped there. `_remove` takes the mark off and deletes again.
 - Two masters called Bold and bold get two file names, since macOS and Windows see one.
 
 ## A project can be one packed file · 0.24.0 (app/doc/fmark.py, app/cmd/commands/project.py, app/automation/forms.py)

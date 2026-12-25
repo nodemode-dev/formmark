@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import threading
 import time
@@ -293,6 +294,16 @@ def _move(source: Path, target: Path) -> None:
     source.rename(target)
 
 
+def _remove(folder: Path) -> None:
+    def again(func, path, _) -> None:
+        if func in (os.unlink, os.rmdir) and not os.path.islink(path):
+            with suppress(OSError):
+                os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+                func(path)
+
+    shutil.rmtree(folder, onexc=again)
+
+
 def put_back(folder: Path) -> None:
     last = folder.with_name(folder.name + LAST)
     with _disk:
@@ -303,14 +314,14 @@ def put_back(folder: Path) -> None:
                 _move(last, folder)
                 return
             if (last / MASTERS).exists():
-                shutil.rmtree(folder / MASTERS, ignore_errors=True)
+                _remove(folder / MASTERS)
                 (folder / DESIGNSPACE).unlink(missing_ok=True)
             for name in (MASTERS, DESIGNSPACE, MANIFEST):
                 if (last / name).exists():
                     _move(last / name, folder / name)
         except OSError as exc:
             raise ModelError("The last save of %s is in %s and could not be put back: %s." % (folder.name, last, exc.strerror or exc)) from None
-        shutil.rmtree(last, ignore_errors=True)
+        _remove(last)
 
 
 def _keep_others(folder: Path, work: Path) -> None:
@@ -332,7 +343,7 @@ def _keep_others(folder: Path, work: Path) -> None:
 def _swap(work: Path, folder: Path, replace: bool) -> None:
     last = folder.with_name(folder.name + LAST)
     with _disk:
-        shutil.rmtree(last, ignore_errors=True)
+        _remove(last)
         if not folder.exists():
             _move(work, folder)
             return
@@ -351,11 +362,11 @@ def _swap(work: Path, folder: Path, replace: bool) -> None:
                         _move(work / name, folder / name)
         except OSError:
             put_back(folder)
-            shutil.rmtree(last, ignore_errors=True)
+            _remove(last)
             raise
         with suppress(OSError):
             (last / MANIFEST).unlink()
-        shutil.rmtree(last, ignore_errors=True)
+        _remove(last)
 
 
 def place(folder: Path) -> Path:
@@ -384,14 +395,14 @@ def save(project: dict, folder: Path, replace: bool = False) -> Path:
     if folder.exists() and not (folder / MANIFEST).is_file():
         raise ModelError("%s exists and is not a FormMark project folder, so it was left alone." % folder)
     work = folder.with_name(folder.name + ".saving")
-    shutil.rmtree(work, ignore_errors=True)
+    _remove(work)
     try:
         _write(project, work)
         _swap(work, folder, replace)
     except OSError as exc:
         raise ModelError("%s could not be saved: %s.%s" % (folder, exc.strerror or exc, " What was there before is untouched." if os.path.exists(folder) else "")) from None
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        _remove(work)
     return folder
 
 
