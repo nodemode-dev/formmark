@@ -84,6 +84,8 @@ def _clean_imports(c) -> None:
         return
     rows = c.execute("select id, body from icons where format = 'svg' and set_id in (select id from sets where kind = 'import')").fetchall()
     fresh = [(markup.clean_body(r["body"]), r["id"]) for r in rows]
+    if rows:
+        _copy_out(c)
     c.execute("begin immediate")
     try:
         c.executemany("update icons set body = ? where id = ?", fresh)
@@ -409,21 +411,26 @@ def _mark_backup(c) -> None:
     c.execute("insert into meta(key, value) values ('backup', ?) on conflict(key) do update set value = excluded.value", (str(time.time()),))
 
 
+def _copy_out(c) -> Path:
+    folder = config.data_dir() / BACKUPS
+    folder.mkdir(parents=True, exist_ok=True)
+    at = time.time()
+    while (target := folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S", time.localtime(at)))).exists():
+        at += 1
+    dest = sqlite3.connect(str(target))
+    try:
+        c.backup(dest)
+    finally:
+        dest.close()
+    return target
+
+
 def backup(reason: str = "manual", keep: Path | None = None) -> dict:
     with _lock:
         c = db()
-        folder = config.data_dir() / BACKUPS
-        folder.mkdir(parents=True, exist_ok=True)
-        at = time.time()
-        while (target := folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S", time.localtime(at)))).exists():
-            at += 1
-        dest = sqlite3.connect(str(target))
-        try:
-            c.backup(dest)
-        finally:
-            dest.close()
+        target = _copy_out(c)
         _mark_backup(c)
-        kept = sorted(folder.glob("library-*.sqlite"))
+        kept = sorted(target.parent.glob("library-*.sqlite"))
         for old in kept[:-BACKUP_KEEP]:
             if keep is None or not old.samefile(keep):
                 old.unlink(missing_ok=True)

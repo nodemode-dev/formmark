@@ -33,7 +33,7 @@ The window puts an icon's markup into its own page, where class rules and ids co
 - Ids that nothing refers to are dropped. The others are numbered behind a hash of the content, so equal ids in two icons no longer meet and the same icon shown twice does.
 - Nothing is cut with regular expressions any more: elements lose their namespace before they are written, so editor attributes no longer leave a prefix behind that made the icon unreadable when it was placed in a set.
 - A sprite's symbol keeps its own fill and stroke, like a file's root does.
-- Libraries from before are cleaned once when they are opened (`markup` in `meta`), after a restore too. The shape signatures are dropped at the same time, since the importer reads shapes better now and old and new would not match.
+- Libraries from before are cleaned once when they are opened (`markup` in `meta`), after a restore too. The cleaning rewrites what is stored, so the library is copied to the backups first; that copy removes no older one, which could be the backup just restored. The shape signatures are dropped at the same time, since the importer reads shapes better now and old and new would not match.
 - `svgsource` took `url("#a")` with quotes for an outside address and removed the paint.
 
 ## SVG import reads fill rules, style sheets, percent sizes and invisible paint · 0.24.1 (app/doc/svgimport.py, app/doc/svgstyle.py, app/doc/paths.py, app/doc/outline.py)
