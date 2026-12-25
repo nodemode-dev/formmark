@@ -30,7 +30,7 @@ def _folder(folder: str, label: str) -> Path:
 
 
 def _refuse_taken(folder: str, out: Path, names, overwrite: bool) -> None:
-    there = [] if overwrite or not folder else [n for n in dict.fromkeys(names) if os.path.lexists(out / n)]
+    there = [] if overwrite or not folder else [n for n in dict.fromkeys(names) if os.path.lexists(os.path.normpath(out / n))]
     if there:
         raise Exists("%s already has %s." % (out, fmark.listed(there)), "overwrite")
 
@@ -39,8 +39,9 @@ def _hand_over(made: list, stage: Path, folder: str, out: Path, overwrite: bool)
     names = [os.path.relpath(f, stage) for f in dict.fromkeys(made)]
     _refuse_taken(folder, out, names, overwrite)
     for name in names:
-        (out / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(stage / name, out / name)
+        target = Path(os.path.normpath(out / name))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(stage / name, target)
 
 
 def _job(kind: str, work):
