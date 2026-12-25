@@ -18,6 +18,7 @@ SIZED = {"rect", "circle", "ellipse", "line"}
 SKIP = {"metadata", "title", "desc", "defs", "clipPath", "mask", "style", "script", "symbol", "pattern", "linearGradient", "radialGradient", "filter", "marker", "foreignObject", "text"}
 INHERITED = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "display", "visibility", "opacity", "fill-opacity", "stroke-opacity", "fill-rule")
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+CARRY_ON = re.compile(r"([Zz])(?=[\s,]*[AaCcHhLlQqSsTtVv])")
 AXES = {"x": "x", "width": "x", "cx": "x", "rx": "x", "x1": "x", "x2": "x", "y": "y", "height": "y", "cy": "y", "ry": "y", "y1": "y", "y2": "y", "r": "r"}
 UNITS = {"": 1, "px": 1, "pt": 4 / 3, "pc": 16, "in": 96, "cm": 96 / 2.54, "mm": 96 / 25.4, "em": 16, "rem": 16, "ex": 8}
 WHITE = re.compile(r"white|#f{3,4}|#f{6}|#f{8}|rgba?\(\s*(?:255|100%)[\s,]+(?:255|100%)[\s,]+(?:255|100%)\s*(?:[,/].*)?\)")
@@ -184,7 +185,7 @@ def parse(text: str) -> dict:
         pen = TransformPen(SegmentToPointPen(collect), m)
         try:
             for d in pb.paths:
-                parse_path(d, pen)
+                parse_path(CARRY_ON.sub(r"\1m0 0", d), pen)
             if not all(math.isfinite(p["x"]) and math.isfinite(p["y"]) for c in collect.contours for p in c):
                 raise ValueError(el.tag)
         except Exception:
