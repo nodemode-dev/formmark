@@ -2,6 +2,43 @@
 
 Every release of FormMark, newest first. Each section is the release notes formcompiler publishes: what changed for the person using the app, then what changed for developers.
 
+## 0.24.1
+
+A fix release: saving, building and exporting no longer delete or replace your files without asking, and imported SVG icons look the way they were drawn.
+
+For the person using it:
+
+### Changed
+- Build Font, Build Icon Font and every export ask before they replace files that are already in the folder you choose, so an original font or UFO is not overwritten by accident. Batch Export never replaces a file it reads.
+- Save As asks before it replaces another project, and offers the open project's own name each time.
+- Opening another project, or closing one, with unsaved changes asks whether to save, to go on without saving, or to stay. Revert to Saved asks too.
+
+### Fixed
+- Saving leaves everything else in the project folder alone, a git history or notes for example. Before, every save deleted it.
+- When a save cannot be finished, the last one is put back and FormMark says why. Before, the project could be missing from its place.
+- Deleting a glyph no longer removes the intermediate drawings of other glyphs.
+- Restoring the oldest library backup brings the library back. Before, it deleted that backup and failed.
+- Batch Export keeps the result of every file when two of them have the same family name. Styles with similar names, or with Cyrillic, Greek or Japanese names, each get a font file of their own.
+- Icons whose names differ only in case or punctuation, or come from two sets, each get a file in an export, and a note lists the new names. The zip has the folder's whole name, also with a dot in it.
+- PNG, WebP, JPEG, ICO, ICNS, PDF, Xcode and Android exports show overlapping parts filled, like the canvas, and PDF and Xcode draw the curves of TrueType fonts exactly.
+- SVG import: holes drawn by the even-odd rule stay holes, style sheets inside the file are read, as Illustrator writes them, and invisible shapes are left out. One odd file no longer stops the import of a whole folder, and the note says when white shapes came in as solid ones or a mask was left out. Thirty-one bundled icons that were placed without a part of their drawing, or not at all, come in whole.
+- Icons imported into the library keep their own colours and gradients, and only their drawing is kept: scripts, links and outside pictures are removed, also from sets you imported earlier. The library is backed up before that.
+- Substitution rules of an imported designspace apply in every range they name.
+- Two masters called Bold and bold keep their own drawings on macOS and Windows.
+- An icon font builds when an icon already has a Private Use value of its own, and the icon keeps that value.
+- A phone photo stands upright behind the glyph and in its trace, and 16-bit grey scans can be traced.
+- Android: a change made while a save is being written is saved too, or stays marked as unsaved.
+- When a file cannot be read or written, FormMark names it and the reason instead of saying Internal Server Error.
+
+For developers:
+
+- **Agents and scripts:** when something is already there, `build.font`, `build.iconfont`, `export.icons`, `export.ufo`, `export.glyphs`, `export.vfj`, `export.sfd`, `export.bdf`, `export.eot` and `export.batch` write nothing into a `folder` unless `overwrite` is true, and `project.save_as` does not replace another project unless `replace` is true. `./formmark script --output` needs `--replace` for that. A batch row lists what it left alone under `kept`.
+- Over HTTP such a refusal is a 409 with `detail.code` `exists`, the fact and the parameter that allows it. A file error is a 422 with the path and the reason, and only an unknown command is a 404.
+- `project.pack` answers the `revision` it holds; `project.save` and `project.save_as` take it and answer `unsaved`. `export.eot` takes `ttf`, `export.icons` answers `notes`, and `library.import_folder` and `library.add_to_set` answer `dropped`.
+- A save swaps only `formmark.json`, `project.designspace` and `masters`, and keeps the last ones in `NAME.fmark.last-save` until it is done.
+- The window served from source has the same Content-Security-Policy as the built one.
+- No new commands and no new dependencies.
+
 ## 0.24.0
 
 On Android, projects and exports are saved where you choose and show up in the Files app. No permission is needed.
