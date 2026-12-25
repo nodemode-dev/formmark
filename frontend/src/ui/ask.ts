@@ -3,7 +3,7 @@ import { Dialog } from './dialogs';
 import { el, setText } from './dom';
 
 class Question extends Dialog {
-  private readonly text = el<HTMLParagraphElement>('<p class="ui-note"></p>');
+  private readonly text = el<HTMLParagraphElement>('<p class="ui-note ui-ask-text"></p>');
   private readonly cancel = el<HTMLButtonElement>('<button class="ui-btn" type="button">Cancel</button>');
   private readonly go = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button"></button>');
   private settle: ((go: boolean) => void) | null = null;

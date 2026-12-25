@@ -6,7 +6,7 @@ import { noticeError } from './notice';
 export interface Go { discard: boolean }
 
 class KeepChanges extends Dialog {
-  private readonly text = el<HTMLParagraphElement>('<p class="ui-note"></p>');
+  private readonly text = el<HTMLParagraphElement>('<p class="ui-note ui-ask-text"></p>');
   private readonly save = el<HTMLButtonElement>('<button class="ui-btn ui-btn-primary" type="button">Save...</button>');
   private readonly drop = el<HTMLButtonElement>('<button class="ui-btn" type="button">Open without Saving</button>');
   private settle: ((go: 'save' | 'drop' | '') => void) | null = null;
