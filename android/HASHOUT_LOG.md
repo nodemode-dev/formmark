@@ -14,6 +14,8 @@ The Files app cannot look into `/data/`, so everything that was only written the
 - The page gets `form-resume` in `onResume`, and `onPause` and `onResume` go to the WebView, which is what lets the live link ask at once whether it is still alive.
 - The download listener says that the page has nothing to download here. It had none, so a link that slipped through did nothing at all.
 
+**Checked on an emulated Android 15 tablet**, with this Kotlin built for x86_64 and its bridge called from outside, since the emulator's WebView does not start without hardware acceleration: the save sheet opens with the name filled in and no permission asked; the file is written, written again longer and shorter, and nothing of the longer one stays; after the app is stopped Save still writes to the same file; a newer copy is noticed; a deleted file is reported as gone; a document nobody chose and a file outside the app's files folder are refused; a folder arrives with its subfolders; Back in the sheet answers nothing. The window's side was driven in Chrome against a stand-in for the bridge. No real device was used. formai-binaries' android-emulation-engine has a profile for FormMark, so formcompiler runs the released APK whole.
+
 Not touched: `SecretKey.kt`, `Termux.kt`, `EngineProvider.kt`.
 
 ## The app starts, and a build that would not is stopped · 0.23.2 (../backend/requirements_android.txt, ../setup/android_check.py, ../setup/build_android, ../setup/notices_android.py)

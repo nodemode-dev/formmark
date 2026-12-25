@@ -22,7 +22,7 @@ Removing overlaps, path booleans, turning strokes into outlines (so stroked SVGs
 
 ## Opening files
 
-Tap Open or Import, then Choose File for a `.fmark` project, a font or a VFJ file, or Choose Folder for a project folder from a computer or a `.ufo`. You can also open or share `.fmark`, OTF, TTF, WOFF, WOFF2 and SVG files to FormMark from any app. A shared font opens as a project; shared SVGs are imported into the open icon set (open or make one first).
+Tap Open or Import, then Choose File for a `.fmark` project, a font or a VFJ file, or Choose Folder for a project folder from a computer or a `.ufo`. You can also open or share OTF, TTF, WOFF, WOFF2 and SVG files to FormMark from any app, and tap a `.fmark` file in the Files app. In its Downloads view Android does not pass the file's name on, so FormMark is not offered for a `.fmark` there: use Choose File. A shared font opens as a project; shared SVGs are imported into the open icon set (open or make one first).
 
 ## Saving to the device
 
