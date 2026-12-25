@@ -18,7 +18,7 @@ const MADE: Record<string, { param: string; name: string }> = {
 const FOLDERS_IN = new Set(['font.trace_folder folder', 'library.import_folder path']);
 const FILES_IN: Record<string, string[]> = {
   'actions.import path': ['json'],
-  'library.import_sprite path': ['svg'],
+  'library.import_sprite path': ['svg', 'png'],
   'script.run path': ['py'],
   'library.import_font path': BUILT,
 };

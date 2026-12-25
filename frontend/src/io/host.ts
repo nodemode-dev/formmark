@@ -1,6 +1,6 @@
 import { pickFile, pickFolderIn, systemPlaces } from './device';
 
-export interface DesktopEntryStatus{ outcome: 'none' | 'added' | 'updated' | 'kept' | 'off' | 'failed'; appimage: boolean; enabled: boolean; path: string }
+export interface DesktopEntryStatus { outcome: 'none' | 'added' | 'updated' | 'kept' | 'off' | 'failed'; appimage: boolean; enabled: boolean; path: string }
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 
@@ -34,7 +34,7 @@ export const host = {
   pickPacked: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save a packed copy', defaultPath: `${name}.fmark`, filters: [{ name: 'Packed FormMark project', extensions: ['fmark'] }] } }),
   pickSave: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save the project as', defaultPath: `${name}.fmark` } }),
   pickScriptSave: (name: string) => invoke<string | null>('plugin:dialog|save', { options: { title: 'Save the script as', defaultPath: name, filters: [{ name: 'Python script', extensions: ['py'] }] } }),
-  pickSources: () => systemPlaces() ? onDevice(DEVICE_FONTS) : invoke<string[] | string | null>('plugin:dialog|open', { options: { title: 'Choose font projects and sources to export', directory: false, multiple: true, filters: [{ name: 'Font projects and sources', extensions: ['fmark', ...FONT_FILES.extensions] }] } }),
+  pickSources: () => systemPlaces() ? onDevice(DEVICE_FONTS) : invoke<string[] | string | null>('plugin:dialog|open', { options: { title: 'Choose font projects and sources to export', directory: false, multiple: true, filters: [{ name: 'Font projects and sources', extensions: FONT_FILES.extensions }] } }),
   pickFolder: (title: string) => systemPlaces() ? folderOnDevice() : invoke<string | null>('plugin:dialog|open', { options: { title, directory: true, multiple: false } }),
   pickJson: (title: string) => systemPlaces() ? onDevice(['json']) : invoke<string | null>('plugin:dialog|open', { options: { title, directory: false, multiple: false, filters: [{ name: 'JSON', extensions: ['json'] }] } }),
   pickJsonSave: (title: string, name: string) => invoke<string | null>('plugin:dialog|save', { options: { title, defaultPath: name, filters: [{ name: 'JSON', extensions: ['json'] }] } }),

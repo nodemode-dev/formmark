@@ -459,7 +459,7 @@ class Library {
         } catch (err) { noticeError(err); }
       });
     }
-    else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(systemPlaces() ? 'Library backed up. Restore a backup lists it.' : `Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
+    else if (act === 'backup') { try { const r = await api.run('library.backup', {}) as { result: { path: string } }; notice(`Library backed up to ${r.result.path}.`, 'ok'); } catch (err) { noticeError(err); } }
   }
 
   private async onDevice(act: string): Promise<void> {
