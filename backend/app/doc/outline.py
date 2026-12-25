@@ -151,7 +151,10 @@ def svg_view_box(text: str):
         return None
     found = re.search(r'viewBox\s*=\s*["\']\s*([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)', head.group(0))
     if found:
-        x, y, w, h = (float(v) for v in found.groups())
+        try:
+            x, y, w, h = (float(v) for v in found.groups())
+        except ValueError:
+            return None
         return (x, y, w, h) if w > 0 and h > 0 else None
     size = [re.search(r'\b%s\s*=\s*["\']\s*([\d.]+)' % a, head.group(0)) for a in ("width", "height")]
     if all(size):

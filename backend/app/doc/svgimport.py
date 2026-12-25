@@ -8,15 +8,19 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.svgLib.path import parse_path
 from fontTools.svgLib.path.shapes import PathBuilder
 
-from app.doc import outline, paths
+from app.doc import outline, paths, svgstyle
 from app.doc.model import ModelError
 
 SVG_MAX = 2_000_000
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
+SIZED = {"rect", "circle", "ellipse", "line"}
 SKIP = {"metadata", "title", "desc", "defs", "clipPath", "mask", "style", "script", "symbol", "pattern", "linearGradient", "radialGradient", "filter", "marker", "foreignObject", "text"}
 INHERITED = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "display", "visibility", "opacity", "fill-opacity", "stroke-opacity", "fill-rule")
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+AXES = {"x": "x", "width": "x", "cx": "x", "rx": "x", "x1": "x", "x2": "x", "y": "y", "height": "y", "cy": "y", "ry": "y", "y1": "y", "y2": "y", "r": "r"}
+UNITS = {"": 1, "px": 1, "pt": 4 / 3, "pc": 16, "in": 96, "cm": 96 / 2.54, "mm": 96 / 25.4, "em": 16, "rem": 16, "ex": 8}
+WHITE = re.compile(r"white|#f{3,4}|#f{6}|#f{8}|rgba?\(\s*(?:255|100%)[\s,]+(?:255|100%)[\s,]+(?:255|100%)\s*(?:[,/].*)?\)")
 
 
 def _tag(el) -> str:
@@ -59,17 +63,51 @@ def _style(el, parent: dict) -> dict:
     for k in INHERITED:
         if k in el.attrib:
             out[k] = el.attrib[k].strip()
-    for part in (el.attrib.get("style") or "").split(";"):
-        if ":" in part:
-            k, v = part.split(":", 1)
-            if k.strip() in INHERITED:
-                out[k.strip()] = v.strip()
-    return out
+    for k, v, _ in svgstyle.declarations(el.attrib.get("style")):
+        if k in INHERITED:
+            out[k] = v
+    return {k: parent[k] if v == "inherit" else v for k, v in out.items() if v != "inherit" or k in parent}
 
 
 def _length(text, default=1.0) -> float:
     found = re.match(NUMBER, str(text or "").strip())
     return float(found.group(0)) if found else default
+
+
+def _seen(paint: str, opacity) -> bool:
+    if paint in ("none", "transparent") or _length(opacity) == 0 or re.fullmatch(r"#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)", paint):
+        return False
+    parts = re.split(r"[\s,/]+", paint.partition("(")[2].rstrip(") ")) if paint.startswith(("rgb", "hsl")) else []
+    return len(parts) != 4 or _length(parts[3]) != 0
+
+
+def _sizes(el, view) -> dict:
+    out = dict(el.attrib)
+    for k in [k for k in out if k in AXES]:
+        text = out[k].strip().lower()
+        if text == "auto":
+            del out[k]
+            continue
+        m = re.fullmatch("(%s)([a-z]*|%%)" % NUMBER, text)
+        units = dict(UNITS)
+        if view:
+            units["%"] = {"x": view[2], "y": view[3], "r": math.hypot(view[2], view[3]) / math.sqrt(2)}[AXES[k]] / 100
+        if not m or m.group(2) not in units:
+            raise ValueError("%s=%s" % (k, out[k]))
+        out[k] = repr(float(m.group(1)) * units[m.group(2)])
+    if _tag(el) == "rect" and (out.get("rx") or out.get("ry")):
+        rx, ry = float(out.get("rx") or out["ry"]), float(out.get("ry") or out["rx"])
+        out["rx"], out["ry"] = repr(min(rx, float(out["width"]) / 2)), repr(min(ry, float(out["height"]) / 2))
+    return out
+
+
+def _cancel(shapes: list) -> bool:
+    boxes = {True: [], False: []}
+    for i, shape in enumerate(shapes):
+        for c in shape:
+            xs, ys = [p["x"] for p in c], [p["y"] for p in c]
+            boxes[paths.signed_area(paths.flatten(c)) < 0].append((min(xs), min(ys), max(xs), max(ys), i))
+    return any(a[4] != b[4] and a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in boxes[True] for b in boxes[False])
 
 
 def parse(text: str) -> dict:
@@ -83,6 +121,7 @@ def parse(text: str) -> dict:
         raise ModelError("The SVG could not be read: %s" % exc) from None
     if _tag(root) != "svg":
         raise ModelError("The file is not an SVG document.")
+    styled = svgstyle.inline(root)
     ids = {el.attrib["id"]: el for el in root.iter() if "id" in el.attrib}
     title = ""
     for el in root.iter():
@@ -93,7 +132,7 @@ def parse(text: str) -> dict:
     if view is None:
         w, h = _length(root.attrib.get("width"), 0), _length(root.attrib.get("height"), 0)
         view = (0.0, 0.0, w, h) if w > 0 and h > 0 else None
-    fills, strokes, dropped = [], [], set()
+    fills, strokes, dropped, paints = [], [], set() if styled else {"style"}, set()
 
     def walk(el, m, style, depth):
         if depth > 40:
@@ -104,7 +143,7 @@ def parse(text: str) -> dict:
                 dropped.add(tag)
             return
         st = _style(el, style)
-        if st.get("display") == "none" or st.get("visibility") == "hidden" or _length(el.attrib.get("opacity"), 1) == 0:
+        if st.get("display") == "none" or st.get("visibility") == "hidden" or _length(st.get("opacity")) == 0:
             return
         here = mul(m, parse_transform(el.attrib.get("transform", "")))
         if tag == "use":
@@ -126,15 +165,20 @@ def parse(text: str) -> dict:
 
     def draw(el, m, st):
         pb = PathBuilder()
-        bare = copy.copy(el)
-        bare.attrib = {k: v for k, v in el.attrib.items() if k != "transform"}
-        if not pb.add_path_from_element(bare) or not pb.paths:
+        try:
+            bare = ET.Element(el.tag, {k: v for k, v in (_sizes(el, view) if _tag(el) in SIZED else el.attrib).items() if k != "transform"})
+            if not pb.add_path_from_element(bare) or not pb.paths:
+                return
+        except (KeyError, TypeError, ValueError):
+            dropped.add("broken shape")
             return
         collect = outline.Collect()
         pen = TransformPen(SegmentToPointPen(collect), m)
         try:
             for d in pb.paths:
                 parse_path(d, pen)
+            if not all(math.isfinite(p["x"]) and math.isfinite(p["y"]) for c in collect.contours for p in c):
+                raise ValueError(el.tag)
         except Exception:
             dropped.add("broken path")
             return
@@ -144,17 +188,25 @@ def parse(text: str) -> dict:
         fill = st.get("fill", "black").lower()
         stroke = st.get("stroke", "none").lower()
         scale = math.sqrt(abs(m[0] * m[3] - m[1] * m[2])) or 1.0
-        if fill != "none" and _tag(el) not in ("line", "polyline"):
-            fills.extend([{**c[0], "type": "line"}] + c[1:] if c[0].get("type") == "move" else c for c in contours if len(c) > 2)
-        if stroke != "none":
+        if _seen(fill, st.get("fill-opacity")) and _tag(el) not in ("line", "polyline"):
+            closed = [[{**c[0], "type": "line"}] + c[1:] if c[0].get("type") == "move" else c for c in contours if len(c) > 2]
+            if closed:
+                fills.append(paths.settle_winding(closed, True) if st.get("fill-rule") == "evenodd" else closed)
+                paints.add(bool(WHITE.fullmatch(fill)))
+        if _seen(stroke, st.get("stroke-opacity")) and _length(st.get("stroke-width")) > 0:
+            paints.add(bool(WHITE.fullmatch(stroke)))
             strokes.append({"contours": contours, "width": _length(st.get("stroke-width"), 1.0) * scale,
                             "cap": {"round": "round", "square": "square"}.get(st.get("stroke-linecap", "butt"), "butt"),
                             "join": {"round": "round", "bevel": "bevel"}.get(st.get("stroke-linejoin", "miter"), "miter")})
 
     walk(root, IDENTITY, {"fill": "black"}, 0)
-    if not fills and not strokes:
+    if not any(fills) and not strokes:
         raise ModelError("The SVG has no shapes FormMark can read.")
-    return {"title": title, "view": view, "fills": fills, "strokes": strokes, "dropped": sorted(dropped)}
+    if len(paints) > 1:
+        dropped.add("white shapes")
+    if _cancel(fills):
+        fills = [paths.settle_winding(shape) for shape in fills]
+    return {"title": title, "view": view, "fills": [c for shape in fills for c in shape], "strokes": strokes, "dropped": sorted(dropped)}
 
 
 def _place(contours, k, dx, dy, top):

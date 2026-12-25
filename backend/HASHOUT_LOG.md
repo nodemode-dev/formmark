@@ -2,6 +2,14 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## SVG import reads fill rules, style sheets, percent sizes and invisible paint · 0.24.1 (app/doc/svgimport.py, app/doc/svgstyle.py, app/doc/paths.py, app/doc/outline.py)
+
+- **Fill rules.** Fonts and the canvas fill nonzero, so an even-odd shape is turned into contours that fill the same way nonzero. `paths.settle_winding` first tries the contours as they are, then with their directions set by nesting, and compares the filled area with Skia's even-odd result; only shapes that cross themselves take Skia's points. It runs Skia on coordinates 100 times larger, because `from_skia` rounds to 0.01 and an SVG unit is about 40 font units.
+- SVG paints every element by itself, but here they become one glyph, and two overlapping elements drawn in opposite directions cancelled each other. When such a pair overlaps, every shape is settled the same way. Icons without such a pair keep their points. Checked against a browser's rendering of the bundled icons that changed.
+- **Style sheets.** `svgstyle.inline` writes the matching rules onto the elements and removes the style elements, so everything after it sees plain attributes. It knows elements, classes, ids, lists, and the space and `>` between them, with the usual order of precedence. A rule it cannot read that would change the drawing puts `style` in `dropped`.
+- **Sizes** in percent (of the viewBox) and in CSS units are worked out before fontTools sees them; its parser stopped the whole import at `100%`. What cannot be read is `broken shape` in `dropped`, for that shape alone.
+- **Paint** that is transparent, has no opacity or a stroke of no width is no paint. White beside another colour stays ink, as it was, and is named as `white shapes`: whether it is a hole or a light part cannot be told from the file.
+
 ## A restore keeps the backup it restores · 0.24.1 (app/library/index.py)
 
 A restore backs the library up first, and the eleventh backup removed the oldest one, which was the file being restored when it stood last in the list. `backup` now leaves `keep` alone, so there can be eleven until the next backup. A restored index carries its own old backup time, which would start the daily backup at once and remove that same file, so the restore writes the time anew. Two backups within one second had one name and the second replaced the first; the later one takes the next free second.

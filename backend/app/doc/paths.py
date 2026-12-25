@@ -15,6 +15,7 @@ OPS = {"union": "UNION", "subtract": "DIFFERENCE", "intersect": "INTERSECTION", 
 CAPS = {"butt": "BUTT_CAP", "round": "ROUND_CAP", "square": "SQUARE_CAP"}
 JOINS = {"miter": "MITER_JOIN", "round": "ROUND_JOIN", "bevel": "BEVEL_JOIN"}
 EPS = 1e-6
+FINE = 100
 SMOOTH_FILLET = 1.35
 
 
@@ -204,6 +205,29 @@ def correct_direction(contours):
         else:
             out.append(c)
     return out, changed
+
+
+def _scaled(contours, k):
+    return [[{**p, "x": outline._num(p["x"] * k), "y": outline._num(p["y"] * k)} for p in c] for c in contours]
+
+
+def settle_winding(contours, even_odd=False):
+    turned = correct_direction(contours)[0]
+    if pathops is None:
+        if even_odd:
+            return turned
+        return [reverse(c) for c in contours] if sum(signed_area(flatten(c)) for c in contours) < 0 else contours
+    path = to_skia(_scaled(contours, FINE))
+    if even_odd:
+        path.fillType = pathops.FillType.EVEN_ODD
+    try:
+        want = pathops.simplify(path, fix_winding=True, keep_starting_points=True, clockwise=False)
+        for same in (contours, turned) if even_odd else (turned,):
+            if abs(pathops.simplify(to_skia(_scaled(same, FINE)), fix_winding=True, clockwise=False).area - want.area) <= 1e-5 * abs(want.area):
+                return same
+    except pathops.PathOpsError:
+        return turned
+    return _scaled(mark_smooth(from_skia(want)), 1 / FINE)
 
 
 def _cubic_roots(a, b, c):

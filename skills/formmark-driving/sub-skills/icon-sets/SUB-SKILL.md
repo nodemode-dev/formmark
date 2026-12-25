@@ -22,7 +22,7 @@ Working in an icon set (`kind` icons) in a running FormMark: the set's style, li
 
 ## Bringing art in
 
-- `icon.import_svg` with `files` as a JSON list of `{name, svg}` imports many at once; one `svg` with `name` imports one. Read `skipped` and each `dropped` list in the result and tell the person what was left out.
+- `icon.import_svg` with `files` as a JSON list of `{name, svg}` imports many at once; one `svg` with `name` imports one. Read `skipped` and each `dropped` list in the result and tell the person what was left out; `white shapes` there means they came in as solid shapes.
 - `icon.trace` with a PNG file path in `image` (8-bit, non-interlaced) traces into an icon; `colours` 2 to 8 makes colour layers.
 - `icon.text` with `text` and `font` (a name from `icon.fonts`, or a font file path) draws text as outlines.
 
