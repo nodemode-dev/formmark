@@ -12,7 +12,7 @@ How changes are made to FormMark. The branch model is in `.docs/BRANCHING.md`; t
 | Layers | Every `z-index` reads a layer token; `setup/check_layers.py` checks it. |
 | No emoji, no em dash | Anywhere in tracked text; CI scans for both. |
 | Versions with dots | `x.y.z` in version files, `vX.Y.Z` in prose and tags. |
-| Commits | One coherent change each, `type(scope): sentence (x.y.z)`, authored as `nodemode-ai <mackin@nodemode.ai>`, no attribution lines. |
+| Commits | One coherent change each, `type(scope): sentence (x.y.z)`, no attribution lines. nodemode-ai's own work is authored as `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. |
 | Times | US Eastern, never UTC. |
 | Generated agent files | After a change to the command catalogue or a skill, run `./formmark agents sync` and commit what it writes. |
 
