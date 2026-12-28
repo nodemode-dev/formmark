@@ -8,12 +8,14 @@ from pathlib import Path
 
 from app.core import config
 from app.doc.model import ModelError
+from app.library import markup
 
 CORPUS = Path(__file__).resolve().parent / "corpus"
 DB_NAME = "library.sqlite"
 BACKUPS = "library-backups"
 BACKUP_KEEP = 10
 BACKUP_EVERY = 24 * 3600
+MARKUP = "1"
 PAGE_MAX = 500
 RECENT_MAX = 20
 FIELDS = {"set", "tag", "style", "category", "licence", "license", "name", "starred", "group", "format"}
@@ -68,11 +70,31 @@ def db() -> sqlite3.Connection:
         c.execute("pragma synchronous=normal")
         c.executescript(SCHEMA)
         c.create_function("regexp", 2, _regexp, deterministic=True)
+        _clean_imports(c)
         _conn.clear()
         _conn[str(path)] = c
         _register_corpus(c)
         _backup_if_due(c)
     return c
+
+
+def _clean_imports(c) -> None:
+    done = c.execute("select value from meta where key = 'markup'").fetchone()
+    if done and done["value"] == MARKUP:
+        return
+    rows = c.execute("select id, body from icons where format = 'svg' and set_id in (select id from sets where kind = 'import')").fetchall()
+    fresh = [(markup.clean_body(r["body"]), r["id"]) for r in rows]
+    if rows:
+        _copy_out(c)
+    c.execute("begin immediate")
+    try:
+        c.executemany("update icons set body = ? where id = ?", fresh)
+        c.execute("update icons set geo = null, sig = null where sig is not null")
+        c.execute("insert into meta(key, value) values ('markup', ?) on conflict(key) do update set value = excluded.value", (MARKUP,))
+        c.execute("commit")
+    except Exception:
+        c.execute("rollback")
+        raise
 
 
 def _register_corpus(c) -> None:
@@ -355,10 +377,15 @@ def add_icons(set_id: str, rows: list) -> int:
     with _lock:
         c = db()
         c.execute("begin")
+        seen = set()
         try:
             for r in rows:
+                name, n = r["name"], 2
+                while name in seen:
+                    name, n = "%s-%d" % (r["name"], n), n + 1
+                seen.add(name)
                 c.execute("insert or replace into icons(set_id, name, body, w, h, style, category, tags, description, codepoint, format) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                          (set_id, r["name"], r["body"], r.get("w", 24), r.get("h", 24), r.get("style", "default"), r.get("category", ""), " ".join(r.get("tags", [])),
+                          (set_id, name, r["body"], r.get("w", 24), r.get("h", 24), r.get("style", "default"), r.get("category", ""), " ".join(r.get("tags", [])),
                            r.get("description", ""), r.get("codepoint", ""), r.get("format", "svg")))
             c.execute("update sets set count = (select count(*) from icons where set_id = ?) where id = ?", (set_id, set_id))
             c.execute("commit")
@@ -380,21 +407,33 @@ def remove_set(set_id: str) -> None:
         c.execute("delete from sets where id = ?", (set_id,))
 
 
-def backup(reason: str = "manual") -> dict:
+def _mark_backup(c) -> None:
+    c.execute("insert into meta(key, value) values ('backup', ?) on conflict(key) do update set value = excluded.value", (str(time.time()),))
+
+
+def _copy_out(c) -> Path:
+    folder = config.data_dir() / BACKUPS
+    folder.mkdir(parents=True, exist_ok=True)
+    at = time.time()
+    while (target := folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S", time.localtime(at)))).exists():
+        at += 1
+    dest = sqlite3.connect(str(target))
+    try:
+        c.backup(dest)
+    finally:
+        dest.close()
+    return target
+
+
+def backup(reason: str = "manual", keep: Path | None = None) -> dict:
     with _lock:
         c = db()
-        folder = config.data_dir() / BACKUPS
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / ("library-%s.sqlite" % time.strftime("%Y%m%d-%H%M%S"))
-        dest = sqlite3.connect(str(target))
-        try:
-            c.backup(dest)
-        finally:
-            dest.close()
-        c.execute("insert into meta(key, value) values ('backup', ?) on conflict(key) do update set value = excluded.value", (str(time.time()),))
-        kept = sorted(folder.glob("library-*.sqlite"))
+        target = _copy_out(c)
+        _mark_backup(c)
+        kept = sorted(target.parent.glob("library-*.sqlite"))
         for old in kept[:-BACKUP_KEEP]:
-            old.unlink(missing_ok=True)
+            if keep is None or not old.samefile(keep):
+                old.unlink(missing_ok=True)
     return {"path": str(target), "reason": reason, "kept": min(len(kept), BACKUP_KEEP)}
 
 
@@ -431,7 +470,7 @@ def restore(path: str) -> dict:
     if not src.is_file() or src.resolve().parent != folder:
         raise ModelError("Restore one of the library's own backups, as library.backups lists them.")
     with _lock:
-        backup("before restore")
+        backup("before restore", keep=src)
         target = config.data_dir() / DB_NAME
         for c in _conn.values():
             c.close()
@@ -439,4 +478,9 @@ def restore(path: str) -> dict:
         shutil.copyfile(src, target)
         for extra in ("-wal", "-shm"):
             Path(str(target) + extra).unlink(missing_ok=True)
+        fresh = sqlite3.connect(str(target), isolation_level=None)
+        try:
+            _mark_backup(fresh)
+        finally:
+            fresh.close()
     return {"restored": str(src)}

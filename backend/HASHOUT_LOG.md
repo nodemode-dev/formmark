@@ -2,6 +2,114 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## An icon keeps the Private Use value it came with · 0.24.1 (app/build/iconfont.py)
+
+- `assign` only knew the code points it had given out, so it could give an icon the value another one carries as its Unicode value, and ufo2ft stopped at the double. An icon's own Private Use value, of any plane, is now its code point, and nobody's value is given to another. Kept code points stay as they are.
+- In the font a value belongs to one glyph: an icon's code point first, then the first glyph that has it as an extra value. Projects with an old clash, and icons that carry the code of a letter their words need, build again.
+- With values from elsewhere the highest one can be the last of the area, so the search for a free one starts over at U+E001 before it says the area is full.
+- `arrow.left` and `arrow-left` had one CSS class. The name with the hyphen keeps it, the other gets a number.
+
+## A photo is placed and traced upright, and 16-bit scans have their greys · 0.24.1 (app/doc/autotrace.py)
+
+`_opened` reads a picture for both the tracer and the stored copy, so the trace lies on what is shown. It turns the picture by its EXIF orientation and divides 16-bit greys by 257; Pillow's own conversion cuts every value over 255 to white. The file's own bytes are stored only for an upright 8-bit PNG. A damaged file now gives the same answer when it is placed as when it is traced.
+
+## Every icon of an export has its own name · 0.24.1 (app/export/icons.py, app/library/index.py, app/cmd/commands/build.py)
+
+- Names were looked up by the icon's name, and `file_name` drops case and punctuation, so `lucide:x` and `tabler:x`, or `A` and `a`, wrote one file and counted as two. `_distinct` gives a list by position for each kind of name (file, drawable, constant, component, key), compared without case because of macOS and Windows. The icon whose name already is the file name keeps it, then the first; the others take their set's name in front when the icons come from several sets, or a number. A name that meets no other never changes, so an export made again gives the same files.
+- `add_icons` does the same for a font or project added to the library: its capitals were replaced by the small letters.
+- The archive is the folder's name with `.zip` after it. `with_suffix` cut off what follows the last dot. It goes beside the folder as it was named, not beside the place a link leads to (`normpath` in `_hand_over`).
+
+## Every icon export fills the way the canvas does · 0.24.1 (app/export/raster.py, app/export/icons.py)
+
+- The canvas, SVG and the fonts fill nonzero, while pictures, PDF and the Android drawable were filled even-odd, so overlapping parts left holes there. All of them are nonzero now. The outlines themselves are not merged: every format shows the same picture without that, and the SVG keeps the points as drawn.
+- `raster.mask` counts the winding in an 8-bit picture around `LEVEL`, one contour at a time, up or down by its direction. Pillow fills one polygon even-odd, so a contour that crosses itself goes through Skia first, and only when the areas show that something overlaps: Pillow draws edges a little wide, and cutting shapes apart for no reason would show. Icons without overlaps come out byte for byte as before. Android has no Skia, so there a contour crossing itself still leaves its hole.
+- The PDF is drawn through a fontTools pen, which splits TrueType curves and starts contours without an on-curve point. The control points were taken for cubic ones before. Cubic outlines write the same numbers as before.
+
+## An imported library icon is only its drawing · 0.24.1 (app/library/markup.py, app/library/imports.py, app/library/index.py, app/doc/svgsource.py)
+
+The window puts an icon's markup into its own page, where class rules and ids count for everything on it.
+
+- `markup.clean` keeps a list of drawing elements and drops the rest, with class, event, data and foreign attributes, outside links, and style properties that are not SVG's (`STYLES`; Figma writes `mask-type:alpha` as one, and without it the icon under the mask fades). Class rules are written onto the elements first (`svgstyle.inline`), so two files with their own `.cls-1` keep their own colours.
+- Ids that nothing refers to are dropped. The others are numbered behind a hash of the content, so equal ids in two icons no longer meet and the same icon shown twice does.
+- Nothing is cut with regular expressions any more: elements lose their namespace before they are written, so editor attributes no longer leave a prefix behind that made the icon unreadable when it was placed in a set.
+- A sprite's symbol keeps its own fill and stroke, like a file's root does.
+- Libraries from before are cleaned once when they are opened (`markup` in `meta`), after a restore too. The cleaning rewrites what is stored, so the library is copied to the backups first; that copy removes no older one, which could be the backup just restored. The shape signatures are dropped at the same time, since the importer reads shapes better now and old and new would not match.
+- `svgsource` took `url("#a")` with quotes for an outside address and removed the paint.
+
+## SVG import reads fill rules, style sheets, percent sizes and invisible paint · 0.24.1 (app/doc/svgimport.py, app/doc/svgstyle.py, app/doc/paths.py, app/doc/outline.py)
+
+- **Fill rules.** Fonts and the canvas fill nonzero, so an even-odd shape is turned into contours that fill the same way nonzero. `paths.settle_winding` first tries the contours as they are, then with their directions set by nesting, and compares the filled area with Skia's even-odd result; only shapes that cross themselves take Skia's points. It runs Skia on coordinates 100 times larger, because `from_skia` rounds to 0.01 and an SVG unit is about 40 font units.
+- SVG paints every element by itself, but here they become one glyph, and two overlapping elements drawn in opposite directions cancelled each other. When such a pair overlaps, every shape is settled the same way. Icons without such a pair keep their points. `_cancel` looks for the pair from left to right and compares only shapes that lie beside each other, since a traced drawing can hold twenty thousand. Checked against a browser's rendering of the bundled icons that changed.
+- **Style sheets.** `svgstyle.inline` writes the matching rules onto the elements and removes the style elements, so everything after it sees plain attributes. It knows elements, classes, ids, lists, and the space and `>` between them, with the usual order of precedence. A rule it cannot read that would change the drawing puts `style` in `dropped`.
+- **Sizes** in percent (of the viewBox) and in CSS units are worked out before fontTools sees them; its parser stopped the whole import at `100%`. What cannot be read is `broken shape` in `dropped`, for that shape alone.
+- **Paths** may go on after `z` without a new `M`, from the start of the part just closed. fontTools does not take that, and 31 bundled icons came in without the path or not at all. `CARRY_ON` writes the `m0 0` that is meant.
+- **Masks** are not drawn. Most stand in `defs`, which is skipped, so nothing said so; the element that uses one now puts `mask` in `dropped`, and `library.add_to_set` answers the list too.
+- **Paint** that is transparent, has no opacity or a stroke of no width is no paint. White beside another colour stays ink, as it was, and is named as `white shapes`: whether it is a hole or a light part cannot be told from the file.
+
+## A restore keeps the backup it restores · 0.24.1 (app/library/index.py)
+
+A restore backs the library up first, and the eleventh backup removed the oldest one, which was the file being restored when it stood last in the list. `backup` now leaves `keep` alone, so there can be eleven until the next backup. A restored index carries its own old backup time, which would start the daily backup at once and remove that same file, so the restore writes the time anew. Two backups within one second had one name and the second replaced the first; the later one takes the next free second.
+
+## A file error says which file and why · 0.24.1 (app/cmd/runner.py, app/cmd/registry.py, app/routers/commands.py, app/doc/fmark.py, app/cmd/commands/build.py, app/cmd/commands/library.py)
+
+Only `CommandError` had words. A full disk or a folder without rights came out as "Internal Server Error", and a KeyError as an unknown command, because the route took every LookupError for one.
+
+- `runner` turns an OSError into a CommandError with the path and the system's reason, for the window, the command line and agents alike. Where the error has no path the command's title stands there. `fmark.save` words its own, since the path in the error is its working folder's.
+- `registry.Unknown` is the unknown command and the only 404.
+- Any other exception is a fault in FormMark: it stays a 500 and goes into the log with its trace, and the reply names the command and the error.
+- `_check_manifest` looks at the fields of `formmark.json` before they are used and names the damaged ones.
+
+## A batch keeps every result, and never replaces what it reads · 0.24.1 (app/export/batch.py, app/cmd/commands/batch.py)
+
+`_place` knew the names of one row only, and deleted whatever lay at a target. Two versions of a family in one batch left one file, and a UFO exported into its own folder was replaced by the copy without its other layers and data.
+
+- `_targets` plans a row against `taken`, the paths of the whole job, and numbers a repeat. UFO sources and icon fonts refer to each other by name, so a repeat of those goes into a folder of its own with the names unchanged. A refused row takes its names too, or the next question would not name the file that comes after it.
+- `_refusals` keeps a row whole: when one target is taken, none of its files is written. `_origins` holds the files the batch reads, by path and by file number, so another spelling or a link does not get past it; `overwrite` does not either.
+- A place that cannot be written fails its row and no longer the rest of the batch.
+
+## A build never writes over a file in the person's folder unasked · 0.24.1 (app/cmd/commands/build.py, app/cmd/commands/sourcefiles.py, app/cmd/commands/sfd_bdf_eot.py, app/export/sourcefiles.py, app/export/sfd.py, app/build/fonts.py)
+
+FAMILY-STYLE is what a build calls its files and what most people call their originals. An imported font built into its own folder was replaced, without the kerning, layers and data FormMark does not hold.
+
+- `build.*` and `export.*` take `overwrite` and refuse with `Exists` when a name is taken in a `folder` that was given. The builds folder makes a new one each time and is not checked.
+- The names are worked out before the build (`file_names`, `stems`), so the question comes at once and not after minutes. The writers use the same functions, so both lists stay the same.
+- `export.icons` has too many kinds of file for that. It writes into a temporary folder first and moves the files when none is taken.
+- `export.eot` takes `ttf: false`. Its plain TTF has the name of the one from Build Font and replaced that in the same run.
+
+## Every style of a build has a file and a PostScript name of its own · 0.24.1 (app/build/fonts.py, app/cmd/commands/build.py)
+
+`safe` keeps ASCII letters and digits only, so Semi Bold and SemiBold became one file, and every style with a Cyrillic or Japanese name became Font. The last one built was the only one left. `stems` numbers a repeat (-2, -3), compared without case, in the order of `styles`, which is the order of `static_sources`. Names that were unique stay as they were. A note says which style is in a numbered file.
+
+- `PlainNames`: the CFF table holds Latin-1 names only, and ufo2ft puts the full and family names in as they are, so an OTF with such a style stopped with an encoding error. It gets the PostScript name there; the name table keeps the real one.
+- The variable TTF and the CFF2 font share the name of their WOFF2. As for static fonts, web fonts come from the TTF when both are built, in a batch too.
+
+## Replacing something is refused first, and says what is there · 0.24.1 (app/cmd/registry.py, app/routers/commands.py, app/cmd/commands/project.py, app/automation/cli.py)
+
+`project.save_as` replaced any project at the path it was given. It refuses now, unless the project is the open one or `replace` is true.
+
+- `registry.Exists` is the one way to refuse for this reason. It carries the fact as a sentence and the parameter that allows it. An agent or script reads both in the error; the window gets them as `detail.code = "exists"` with status 409, asks the person and sends the parameter.
+- The sentence names what else lies in the folder, a `.git` for example, because it goes with the project.
+- `./formmark script --output` checks before the script runs, and `--replace` allows it.
+
+## A rule with several condition sets becomes several rules · 0.24.1 (app/doc/fmark.py)
+
+In a designspace, one condition set of a rule is enough, and all conditions in a set must hold. A FormMark rule is one set, and the import put the conditions of all sets into it, so a rule for Light or Bold wanted both at once. Each set is a rule of its own now, called NAME, NAME 2 and so on; the format and both writers stay. A condition with only a minimum or only a maximum is read as None by fontTools and stopped the import. An empty set means always, and is written as the whole of the first axis. A missing limit is stored as a number beyond every axis; Axes and Masters lists such a rule from the axis's own minimum (`startOf` in `axes-dialog.ts`).
+
+## Deleting a glyph leaves the others' intermediate layers · 0.24.1 (app/cmd/commands/glyph.py, app/doc/model.py)
+
+`glyph.delete` did not look at `sparse` or `rules`, so the clean-up fell to `check_project` at the next save. It dropped a whole intermediate layer when one of its glyphs was gone, and it does that outside the undo history. The command takes the glyph out of both itself, in its own undo step. `check_project` now takes out single glyphs too, for projects that were left in that state.
+
+## A save changes only what FormMark wrote · 0.24.1 (app/doc/fmark.py, app/cmd/commands/project.py, app/export/sourcefiles.py, app/export/sfd.py)
+
+`save` used to rename the whole project folder away, put a new one in its place and delete the old one. A `.git` folder, notes and anything else in it went too, a terminal open in the folder was left in a deleted place, and a rename that failed left no project under its name.
+
+- The folder stays. `_write` makes the new parts in `NAME.fmark.saving`; `_swap` moves the manifest, designspace and masters into `NAME.fmark.last-save` and the new ones in. The manifest leaves first and comes back last, so a folder without one is a swap that stopped, never a mix that looks whole.
+- `put_back` undoes such a swap. It runs when a step fails, and before the next save or `load` for a power cut. A stopped save of 0.24.0 left `NAME.fmark.old`; that name is also what a person calls a backup, so it is only named in the error and never touched.
+- In `masters` the last manifest says which UFOs are FormMark's. Others are copied into the new folder before the swap; a master that was removed is in the manifest, so it does not come back.
+- `replace` swaps the folder as a whole, for a different project of the same name: its files must not end up in this one.
+- Windows does not delete read-only files, and git makes its objects read-only. A replaced project with a history left its `last-save` folder behind, and every save after it stopped there. `_remove` takes the mark off and deletes again.
+- Two masters called Bold and bold get two file names, since macOS and Windows see one.
+
 ## A project can be one packed file · 0.24.0 (app/doc/fmark.py, app/cmd/commands/project.py, app/automation/forms.py)
 
 A `.fmark` project stays a folder of UFO sources. The same name can now also be a file: that folder zipped, for the places that take files and not folders, which on Android is every place the person can see.

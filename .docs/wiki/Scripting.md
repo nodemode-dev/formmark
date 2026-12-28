@@ -6,7 +6,7 @@ There are three ways to run one:
 
 - **The Scripting page** (sidebar, View, Scripting, Ctrl+Alt+R or Command+Option+R): an editor with line numbers and colours, Run (Ctrl+Enter), Cancel, an Arguments field, a progress bar, and the output below with any error's traceback; the line that failed is marked. Saved scripts are kept in the scripts folder of FormMark's data folder and listed on the left; Open reads a Python file, Save keeps the script in FormMark, Save as File writes a Python file anywhere. Five examples are listed under Examples.
 - **The command `script.run`**, for agents and the command line: `code` (the source) or `path` (a Python file, or a saved script's name), `args`, and `apply: false` to see what a script would change without changing anything. `script.status`, `script.cancel`, `script.list`, `script.read`, `script.save` and `script.delete` go with it.
-- **`./formmark script FILE.py --project PATH.fmark`** runs a script with no window: it opens the project, runs the script and saves the project in place (or to `--output PATH`). `--dry-run` saves nothing, `--json` prints one JSON answer. Words after the file are the script's arguments: `./formmark script space.py left=40 right=40 --project Sans.fmark`.
+- **`./formmark script FILE.py --project PATH.fmark`** runs a script with no window: it opens the project, runs the script and saves the project in place (or to `--output PATH`). When a different project is already at that path the script is not run, unless you add `--replace`. `--dry-run` saves nothing, `--json` prints one JSON answer. Words after the file are the script's arguments: `./formmark script space.py left=40 right=40 --project Sans.fmark`.
 
 Long scripts run in the engine's job system, one at a time, so the window stays usable; `formmark.progress()` moves the bar, and Cancel stops the script at its next line.
 
@@ -47,7 +47,7 @@ The script starts with these names ready: `font` (the open project, or `None` wi
 | `groups` | Glyph groups: `font.groups["public.kern1.O"] = ["O", "Q"]` |
 | `features.text`, `features.check()` | Your feature code, and whether it compiles |
 | `selectedGlyphNames`, `selectedGlyphs` | The glyphs selected in the window; set them to select others when the script ends |
-| `build(formats="otf,ttf,woff2", folder="", **more)` | Build the font (`build.font`), or an icon set's icon font, from the project as the script left it |
+| `build(formats="otf,ttf,woff2", folder="", **more)` | Build the font (`build.font`), or an icon set's icon font, from the project as the script left it. Files of the same names already in the folder stop it, unless you add `overwrite=True` |
 
 ### Master
 
@@ -138,7 +138,7 @@ import formmark
 report = formmark.run("build.validate")
 if report["errors"]:
     raise SystemExit("; ".join(e["text"] for e in report["errors"]))
-for path in font.build(formats="otf,woff2", folder="/Users/me/Fonts/Build")["files"]:
+for path in font.build(formats="otf,woff2", folder="/Users/me/Fonts/Build", overwrite=True)["files"]:
     print(path)
 ```
 

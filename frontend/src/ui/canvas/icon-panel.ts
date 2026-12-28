@@ -1,5 +1,5 @@
 import { api } from '../../io/api';
-import { el, q, setAttr, setHidden } from '../dom';
+import { el, escapeHtml, q, setAttr, setHidden } from '../dom';
 import { notice, noticeError } from '../notice';
 import { attrs, type Editor, svg } from './editor';
 import { pathD } from './geometry';
@@ -90,7 +90,7 @@ export function mountIconPanel(ed: Editor): void {
       const want = pal.map((c, k) => `${k}:${c}`).join(',');
       if (r.select.dataset.opts !== want) {
         r.select.dataset.opts = want;
-        r.select.replaceChildren(...pal.map((c, k) => el<HTMLOptionElement>(`<option value="${k}">${k} ${c}</option>`)));
+        r.select.replaceChildren(...pal.map((c, k) => el<HTMLOptionElement>(`<option value="${k}">${k} ${escapeHtml(c)}</option>`)));
       }
       if (document.activeElement !== r.select) r.select.value = String(l.palette);
       r.select.dataset.layer = String(i);

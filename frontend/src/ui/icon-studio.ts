@@ -8,6 +8,11 @@ import { notice, noticeError } from './notice';
 import { projectStore } from './project-store';
 
 const SVG_MAX = 2_000_000;
+const WHITE = 'white shapes';
+const PARTS: Record<string, string> = {
+  clipPath: 'clip paths', mask: 'masks', pattern: 'patterns', filter: 'filters', linearGradient: 'gradients', radialGradient: 'gradients',
+  style: 'some style rules', 'broken path': 'damaged paths', 'broken shape': 'damaged shapes',
+};
 
 const isIcons = (): boolean => projectStore.doc.open && projectStore.doc.kind === 'icons';
 
@@ -22,8 +27,10 @@ async function importFiles(list: FileList | File[]): Promise<void> {
     const res = r.result;
     if (!res) return;
     const lost = res.skipped.length + big.length;
-    const dropped = res.added.filter((a) => a.dropped.length).length;
-    notice(`Imported ${res.added.length} icon${res.added.length === 1 ? '' : 's'}${lost ? `; ${lost} could not be read` : ''}${dropped ? `; ${dropped} had parts FormMark leaves out (clip paths, masks, text)` : ''}.`, lost ? 'info' : 'ok');
+    const without = res.added.filter((a) => a.dropped.some((part) => part !== WHITE));
+    const parts = [...new Set(without.flatMap((a) => a.dropped).filter((part) => part !== WHITE).map((part) => PARTS[part] ?? part))].join(', ');
+    const white = res.added.filter((a) => a.dropped.includes(WHITE)).length;
+    notice(`Imported ${res.added.length} icon${res.added.length === 1 ? '' : 's'}${lost ? `; ${lost} could not be read` : ''}${without.length ? `; ${without.length} had parts FormMark leaves out (${parts})` : ''}${white ? `; ${white} had white shapes, which came in as solid shapes` : ''}.`, lost ? 'info' : 'ok');
   } catch (err) {
     noticeError(err);
   }

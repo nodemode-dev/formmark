@@ -3,7 +3,7 @@ import { api } from '../../io/api';
 import { glyphEditor } from '../canvas';
 import { commands } from '../commands';
 import { Dialog } from '../dialogs';
-import { el, q, setAttr, setHidden, setText } from '../dom';
+import { el, escapeHtml, q, setAttr, setHidden, setText } from '../dom';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
 import { masterSelect } from './masters';
@@ -104,7 +104,7 @@ onShellMounted(({ hosts }) => {
 
   const paintList = (): void => {
     const list = filtered ? rows.filter((r) => shown.has(r.name)) : rows;
-    const html = list.slice(0, 3000).map((r) => `<tr data-key="${r.name}"${r.mark ? ` style="--mark:${r.mark}"` : ''}><td class="ui-fontlist-name">${r.name}</td><td>${r.unicodes.join(' ')}</td><td>${r.category}${r.subCategory ? ` · ${r.subCategory}` : ''}</td><td>${r.script}</td><td>${r.width}</td><td>${r.lsb ?? ''}</td><td>${r.rsb ?? ''}</td><td>${r.components.join(' ')}</td></tr>`).join('');
+    const html = list.slice(0, 3000).map((r) => `<tr data-key="${escapeHtml(r.name)}"${r.mark ? ` style="--mark:${escapeHtml(r.mark)}"` : ''}><td class="ui-fontlist-name">${escapeHtml(r.name)}</td><td>${r.unicodes.join(' ')}</td><td>${escapeHtml(r.category)}${r.subCategory ? ` · ${escapeHtml(r.subCategory)}` : ''}</td><td>${escapeHtml(r.script)}</td><td>${r.width}</td><td>${r.lsb ?? ''}</td><td>${r.rsb ?? ''}</td><td>${escapeHtml(r.components.join(' '))}</td></tr>`).join('');
     if (tbody.dataset.html !== String(html.length) + list.length) { tbody.innerHTML = html; tbody.dataset.html = String(html.length) + list.length; }
   };
 

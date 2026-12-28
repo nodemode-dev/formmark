@@ -2,6 +2,37 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Vite 8.3.8 · 0.24.1 (package.json, package-lock.json)
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite.
+
+## On Android a save counts for the revision that was written · 0.24.1 (src/ui/android.ts, ../backend/app/doc/project.py, ../backend/app/cmd/commands/project.py)
+
+Pack, write and `project.save` are three steps, and the write can take seconds in a cloud folder. A change made meanwhile, by hand or by an agent, was marked as saved without being in the person's file. `project.pack` answers the revision it holds, and `project.save` and `project.save_as` take it, so later changes stay unsaved. The window writes again when there are some, three rounds at most, and then says that the file is behind and answers false, so nothing is opened over them. The engine refuses a revision from before the open project was opened: when another file was opened during a slow write, that one was saved in the first one's place and tied to its file.
+
+## Names from a file are text, and the window from source has the engine's policy · 0.24.1 (vite.config.ts, src/ui/font/font-view.ts, src/ui/font/kern-table.ts, src/ui/canvas/icon-panel.ts, src/ui/canvas/colour-panel.ts, src/ui/library.ts)
+
+A UFO may name a glyph anything, so names, marks and palette colours go through `escapeHtml` before they reach a template. The built window gets its Content-Security-Policy from the engine; the Vite server sent none. A small plugin now writes the same policy as the first tag of the head, only when serving, with the hash of the inline script taken from the page as it is sent, so an edit to `index.html` needs no restart. Vite's client connects and reloads under it.
+
+## Unsaved work is asked about wherever it can be lost · 0.24.1 (src/ui/keep-changes.ts, src/ui/project-dialogs.ts, src/ui/open-from-system.ts, src/ui/android.ts, src/ui/run.ts)
+
+Only Android asked. On a computer a double-clicked project was refused with a sentence written for agents and then forgotten, Close Project had no way to close without saving, and Revert to Saved dropped everything, the undo list too, at one click.
+
+- `mayReplace` and `mayClose` ask the engine whether there is unsaved work, not the store: the store is empty for a moment after a start, and that is when a file opened from the system arrives.
+- They answer null for stay, or whether to discard. Only "without Saving" discards. After a save the engine is still asked to refuse, so a change an agent made in between is not dropped.
+- `saveOpen` answers when Save As is finished, so a project that was never saved is saved first and the other file opens after it.
+- `take` runs once more for a file that comes while the question is open.
+
+## One question before anything is replaced · 0.24.1 (src/ui/ask.ts, src/ui/run.ts, src/io/api.ts, src/ui/project-dialogs.ts, src/ui/android.ts, src/ui/font/build-dialog.ts, src/ui/param-places.ts)
+
+`runAsking` runs a command, and when the engine answers that something is there already it shows the engine's own sentence, with Cancel focused, and sends the command again with the parameter the answer names. `runCommand` goes through it, so a command that learns to refuse this way needs nothing here.
+
+Save As offers the open project's own path or name each time it opens. It kept the last path typed, which after making a second project was the first one's. On Android the window sends `replace` itself: the working folder belongs to the document the person chose, and Android's sheet has asked already.
+
+Build Font asks once for each command it runs, not once for all: the first question names the OTFs, and a yes to those must not also replace a UFO of the same name that nobody mentioned. On Android `overwrite` is hidden in the command form, since every build there goes into a new folder.
+
+Batch Export (src/ui/batch-export.ts) runs in the background, so it can only ask when it is done: `offer` lists the files that were kept and runs the same batch again. It asks when the dialog is open, or when it is opened next, and only for a batch this dialog started.
+
 ## On Android nothing asks for a path, and nothing is said to be saved before it is · 0.24.0 (src/io/device.ts, src/io/host.ts, src/ui/android.ts, src/ui/ready-files.ts, src/ui/param-places.ts, src/ui/param-form.ts, src/ui/run.ts, src/ui/project-dialogs.ts, src/ui/batch-export.ts, src/ui/library.ts, src/ui/scripting.ts, src/ui/actions.ts, src/ui/font/build-dialog.ts, src/ui/font/compare-fonts.ts, src/ui/font/axes-dialog.ts, src/ui/command-palette.ts)
 
 - **`device.ts` is the one place that talks to the shell.** `ask` gives a call a token and waits for its answer; `answer` reads JSON and shows an `error`. There is no time limit: a save sheet can stay open for as long as the person likes. `host.ts` keeps the names the dialogs already used (`pickFont`, `pickFolder`) and sends them to Tauri or to the shell, and `canAsk` replaces the tests for the desktop app that hid Choose on Android.

@@ -2,18 +2,22 @@ import { onShellMounted } from '../app';
 import { host, inDesktop } from '../io/host';
 import { live } from '../io/live';
 import { notice } from './notice';
-import { runCommand } from './run';
+import { openAsking } from './project-dialogs';
 
 let busy = false;
+let again = false;
 
 async function take(): Promise<void> {
-  if (busy) return;
+  if (busy) { again = true; return; }
   busy = true;
   try {
-    const paths = (await host.takeOpenPaths()) ?? [];
-    if (!paths.length) return;
-    if (paths.length > 1) notice(`FormMark opens one project at a time, so it opened ${paths[paths.length - 1]}.`, 'info');
-    await runCommand('project.open', { path: paths[paths.length - 1] });
+    do {
+      again = false;
+      const paths = (await host.takeOpenPaths()) ?? [];
+      if (!paths.length) continue;
+      const last = paths[paths.length - 1];
+      if (await openAsking(last) && paths.length > 1) notice(`FormMark opens one project at a time, so it opened ${last}.`, 'info');
+    } while (again);
   } finally {
     busy = false;
   }

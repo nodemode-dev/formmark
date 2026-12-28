@@ -50,10 +50,10 @@ def _scrub(root) -> None:
                 del el.attrib[k]
             elif name == "href" and not SAFE_HREF.match(value.strip()):
                 del el.attrib[k]
-            elif re.search(r"url\(\s*['\"]?(?!#)", value, re.I) or "javascript:" in value.lower():
+            elif re.search(r"url\((?!\s*['\"]?#)", value, re.I) or "javascript:" in value.lower():
                 del el.attrib[k]
         if _tag(el) == "style" and el.text:
-            el.text = re.sub(r"@import[^;]*;?|url\(\s*['\"]?(?!#)[^)]*\)", "", el.text, flags=re.I)
+            el.text = re.sub(r"@import[^;]*;?|url\((?!\s*['\"]?#)[^)]*\)", "", el.text, flags=re.I)
 
 
 def _write(root) -> str:

@@ -14,7 +14,7 @@ Start with `formmark_status` and `formmark_get_doc` (`sub-skills/connect-and-sta
 | `project.new` | `kind` (icons or font), `name`, optional `units_per_em`, `grid`, `discard` | Makes and opens a new unsaved project. A font starts with `.notdef` and `space`. |
 | `project.open` | `path`, optional `cubic`, `discard` | Opens a `.fmark` folder, or imports a UFO, designspace, `.glyphs`, `.glyphspackage`, OTF, TTF, WOFF or WOFF2 as a new unsaved project. `cubic` turns TrueType outlines into exact cubic ones. |
 | `project.save` | none | Saves to the project's `.fmark` folder. |
-| `project.save_as` | `path` | Saves as a `.fmark` folder; `.fmark` is added when missing. |
+| `project.save_as` | `path`, optional `replace` | Saves as a `.fmark` folder; `.fmark` is added when missing. Refused when a different project is at that path. `replace: true` deletes that project and everything in its folder, so ask the person first. |
 | `project.close`, `project.revert` | `discard` for close | Closes, or throws away unsaved changes and reopens the last save. |
 | `project.info` | none | The same summary as `formmark_get_doc`. |
 

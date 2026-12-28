@@ -21,7 +21,7 @@ Most outline icon sets are drawn as lines with a stroke. Tick **Live stroke** an
 
 ## Importing SVG
 
-Drop SVG files on the window, or choose Icon, Import SVG Icons. Each file becomes one icon, named from its title or its file name, and its viewBox is fitted to the artboard. Transforms, arcs and `use` references are resolved; metadata, definitions and editor leftovers are dropped, and clip paths, masks and text are left out with a note. An SVG drawn only with strokes of one width, cap and join comes in as a live stroke icon at that width.
+Drop SVG files on the window, or choose Icon, Import SVG Icons. Each file becomes one icon, named from its title or its file name, and its viewBox is fitted to the artboard. Transforms, arcs, `use` references, both fill rules, sizes in percent and style sheets are resolved; metadata, definitions, editor leftovers and invisible shapes are dropped, and clip paths, masks, text and style rules with other selectors than elements, classes and ids are left out with a note. White shapes beside dark ones come in as solid shapes, not as holes, and the note says so. An SVG drawn only with strokes of one width, cap and join comes in as a live stroke icon at that width.
 
 ## Tracing and text
 

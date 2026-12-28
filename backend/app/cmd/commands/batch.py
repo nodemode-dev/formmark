@@ -54,9 +54,10 @@ def profiles_delete(doc, name: str) -> dict:
          params=(Param("profiles", "string", "Profile names separated by commas.", True, 4000),
                  Param("files", "string", "Font project or source files, one per line; the open project only when left out.", False, 200000),
                  Param("project", "boolean", "true includes the open project as well as files; true when files are left out.", False),
-                 Param("folder", "string", "Write every profile's files here instead of their own destinations; it may use {family} {version} {project} {date} {profile}.", False, 1000)),
+                 Param("folder", "string", "Write every profile's files here instead of their own destinations; it may use {family} {version} {project} {date} {profile}.", False, 1000),
+                 Param("overwrite", "boolean", "true replaces files that are already in a destination; when left out, a file and profile that would replace any writes nothing and its row names them under kept. A file the batch reads is never replaced. Ask the person first.", False)),
          read_only=True, destructive=False, idempotent=False)
-def run_batch(doc, profiles: str, files: str = "", project: bool | None = None, folder: str = "") -> dict:
+def run_batch(doc, profiles: str, files: str = "", project: bool | None = None, folder: str = "", overwrite: bool = False) -> dict:
     chosen = _guard(batch.find_profiles, [n.strip() for n in re.split(r"[,\n]+", profiles) if n.strip()])
     paths = [p.strip() for p in files.splitlines() if p.strip()]
     sources = []
@@ -67,7 +68,7 @@ def run_batch(doc, profiles: str, files: str = "", project: bool | None = None, 
         sources.append({"label": label, "data": copy.deepcopy(doc.data), "project": doc.data["name"], "path": doc.path or ""})
     for p in paths:
         sources.append({"label": p.replace("\\", "/").rstrip("/").split("/")[-1], "path": p})
-    return _guard(batch.start, sources, chosen, folder.strip())
+    return _guard(batch.start, sources, chosen, folder.strip(), overwrite)
 
 
 @command("export.batch_status", "Batch Export Progress",

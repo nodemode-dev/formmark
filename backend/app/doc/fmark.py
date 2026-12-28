@@ -1,10 +1,15 @@
 import copy
 import json
+import os
 import re
 import shutil
+import stat
 import tempfile
+import threading
+import time
 import zipfile
 import zlib
+from contextlib import suppress
 from pathlib import Path
 
 import ufoLib2
@@ -18,6 +23,7 @@ SUFFIX = ".fmark"
 MANIFEST = "formmark.json"
 DESIGNSPACE = "project.designspace"
 MASTERS = "masters"
+LAST = ".last-save"
 FONT_SUFFIXES = (".otf", ".ttf", ".woff", ".woff2")
 PACKED_FILES = 400_000
 PACKED_BYTES = 2 << 30
@@ -30,6 +36,7 @@ LOCAL_LIB = "ai.formmark.localMasters"
 SKINS_LIB = "ai.formmark.skins"
 IMAGE_LIB = "ai.formmark.image"
 MAGNETS_LIB = "ai.formmark.magnetGuides"
+_disk = threading.RLock()
 
 
 def safe_name(text: str) -> str:
@@ -277,15 +284,129 @@ def project_from_fonts(kind: str, name: str, fonts: list, axes: list[dict] | Non
     return project
 
 
-def save(project: dict, folder: Path) -> Path:
+def _move(source: Path, target: Path) -> None:
+    for wait in (0.05, 0.1, 0.25, 0.6) if os.name == "nt" else ():
+        try:
+            source.rename(target)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    source.rename(target)
+
+
+def _remove(folder: Path) -> None:
+    def again(func, path, _) -> None:
+        if func in (os.unlink, os.rmdir) and not os.path.islink(path):
+            with suppress(OSError):
+                os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+                func(path)
+
+    shutil.rmtree(folder, onexc=again)
+
+
+def put_back(folder: Path) -> None:
+    last = folder.with_name(folder.name + LAST)
+    with _disk:
+        if not (last / MANIFEST).is_file() or (folder / MANIFEST).is_file():
+            return
+        try:
+            if not folder.exists():
+                _move(last, folder)
+                return
+            if (last / MASTERS).exists():
+                _remove(folder / MASTERS)
+                (folder / DESIGNSPACE).unlink(missing_ok=True)
+            for name in (MASTERS, DESIGNSPACE, MANIFEST):
+                if (last / name).exists():
+                    _move(last / name, folder / name)
+        except OSError as exc:
+            raise ModelError("The last save of %s is in %s and could not be put back: %s." % (folder.name, last, exc.strerror or exc)) from None
+        _remove(last)
+
+
+def _keep_others(folder: Path, work: Path) -> None:
+    found = list((folder / MASTERS).iterdir()) if (folder / MASTERS).is_dir() else []
+    try:
+        ours = {str(m["file"]).rsplit("/", 1)[-1].lower() for m in json.loads((folder / MANIFEST).read_text(encoding="utf-8"))["masters"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        ours = {p.name.lower() for p in found if p.suffix.lower() == ".ufo"}
+    for path in found:
+        target = work / MASTERS / path.name
+        if path.name.lower() in ours or target.exists():
+            continue
+        if path.is_dir() and not path.is_symlink():
+            shutil.copytree(path, target, symlinks=True)
+        else:
+            shutil.copy2(path, target, follow_symlinks=False)
+
+
+def _swap(work: Path, folder: Path, replace: bool) -> None:
+    last = folder.with_name(folder.name + LAST)
+    with _disk:
+        _remove(last)
+        if not folder.exists():
+            _move(work, folder)
+            return
+        try:
+            if replace:
+                _move(folder, last)
+                _move(work, folder)
+            else:
+                _keep_others(folder, work)
+                last.mkdir()
+                for name in (MANIFEST, DESIGNSPACE, MASTERS):
+                    if (folder / name).exists():
+                        _move(folder / name, last / name)
+                for name in (MASTERS, DESIGNSPACE, MANIFEST):
+                    if (work / name).exists():
+                        _move(work / name, folder / name)
+        except OSError:
+            put_back(folder)
+            _remove(last)
+            raise
+        with suppress(OSError):
+            (last / MANIFEST).unlink()
+        _remove(last)
+
+
+def place(folder: Path) -> Path:
     folder = Path(folder)
-    if folder.suffix != SUFFIX:
-        folder = folder.with_name(folder.name + SUFFIX)
+    if not folder.name:
+        raise ModelError("Give the project folder a name, like My Font.fmark.")
+    return folder if folder.suffix == SUFFIX else folder.with_name(folder.name + SUFFIX)
+
+
+def contents(folder: Path) -> tuple[str, list[str]]:
+    try:
+        name = json.loads((folder / MANIFEST).read_text(encoding="utf-8")).get("name")
+    except (OSError, ValueError, AttributeError):
+        name = None
+    return str(name or folder.stem), sorted(p.name for p in folder.iterdir() if p.name not in (MANIFEST, DESIGNSPACE, MASTERS, ".DS_Store", "Thumbs.db", "desktop.ini"))
+
+
+def listed(names: list, most: int = 6) -> str:
+    return ", ".join(names[:most]) + (" and %d more" % (len(names) - most) if len(names) > most else "")
+
+
+def save(project: dict, folder: Path, replace: bool = False) -> Path:
+    folder = place(folder)
     model.check_project(project)
+    put_back(folder)
     if folder.exists() and not (folder / MANIFEST).is_file():
-        raise ModelError("%s exists and is not a FormMark project, so it was left alone." % folder)
+        raise ModelError("%s exists and is not a FormMark project folder, so it was left alone." % folder)
     work = folder.with_name(folder.name + ".saving")
-    shutil.rmtree(work, ignore_errors=True)
+    _remove(work)
+    try:
+        _write(project, work)
+        _swap(work, folder, replace)
+    except OSError as exc:
+        raise ModelError("%s could not be saved: %s.%s" % (folder, exc.strerror or exc, " What was there before is untouched." if os.path.exists(folder) else "")) from None
+    finally:
+        _remove(work)
+    return folder
+
+
+def _write(project: dict, work: Path) -> None:
     (work / MASTERS).mkdir(parents=True)
     ds = DesignSpaceDocument()
     for axis in project["axes"]:
@@ -297,9 +418,9 @@ def save(project: dict, folder: Path) -> Path:
     default_rel = ""
     for index, master in enumerate(project["masters"]):
         file = safe_name(master["name"])
-        while file in used:
+        while file.lower() in used:
             file += "_"
-        used.add(file)
+        used.add(file.lower())
         rel = "%s/%s.ufo" % (MASTERS, file)
         font = ufo_from_master(master, project)
         if index == default:
@@ -336,13 +457,33 @@ def save(project: dict, folder: Path) -> Path:
     if isinstance(project.get("hinting"), dict) and any(project["hinting"].values()):
         manifest["hinting"] = {k: project["hinting"].get(k) is True for k in ("otf", "ttf")}
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    old = folder.with_name(folder.name + ".old")
-    shutil.rmtree(old, ignore_errors=True)
-    if folder.exists():
-        folder.rename(old)
-    work.rename(folder)
-    shutil.rmtree(old, ignore_errors=True)
-    return folder
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_master(entry) -> bool:
+    return (isinstance(entry, dict) and isinstance(entry.get("file"), str) and isinstance(entry.get("name") or "", str)
+            and isinstance(entry.get("location") or {}, dict) and all(map(_number, (entry.get("location") or {}).values())))
+
+
+def _is_axis(entry) -> bool:
+    pairs = entry.get("map") or [] if isinstance(entry, dict) else None
+    return (isinstance(pairs, list) and {"name", "tag"} <= set(entry) and all(_number(entry.get(k)) for k in ("minimum", "default", "maximum"))
+            and all(isinstance(p, list) and len(p) == 2 and all(map(_number, p)) for p in pairs))
+
+
+def _check_manifest(name: str, manifest: dict) -> None:
+    version = str(manifest.get("version", 0))
+    if version.isdigit() and int(version) > model.FORMAT_VERSION:
+        raise ModelError("%s was saved by a newer FormMark; update FormMark to open it." % name)
+    masters, axes = manifest.get("masters", []), manifest.get("axes") or []
+    wrong = [field for field, right in (
+        ("version", version.isdigit()), ("name", isinstance(manifest.get("name") or "", str)),
+        ("masters", isinstance(masters, list) and all(map(_is_master, masters))), ("axes", isinstance(axes, list) and all(map(_is_axis, axes)))) if not right]
+    if wrong:
+        raise ModelError("The formmark.json of %s is damaged (%s), so the project was not opened." % (name, ", ".join(wrong)))
 
 
 def open_fmark(folder: Path) -> dict:
@@ -353,8 +494,7 @@ def open_fmark(folder: Path) -> dict:
         raise ModelError("%s has no readable formmark.json, so it is not a FormMark project." % folder.name) from None
     if not isinstance(manifest, dict) or manifest.get("format") != model.FORMAT:
         raise ModelError("%s is not a FormMark project." % folder.name)
-    if int(manifest.get("version", 0)) > model.FORMAT_VERSION:
-        raise ModelError("%s was saved by a newer FormMark; update FormMark to open it." % folder.name)
+    _check_manifest(folder.name, manifest)
     fonts = []
     for entry in manifest.get("masters", []):
         path = (folder / entry["file"]).resolve()
@@ -452,9 +592,18 @@ def _extras(ds, project: dict, folder: Path | None = None) -> dict:
         project["instances"].append({"name": inst.styleName or inst.name or "Instance", "location": {k: v for k, v in loc.items() if k in names},
                                      "static": flags.get("static", True), "variable": flags.get("variable", True)})
     project["rules"] = []
+    called = {rule.name for rule in ds.rules}
     for rule in ds.rules:
-        conds = [{"axis": c["name"], "minimum": c.get("minimum", -1e9), "maximum": c.get("maximum", 1e9)} for cs in rule.conditionSets for c in cs]
-        project["rules"].append({"name": rule.name or "alternate", "conditions": conds, "subs": [list(s) for s in rule.subs]})
+        name, n = rule.name or "alternate", 1
+        for cs in rule.conditionSets:
+            conds = [{"axis": c["name"], "minimum": -1e9 if c.get("minimum") is None else c["minimum"], "maximum": 1e9 if c.get("maximum") is None else c["maximum"]} for c in cs]
+            if not cs and project["axes"]:
+                conds = [{"axis": project["axes"][0]["name"], "minimum": -1e9, "maximum": 1e9}]
+            project["rules"].append({"name": name, "conditions": conds, "subs": [list(s) for s in rule.subs]})
+            called.add(name)
+            while name in called:
+                n += 1
+                name = "%s %d" % (rule.name or "alternate", n)
     project["sparse"] = []
     for source in ds.sources:
         if not source.layerName:
@@ -605,7 +754,12 @@ def kind_of(path: Path) -> str:
 
 def load(path: Path, cubic: bool = False) -> tuple[dict, str]:
     p = Path(path).expanduser()
+    if p.suffix == SUFFIX:
+        put_back(p)
     if not p.exists():
+        old = p.with_name(p.name + ".old")
+        if p.suffix == SUFFIX and (old / MANIFEST).is_file():
+            raise ModelError("%s does not exist, but the project is in %s, where a stopped save left it. Give that folder the name %s and open it." % (p, old, p.name))
         raise ModelError("%s does not exist." % p)
     kind = kind_of(p)
     if kind == "fmark" and p.is_file():

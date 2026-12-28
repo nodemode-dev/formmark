@@ -1,7 +1,7 @@
 {
   "name": "formmark",
   "private": true,
-  "version": "0.24.0",
+  "version": "0.24.1",
   "description": "FormMark · the icon and font studio of the Form family",
   "license": "Apache-2.0",
   "type": "module",
@@ -27,6 +27,6 @@
   "devDependencies": {
     "@tauri-apps/cli": "2.12.5",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   }
 }

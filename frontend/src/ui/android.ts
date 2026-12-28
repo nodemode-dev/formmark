@@ -15,6 +15,7 @@ type Holder = { __FORM_PLATFORM__?: { os?: string; form?: string }; formmarkOpen
 const holder = window as unknown as Holder;
 const PROJECT = /\.fmark$/i;
 const FOLDER = /\.(ufo|glyphspackage|xcassets|appiconset|imageset)$/i;
+const ROUNDS = 3;
 
 const MIME: Record<string, string> = {
   otf: 'font/otf', ttf: 'font/ttf', woff: 'font/woff', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg',
@@ -47,16 +48,30 @@ export async function saveToDevice(path: string): Promise<void> {
   if (said) notice(`Saved ${said} to this device.`, 'ok');
 }
 
-async function packed(name: string): Promise<string> {
-  const reply = await api.run('project.pack', { path: await outbox(name) }) as { result: { path: string } };
-  return reply.result.path;
+async function packed(name: string): Promise<{ path: string; revision: number }> {
+  const reply = await api.run('project.pack', { path: await outbox(name) }) as { result: { path: string; revision: number } };
+  return reply.result;
 }
 
-async function writeProject(id: string, name: string): Promise<string> {
+async function writeProject(id: string, name: string, project?: string): Promise<{ name: string; whole: boolean }> {
   const b = bridge();
-  if (!b) return '';
-  const file = await packed(name);
-  return (await answer<{ name?: string }>((t) => b.write(t, id, file)))?.name ?? '';
+  let whole = false;
+  let said = '';
+  for (let round = 0; b && !whole && round < ROUNDS; round++) {
+    const file = await packed(name);
+    const wrote = (await answer<{ name?: string }>((t) => b.write(t, id, file.path)))?.name;
+    if (!wrote) break;
+    said = wrote;
+    const place = project && !round ? { path: project, replace: true } : {};
+    const kept = await api.run(project && !round ? 'project.save_as' : 'project.save', { ...place, revision: file.revision }) as { result: { unsaved: boolean } };
+    whole = !kept.result.unsaved;
+  }
+  return { name: said, whole };
+}
+
+function saved(text: string, whole: boolean): boolean {
+  notice(whole ? text : `${text} Changes made while it was being saved are not in it yet. Save once more.`, whole ? 'ok' : 'info');
+  return whole;
 }
 
 export async function saveProjectAs(): Promise<boolean> {
@@ -66,12 +81,10 @@ export async function saveProjectAs(): Promise<boolean> {
   const place = await answer<Picked>((t) => b.pickSave(t, `${doc.name ?? 'Untitled'}.fmark`, 'application/octet-stream'));
   if (!place) return false;
   try {
-    const name = await writeProject(place.id, place.name);
+    const { name, whole } = await writeProject(place.id, place.name, place.project);
     if (!name) { notice('The project could not be saved there. Choose another place.', 'error'); return false; }
-    await api.run('project.save_as', { path: place.project });
     await ask((t) => b.link(t, place.id, place.project));
-    notice(`Saved ${name} to this device.`, 'ok');
-    return true;
+    return saved(`Saved ${name} to this device.`, whole);
   } catch (err) {
     noticeError(err);
     return false;
@@ -85,15 +98,13 @@ export async function saveProject(): Promise<boolean> {
   const kept = path ? await answer<{ id: string; name: string }>((t) => b.linked(t, path)) : null;
   if (!path || !kept) return saveProjectAs();
   try {
-    const name = await writeProject(kept.id, kept.name);
+    const { name, whole } = await writeProject(kept.id, kept.name);
     if (!name) {
       notice(`${kept.name} is no longer where it was saved. Choose a new place.`, 'info');
       return await saveProjectAs();
     }
-    await api.run('project.save');
     await ask((t) => b.link(t, kept.id, path));
-    notice(`Saved ${name}.`, 'ok');
-    return true;
+    return saved(`Saved ${name}.`, whole);
   } catch (err) {
     noticeError(err);
     return false;
@@ -102,7 +113,7 @@ export async function saveProject(): Promise<boolean> {
 
 export async function saveProjectCopy(): Promise<void> {
   try {
-    await saveToDevice(await packed(`${projectStore.doc.name ?? 'Untitled'}.fmark`));
+    await saveToDevice((await packed(`${projectStore.doc.name ?? 'Untitled'}.fmark`)).path);
   } catch (err) {
     noticeError(err);
   }
@@ -112,7 +123,7 @@ export async function openPicked(from: Picked, options: { cubic?: boolean; disca
   const b = bridge();
   const project = PROJECT.test(from.name);
   if (!(await runCommand('project.open', { path: from.path, discard: options.discard === true, ...(project ? {} : { cubic: options.cubic === true }) }))) return false;
-  if (b && project && (await runCommand('project.save_as', { path: from.project })) && from.id) await ask((t) => b.link(t, from.id, from.project));
+  if (b && project && (await runCommand('project.save_as', { path: from.project, replace: true })) && from.id) await ask((t) => b.link(t, from.id, from.project));
   return true;
 }
 
@@ -152,11 +163,13 @@ async function openShared(items: Shared[]): Promise<void> {
     }
   }
   const font = fonts[fonts.length - 1];
-  if (font && (await mayReplace(font.name, saveProject))) await openPicked(font, { discard: true });
+  const go = font ? await mayReplace(font.name, saveProject) : null;
+  if (font && go) await openPicked(font, go);
 }
 
 export async function openKeptAsking(path: string): Promise<void> {
-  if (await mayReplace(nameOf(path), saveProject)) await openKept(path, true);
+  const go = await mayReplace(nameOf(path), saveProject);
+  if (go) await openKept(path, go.discard);
 }
 
 function paintForm(): void {

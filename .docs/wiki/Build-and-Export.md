@@ -1,6 +1,6 @@
 # Build and export
 
-FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to the builds folder in FormMark's data folder.
+FormMark builds fonts and icon fonts in its engine and exports icons as files, app icons and code. Builds go to a folder you choose, or to the builds folder in FormMark's data folder. When the folder you choose already has files of the same names, the originals you imported for example, FormMark names them and asks before it replaces them. Cancel leaves them as they are.
 
 ## Building a font
 
@@ -20,7 +20,7 @@ Before building, FormMark checks the family name, metrics, duplicate code points
 
 File, Build Icon Font (Ctrl+Alt+B, Command+Option+B) builds the set as TTF, WOFF2 and WOFF with:
 
-- a Private Use Area code point per icon, kept in the project so it never changes between builds;
+- a Private Use Area code point per icon, the icon's own if it has one, kept in the project so it never changes between builds;
 - ligature words, so typing an icon's name shows it;
 - colour icons as COLR tables;
 - a CSS file with `@font-face` and a class per icon, such as `icon icon-arrow-left`;
@@ -44,11 +44,15 @@ File, Export Icons (Ctrl+Shift+E, Command+Shift+E) exports from the project or f
 | SVG sprite | one file of symbols |
 | Web favicons | favicon.ico, PNG sizes, apple-touch-icon, an SVG favicon and a web manifest |
 
-Set sizes, scales, a prefix and suffix, the naming case and a colour; export at any place on the axes, like `Weight=600`; zip the result. Save the settings as a preset to use again; presets are kept with the project.
+Set sizes, scales, a prefix and suffix, the naming case and a colour; export at any place on the axes, like `Weight=600`; zip the result. Two icons whose names give the same file, like `lucide:x` and `tabler:x` or `A` and `a`, each get their own; the note after the export lists them. Save the settings as a preset to use again; presets are kept with the project.
 
 ## The export basket
 
 In the icon library, **Add to basket** collects icons from any set. Export the basket from Export Icons with From set to The export basket. Icons whose licence asks for credit are listed in a CREDITS.txt beside the files.
+
+## Batch export
+
+File, Batch Export runs saved export profiles over the open project and a list of files. It never replaces a file it reads. When a destination already has files of the same names, nothing of that row is written, and at the end FormMark names them and asks whether to run again and replace them. Two versions of one family in the same batch both stay: the later one gets a number in its file names, such as `Inter-Regular-2.ttf`, and its UFO sources or icon font a folder of their own, such as `Inter-2`.
 
 ## For agents
 

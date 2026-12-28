@@ -8,6 +8,7 @@ from fontTools.designspaceLib import DesignSpaceDocument
 from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
 from ufo2ft.featureWriters import KernFeatureWriter, MarkFeatureWriter
+from ufo2ft.outlineCompiler import OutlineOTFCompiler
 
 from app.build import colour, hinting, overlaps, tthint
 from app.core import config
@@ -67,13 +68,49 @@ def safe(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "", text) or "Font"
 
 
-def ufo_for(project: dict, master_index: int = 0, style: str | None = None):
+def styles(project: dict) -> list:
+    if project.get("instances") and project["axes"]:
+        return [i["name"] for i in project["instances"] if i.get("static", True)]
+    return [m["info"].get("styleName") or m["name"] for m in project["masters"]]
+
+
+def stems(project: dict) -> list:
+    used, out = set(), []
+    for style in styles(project):
+        plain = "%s-%s" % (safe(family(project)), safe(style))
+        stem, n = plain, 2
+        while stem.lower() in used:
+            stem, n = "%s-%d" % (plain, n), n + 1
+        used.add(stem.lower())
+        out.append(stem)
+    return out
+
+
+def file_names(project: dict, want: set) -> list:
+    web = [f for f in ("woff", "woff2") if f in want]
+    static = [f for f in ("otf", "ttf") if f in want]
+    variable = [ending for f, ending in (("variable", "ttf"), ("cff2", "otf")) if f in want]
+    return (["%s.%s" % (stem, ending) for stem in stems(project) for ending in static + web if static]
+            + ["%s-VF.%s" % (safe(family(project)), ending) for ending in variable + web if variable])
+
+
+class PlainNames(OutlineOTFCompiler):
+    def setupTable_CFF(self):
+        super().setupTable_CFF()
+        cff = self.otf["CFF "].cff
+        top, name = cff.topDictIndex[0], cff.fontNames[0]
+        for field, plain in (("FullName", name), ("FamilyName", name.partition("-")[0])):
+            if getattr(top, field).encode("latin-1", "ignore").decode("latin-1") != getattr(top, field):
+                setattr(top, field, plain)
+
+
+def ufo_for(project: dict, master_index: int = 0, style: str | None = None, ps_name: str = ""):
     font = fmark.ufo_from_master(booleans.flat_master(project, master_index), project)
     font.info.familyName = family(project)
     if style:
         font.info.styleName = style
     font.info.styleName = font.info.styleName or "Regular"
-    font.info.postscriptFontName = "%s-%s" % (safe(font.info.familyName), safe(font.info.styleName))
+    font.info.postscriptFontName = ps_name or "%s-%s" % (safe(font.info.familyName), safe(font.info.styleName))
     font.features.text = feature_text(project, master_index)
     if not font.info.postscriptBlueValues:
         info = project["masters"][master_index]["info"]
@@ -169,16 +206,19 @@ def _finish(font: TTFont, path: Path, woff: bool, woff2: bool) -> list:
 def build_static(project: dict, folder: Path, fmt: str, hint: bool, woff: bool, woff2: bool, download: bool = False, progress=None, colour_version: int | None = None, svg: bool = False, hinter: str = "") -> dict:
     files, notes = [], _limits(fmt)
     tt = hinter or ("ttfautohint" if hint else "none")
-    for style, source, i in static_sources(project):
+    for (style, source, i), stem in zip(static_sources(project), stems(project)):
         if progress:
             progress("Building %s %s" % (style, fmt.upper()))
-        ufo = ufo_for(source, i, style)
+        ufo = ufo_for(source, i, style, stem)
         writers = _writers(source)
-        path = folder / ("%s-%s.%s" % (safe(family(project)), safe(style), fmt))
+        path = folder / ("%s.%s" % (stem, fmt))
+        plain = "%s-%s" % (safe(family(project)), safe(style))
+        if stem != plain:
+            notes.append("The style %s is in %s, because another style already has the file name %s.%s" % (style, path.name, plain, fmt))
         kept: list = []
         options = {"removeOverlaps": paths.available(), "preProcessorClass": overlaps.pre_processor(fmt, kept), "featureWriters": writers}
         if fmt == "otf":
-            font = ufo2ft.compileOTF(ufo, optimizeCFF=_cff_level(), **options)
+            font = ufo2ft.compileOTF(ufo, optimizeCFF=_cff_level(), outlineCompilerClass=PlainNames, **options)
         elif tt == "formmark":
             report: dict = {}
             font = ufo2ft.compileTTF(ufo, postProcessorClass=tthint.post_processor(source, i, report), **options)

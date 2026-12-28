@@ -10,6 +10,7 @@ from app.doc.model import ModelError
 
 MAX_TRACE_PIXELS = 4 * 1024 * 1024
 MAX_STORED_SIDE = 2048
+ORIENTATION = 0x0112
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
 HEX = re.compile(r"^#?([0-9a-fA-F]{6})$")
 
@@ -33,18 +34,35 @@ def read_source(image: str) -> bytes:
         raise ModelError("The image could not be read: %s" % (exc.strerror or exc)) from None
 
 
-def decode(raw: bytes):
-    try:
-        from PIL import Image
-    except ImportError:
-        return trace.png_rgba(raw)
+def _opened(raw: bytes) -> tuple:
+    from PIL import Image, ImageOps
+
     try:
         img = Image.open(io.BytesIO(raw))
         img.load()
+        kind = img.format
+        same = img.getexif().get(ORIENTATION, 1) == 1
+        if not same:
+            img = ImageOps.exif_transpose(img)
     except Exception:
         raise ModelError("The file is not a PNG or JPEG image FormMark can read.") from None
-    if img.format not in ("PNG", "JPEG", "MPO"):
-        raise ModelError("FormMark places and traces PNG and JPEG images; this one is %s." % (img.format or "another format"))
+    if kind not in ("PNG", "JPEG", "MPO"):
+        raise ModelError("FormMark places and traces PNG and JPEG images; this one is %s." % (kind or "another format"))
+    if img.mode.startswith("I"):
+        clear = img.info.pop("transparency", None)
+        img = img.convert("I").point(lambda v: v * (1 / 257) + 0.5).convert("L")
+        if isinstance(clear, int):
+            img.info["transparency"] = round(clear / 257)
+            img = img.convert("RGBA")
+        same = False
+    return img, same and kind == "PNG"
+
+
+def decode(raw: bytes):
+    try:
+        img, _ = _opened(raw)
+    except ImportError:
+        return trace.png_rgba(raw)
     if img.width * img.height > MAX_TRACE_PIXELS * 4:
         raise ModelError("The image is larger than 16 million pixels.")
     rgba = img.convert("RGBA")
@@ -57,16 +75,13 @@ def stored_png(raw: bytes):
     except ImportError:
         w, h, _ = trace.png_rgba(raw)
         return raw, w, h
-    img = Image.open(io.BytesIO(raw))
-    img.load()
-    if img.format not in ("PNG", "JPEG", "MPO"):
-        raise ModelError("FormMark places PNG and JPEG images.")
+    img, whole = _opened(raw)
     if img.mode not in ("RGBA", "RGB", "L", "LA"):
-        img = img.convert("RGBA")
+        img, whole = img.convert("RGBA"), False
     if max(img.size) > MAX_STORED_SIDE:
         k = MAX_STORED_SIDE / max(img.size)
-        img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
-    if img.format == "PNG" and max(img.size) <= MAX_STORED_SIDE and raw[:8] == b"\x89PNG\r\n\x1a\n":
+        img, whole = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS), False
+    if whole:
         return raw, img.width, img.height
     out = io.BytesIO()
     img.save(out, format="PNG", optimize=True)

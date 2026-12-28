@@ -242,19 +242,23 @@ def _default(project: dict) -> int:
     return fmark._default_index(project)
 
 
+def file_names(project: dict) -> list[str]:
+    used, out = set(), []
+    for m in project["masters"]:
+        name = "%s-%s" % (fonts.safe(fonts.family(project)), fonts.safe(m["info"].get("styleName") or m["name"]))
+        while name.lower() in used:
+            name += "_"
+        used.add(name.lower())
+        out.append(name + ".sfd")
+    return out
+
+
 def export(project: dict, folder: Path, progress=None) -> dict:
     files, details = [], []
-    fam = fonts.safe(fonts.family(project))
-    used = set()
-    for i, m in enumerate(project["masters"]):
-        style = fonts.safe(m["info"].get("styleName") or m["name"])
-        name = "%s-%s" % (fam, style)
-        while name in used:
-            name += "_"
-        used.add(name)
+    for i, name in enumerate(file_names(project)):
         if progress:
-            progress("Writing %s.sfd" % name)
-        r = write(project, i, folder / (name + ".sfd"))
+            progress("Writing %s" % name)
+        r = write(project, i, folder / name)
         files.append(r["file"])
         details.append(r)
     notes = []

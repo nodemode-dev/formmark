@@ -85,7 +85,8 @@ class AxesDialog extends Dialog {
 <label class="ui-check" title="Export as a static font"><input type="checkbox" name="istatic">Static</label><label class="ui-check" title="Keep as a named instance of the variable font"><input type="checkbox" name="ivariable">Variable</label><button class="ui-btn" type="button" data-do="remove-instance">Remove</button></div>`),
       update: (n, i) => { setText(q(n, '.ui-ax-name'), i.name); setText(q(n, '.ui-insp-note'), userLoc(i.location)); q<HTMLInputElement>(n, '[name="istatic"]').checked = i.static; q<HTMLInputElement>(n, '[name="ivariable"]').checked = i.variable; },
     });
-    const layers = [...d.rules.map((r) => ({ key: `r:${r.name}`, text: `${r.subs.map((s) => `${s[0]} to ${s[1]}`).join(', ')} from ${r.conditions.map((c) => `${c.axis} ${Math.round(userOf(d.axes.find((a) => a.name === c.axis)!, c.minimum))}`).join(', ')}`, glyph: r.subs[0]?.[0] ?? '', layer: '' })),
+    const startOf = (a: AxisInfo, at: number): number => Math.round(Math.max(a.minimum, userOf(a, at)));
+    const layers = [...d.rules.map((r) => ({ key: `r:${r.name}`, text: `${r.subs.map((s) => `${s[0]} to ${s[1]}`).join(', ')} from ${r.conditions.map((c) => `${c.axis} ${startOf(d.axes.find((a) => a.name === c.axis)!, c.minimum)}`).join(', ')}`, glyph: r.subs[0]?.[0] ?? '', layer: '' })),
       ...d.sparse.flatMap((s) => s.glyphs.map((g) => ({ key: `s:${s.name}:${g}`, text: `${g} at ${userLoc(s.location)}`, glyph: g, layer: s.name })))];
     patchList(q(this.body, '[data-list="layers"]'), layers, {
       key: (l) => l.key,

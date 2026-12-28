@@ -1,6 +1,6 @@
 import { api } from '../../io/api';
 import { Dialog } from '../dialogs';
-import { el, q, setAttr, setClass, setText } from '../dom';
+import { el, escapeHtml, q, setAttr, setClass, setText } from '../dom';
 import { icon } from '../icons';
 import { notice, noticeError } from '../notice';
 import { projectStore } from '../project-store';
@@ -198,7 +198,7 @@ class ProposeDialog extends Dialog {
       const r = await api.run('assist.kern', { pairs: q<HTMLTextAreaElement>(this.body, '[name="ppairs"]').value }) as { result: { proposals: ProposeDialog['rows'] } };
       this.rows = r.result.proposals;
       const list = q(this.body, '.ui-prop-list');
-      list.replaceChildren(...this.rows.map((p, i) => el(`<label class="ui-prop-row" role="listitem"><input type="checkbox" data-i="${i}"${p.proposal !== null && p.proposal !== p.value ? ' checked' : ''}${p.proposal === null ? ' disabled' : ''}><span>${p.left} ${p.right}</span><span>${p.value}</span><span>${p.proposal ?? 'no ink'}</span></label>`)));
+      list.replaceChildren(...this.rows.map((p, i) => el(`<label class="ui-prop-row" role="listitem"><input type="checkbox" data-i="${i}"${p.proposal !== null && p.proposal !== p.value ? ' checked' : ''}${p.proposal === null ? ' disabled' : ''}><span>${escapeHtml(p.left)} ${escapeHtml(p.right)}</span><span>${p.value}</span><span>${p.proposal ?? 'no ink'}</span></label>`)));
       setText(q(this.body, '.ui-note'), `${this.rows.length} pairs measured.`);
     } catch (err) { noticeError(err); }
   }

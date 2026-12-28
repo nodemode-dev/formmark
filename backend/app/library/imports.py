@@ -12,13 +12,13 @@ from fontTools.ttLib import TTFont, TTLibError
 
 from app.doc import outline, paths, svgimport
 from app.doc.model import ModelError
-from app.library import index
+from app.library import index, markup
 
 FILE_MAX = 2_000_000
 FOLDER_MAX = 5000
 SIG = 16
+LOST = ("broken path", "broken shape", "style")
 TAG_ATTR = "com.apple.metadata:_kMDItemUserTags"
-PRESENTATION = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "fill-rule", "clip-rule", "style", "color", "opacity")
 
 
 def _slug(text: str) -> str:
@@ -54,14 +54,8 @@ def finder_tags(path: Path) -> list:
 def _svg_row(name: str, text: str, tags=()) -> dict:
     root = ET.fromstring(text.encode("utf-8"))
     view = outline.svg_view_box(text) or (0, 0, 24, 24)
-    body = "".join(ET.tostring(child, encoding="unicode") for child in root if not str(child.tag).endswith(("metadata", "title", "desc")))
-    body = re.sub(r'\sxmlns(:\w+)?="[^"]*"', "", body).replace("ns0:", "")
-    inherited = " ".join('%s="%s"' % (k, v.replace('"', "&quot;")) for k, v in root.attrib.items() if k in PRESENTATION)
-    if inherited:
-        body = "<g %s>%s</g>" % (inherited, body)
-    if view[0] or view[1]:
-        body = '<g transform="translate(%s %s)">%s</g>' % (-view[0], -view[1], body)
-    return {"name": name, "body": body, "w": view[2], "h": view[3], "tags": list(tags), "format": "svg"}
+    markup.clean(root)
+    return {"name": name, "body": markup.body(root, view), "w": view[2], "h": view[3], "tags": list(tags), "format": "svg"}
 
 
 def _png_row(name: str, raw: bytes, tags=()) -> dict:
@@ -79,7 +73,7 @@ def import_folder(folder: str, name: str = "", licence: str = "", group: str = "
     files = sorted(p for p in root.rglob("*") if p.suffix.lower() in (".svg", ".png", ".pdf") and p.is_file())[:FOLDER_MAX]
     if not files:
         raise ModelError("The folder has no SVG or PNG icons.")
-    rows, skipped, seen = [], [], set()
+    rows, skipped, dropped, seen = [], [], [], set()
     for p in files:
         if p.suffix.lower() == ".pdf":
             skipped.append({"file": p.name, "reason": "PDF icons are not read yet; export them as SVG."})
@@ -96,8 +90,10 @@ def import_folder(folder: str, name: str = "", licence: str = "", group: str = "
         try:
             if p.suffix.lower() == ".svg":
                 text = p.read_text("utf-8", errors="replace")
-                svgimport.parse(text)
+                lost = [part for part in svgimport.parse(text)["dropped"] if part in LOST]
                 rows.append(_svg_row(icon_name, text, tags))
+                if lost:
+                    dropped.append({"file": p.name, "parts": lost})
             else:
                 rows.append(_png_row(icon_name, p.read_bytes(), tags))
         except (ModelError, ET.ParseError, OSError) as exc:
@@ -106,7 +102,7 @@ def import_folder(folder: str, name: str = "", licence: str = "", group: str = "
         raise ModelError("No icon in the folder could be read.")
     sid = index.add_set(name or root.name, name or root.name, "import", licence, group)
     index.add_icons(sid, rows)
-    return {"set": sid, "added": len(rows), "skipped": skipped}
+    return {"set": sid, "added": len(rows), "skipped": skipped, "dropped": dropped}
 
 
 def import_font(path: str, name: str = "", licence: str = "", group: str = "My icons") -> dict:
@@ -166,15 +162,15 @@ def import_sprite(path: str = "", svg: str = "", cell: int = 0, name: str = "", 
             raise ModelError("The sprite declares entities, which FormMark does not read.")
         root = ET.fromstring(text.encode("utf-8"))
         rows = []
+        ids = {el: el.attrib["id"] for el in root.iter() if str(el.tag).endswith("symbol") and el.attrib.get("id")}
+        markup.clean(root)
         for el in root.iter():
-            if not str(el.tag).endswith("symbol") or not el.attrib.get("id"):
+            if el not in ids:
                 continue
-            vb = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)", el.attrib.get("viewBox", "0 0 24 24"))][:4] or [0, 0, 24, 24]
-            body = "".join(ET.tostring(child, encoding="unicode") for child in el)
-            body = re.sub(r'\sxmlns(:\w+)?="[^"]*"', "", body).replace("ns0:", "")
-            if vb[0] or vb[1]:
-                body = '<g transform="translate(%s %s)">%s</g>' % (-vb[0], -vb[1], body)
-            rows.append({"name": _slug(el.attrib["id"]), "body": body, "w": vb[2], "h": vb[3], "format": "svg"})
+            vb = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)", el.attrib.get("viewBox", ""))][:4]
+            if len(vb) < 4:
+                vb = [0, 0, 24, 24]
+            rows.append({"name": _slug(ids[el]), "body": markup.body(el, vb), "w": vb[2], "h": vb[3], "format": "svg"})
         label = name or (p.stem if p else "sprite")
     if not rows:
         raise ModelError("The sprite holds no symbols with ids, or the sheet is smaller than one cell.")

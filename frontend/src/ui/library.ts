@@ -490,8 +490,9 @@ class Library {
 
   async importing(name: string, params: Record<string, unknown>): Promise<void> {
     try {
-      const r = await api.run(name, params) as { result: { set: string; added: number; skipped?: unknown[] } };
-      notice(`Added ${r.result.added} icons${r.result.skipped?.length ? `; ${r.result.skipped.length} could not be read` : ''}.`, 'ok');
+      const r = await api.run(name, params) as { result: { set: string; added: number; skipped?: unknown[]; dropped?: Array<{ file: string }> } };
+      const damaged = r.result.dropped ?? [];
+      notice(`Added ${r.result.added} icons${r.result.skipped?.length ? `; ${r.result.skipped.length} could not be read` : ''}${damaged.length ? `; parts of ${damaged.length} could not be read (${damaged.slice(0, 3).map((d) => d.file).join(', ')}${damaged.length > 3 ? ' and others' : ''})` : ''}.`, 'ok');
       await this.loadSets();
       this.scope = { set: r.result.set };
       this.paintScope();

@@ -34,6 +34,7 @@ Glyph names are the project's own and become `.glif` file names by the UFO rules
 
 ## Saving and opening
 
-- Saving writes the whole folder again from the open project, so it always matches what you see.
+- Saving writes `formmark.json`, `project.designspace` and the masters again from the open project, so they always match what you see. Everything else in the folder stays as it is: a `.git` folder, notes, licences, scripts, and files of your own beside the masters.
+- The new files are written beside the folder first and then take the place of the old ones. When a save cannot be finished the last one is put back, and FormMark says why; after a power cut that happens when the project is opened or saved again.
 - Opening reads and checks everything before the open project is replaced; a broken file is reported and nothing changes.
 - A demo, or anything imported from another format, opens as a new unsaved project, so saving asks where to put it.
