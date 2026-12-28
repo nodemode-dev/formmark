@@ -55,7 +55,7 @@ The full text of each set's licence is at its licence link, which the library sh
 | harfbuzzjs 1.6.4 (HarfBuzz built to WebAssembly), for shaping text in the font preview, loaded only when the preview opens | MIT, Copyright the harfbuzzjs and HarfBuzz authors | `frontend/package.json` |
 | bidi-js 1.1.0, the Unicode bidirectional algorithm for right-to-left and mixed text in the preview, with its dependency require-from-string 2.0.2 | MIT, Copyright Jason Johnston (bidi-js) and Vsevolod Strukchinsky (require-from-string) | `frontend/package.json` |
 | @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0 | MIT, Copyright (c) 2017-2019 The xterm.js authors and others; the agent dock's terminal, loaded only when a tab opens | `frontend/package.json` |
-| @tauri-apps/cli 2.12.5, typescript 7.0.2, vite 8.3.5 | Apache-2.0 OR MIT, Apache-2.0, MIT | build tools, not shipped |
+| @tauri-apps/cli 2.12.5, typescript 7.0.2, vite 8.3.8 | Apache-2.0 OR MIT, Apache-2.0, MIT | build tools, not shipped |
 
 ### Engine (backend)
 
