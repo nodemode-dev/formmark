@@ -176,6 +176,21 @@ Some of FormMark's engine is compiled code that is not built for Android yet: re
 
 Nothing on its own. It has no account, no telemetry and no update check, and the engine listens on 127.0.0.1 only. The one exception is TrueType hinting: ttfautohint is downloaded only when you build with it and ask for the download, and every file is checked against a fingerprint FormMark carries before it is used. When an agent program is missing, the dock shows its maker's install line and runs it in a visible tab only when you press Install. The Assistant, off until you turn it on, sends what you ask it, the names of FormMark's commands and their results to the provider you chose, and nowhere else.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formmark/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formmark/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formmark/score.svg" alt="FormMark's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormMark compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formmark](https://formai.tools/benchmarks/formmark/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
